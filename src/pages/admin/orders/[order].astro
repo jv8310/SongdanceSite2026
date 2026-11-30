@@ -629,6 +629,14 @@ function ymdhm(iso: string | null): string {
             per-installment panel above is usable, and only reappears as the
             fallback when the gateway couldn't be read.
           */}
+          {o.provider === 'apple' && (
+            <p class="od-refund-hint">
+              Bought in the iPhone app through Apple. This order cannot be refunded from here:
+              Apple refunds its own sales. The buyer asks Apple (reportaproblem.apple.com), and
+              when Apple has refunded it this order is marked refunded and the course closes in
+              the app by itself.
+            </p>
+          )}
           {isRefundable(o) && (!isPlan || !!ledger?.error) && !!rowChargeTarget && (
             <form
               method="POST"

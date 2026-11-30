@@ -9,7 +9,7 @@
 // We keep these as plain string builders (no network calls) so any admin page
 // can compute them in its frontmatter from the row ids it already has.
 
-import { BANK_TRANSFER, type OrderProvider } from '../payments/provider';
+import { APPLE, BANK_TRANSFER, type OrderProvider } from '../payments/provider';
 
 export type StripeMode = 'live' | 'test';
 export type PaypalMode = 'live' | 'sandbox';
@@ -85,6 +85,9 @@ export function providerLinkFor(
   // A manual IBAN transfer never touched a gateway — there is no dashboard
   // page for it, the money is a line on the bank statement.
   if (o.provider === BANK_TRANSFER) return null;
+  // An Apple in-app purchase lives in App Store Connect, which has no page
+  // per transaction to link to.
+  if (o.provider === APPLE) return null;
   if (o.provider === 'paypal') {
     if (o.paypalSubscriptionId) {
       return {

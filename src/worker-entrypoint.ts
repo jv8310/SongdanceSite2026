@@ -16,6 +16,7 @@ import { createExports as baseCreateExports } from '@astrojs/cloudflare/entrypoi
 import { ordersForApp, refundFromApp } from './lib/app-bridge/refund';
 import { unsubscribeFromApp } from './lib/app-bridge/unsubscribe';
 import { grantLivePassFromApp } from './lib/app-bridge/live-pass';
+import { appleOrderFromApp, appleRefundFromApp } from './lib/app-bridge/apple';
 import {
   broadcastAudienceForApp,
   broadcastForApp,
@@ -203,6 +204,36 @@ export class AppBridge extends WorkerEntrypoint<Env> {
   // answers the first one again (repeated: true).
   grantLivePass(input: { email: string; months: 1 | 3 | 6 | 12; extend: boolean; note: string; actor: string; notify?: boolean }) {
     return grantLivePassFromApp(this.env, input);
+  }
+
+  // A course or a live pass bought in the iPhone app through Apple In-App
+  // Purchase, recorded as an ordinary paid order (src/lib/courses/apple-order.ts)
+  // so Drip, the buyer's mail, the SD-ORDER, a pass's dates, the certification
+  // window and the reports follow by themselves. The app has verified the
+  // transaction with Apple before it calls. One order per transaction, ever: a
+  // repeat answers the first one (repeated: true). A Sandbox purchase is an
+  // order at 0. A refusal answers { ok: false, error, message }.
+  appleOrder(input: {
+    email: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    country?: string | null;
+    timezone?: string | null;
+    slug: string;
+    amountCents: number;
+    currency: string;
+    transactionId: string;
+    originalTransactionId: string;
+    environment: 'Production' | 'Sandbox';
+    purchasedAt: string;
+  }) {
+    return appleOrderFromApp(this.env, input);
+  }
+
+  // Apple refunded that purchase: the order is marked refunded in full, found
+  // by its transaction. An unknown transaction answers error 'not-found'.
+  appleRefund(input: { transactionId: string; refundedAt: string; reason?: string | null }) {
+    return appleRefundFromApp(this.env, input);
   }
 
   // Broadcasts (src/lib/app-bridge/broadcasts.ts): what /admin/broadcasts does,

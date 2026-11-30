@@ -134,6 +134,42 @@ of the person, since the app may still know them.
     November 2026): a free live pass, the People page's "Give a free live pass" (see "Live
     pass" below), actor `app:<connection>`; a refusal is `{ ok: false, error, message }`.
 
+  - `appleOrder` and `appleRefund` ([`src/lib/app-bridge/apple.ts`](src/lib/app-bridge/apple.ts),
+    30 Nov 2026): a course or a live pass bought **in the iPhone app through Apple In-App
+    Purchase**, recorded here as an ordinary paid order. The app's API verifies the transaction
+    with Apple before it calls; the site trusts the binding and never talks to Apple. The work
+    is [`apple-order.ts`](src/lib/courses/apple-order.ts), modelled on the free live pass: a
+    `course_registrations` row with **`provider 'apple'`**, `source_variant 'app-ios'`, full
+    payment, no bumps, payment intent **`apple-<transaction id>`**, then the same paid side
+    effects (`pushPaidCourseRegistrationToDrip`, `notifyCourseOrder`), so Drip, the buyer's
+    mail, the SD-ORDER, a pass's dates, the certification window, the reports and the app's own
+    sync follow by themselves. Rules (pure, in
+    [`apple-order-rules.ts`](src/lib/courses/apple-order-rules.ts), tested by `npm test`):
+    - **Thirteen slugs only** (`APPLE_ORDER_SLUGS`): `svh-12week`, `cc-cert`, `cc-bundle`,
+      `grief-course`, `forgiveness-course`, `asj`, `mmj`, `inner-child`, `album-empowering-you`
+      and the four `live-pass-<n>m`. No extension add-on, no bumps, no plans, no monthly.
+      `cc-cert` is stored with `activate_choice 'now'` and `cc-bundle` with `'wait'`, the
+      values the web form posts for a buyer who chooses nothing; `asj` has no language choice
+      (English).
+    - **The amount is what the buyer paid Apple**, tax included, in the storefront's currency.
+      It holds Apple's commission and the local tax, and the money reports read it like any
+      order's amount. **A Sandbox purchase is an order at 0** (`source_variant
+      'app-ios-sandbox'`), whatever amount was sent; it still opens the course.
+    - **One order per transaction, ever**: the `events` row `apple-order-<transaction id>` is
+      claimed first and a repeat answers the first order (`repeated: true`). A failure releases
+      the claim; a claim left by a call that died is taken over after two minutes.
+    - **Never refundable from the site.** `isRefundable` is false for `provider 'apple'`, so
+      neither the admin's Refund forms nor Claude's `refund_order` can touch it, and the order
+      page says so where the form would be: Apple refunds its own sales. When Apple has, the
+      app calls `appleRefund` with the transaction id, which marks the order refunded in full
+      (`markCourseRegistrationRefunded`, claim `apple-refund-<transaction id>`); an unknown
+      transaction answers `not-found`. The app then takes the course away by its own sync.
+    - Orders list, order page and SD-ORDER read **"Apple (in-app purchase)"**
+      (`APPLE_GATEWAY_LABEL` in `payments/provider.ts`). No Quaderno invoice exists for these
+      orders and no gateway link; the Stripe and PayPal reconciles filter on their own
+      provider and leave them alone.
+    - **Deploy order: this site first**, like every `AppBridge` method.
+
   The app never writes a site table itself, so anything else it should change here goes
   through a method on this entrypoint. **Deploy order: this site first**; the app's binding
   fails until `AppBridge` has the method.

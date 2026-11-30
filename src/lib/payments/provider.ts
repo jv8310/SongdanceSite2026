@@ -15,8 +15,17 @@ export type PaymentProvider = 'stripe' | 'paypal';
 // PaymentProvider (a gateway) and outside parseProvider (see below).
 export const BANK_TRANSFER = 'bank_transfer' as const;
 
+// Apple In-App Purchase: a course or live pass bought in the iPhone member
+// app. NOT a gateway of ours either: Apple takes the money, the member app
+// verifies the transaction and the site records the order through
+// AppBridge.appleOrder (src/lib/courses/apple-order.ts). Nothing here can
+// charge, read or refund it; Apple refunds its own sales. Only course orders
+// ever carry it.
+export const APPLE = 'apple' as const;
+export const APPLE_GATEWAY_LABEL = 'Apple (in-app purchase)';
+
 // What the `provider` column on an order/registration row may hold.
-export type OrderProvider = PaymentProvider | typeof BANK_TRANSFER;
+export type OrderProvider = PaymentProvider | typeof BANK_TRANSFER | typeof APPLE;
 
 export type RoutingKind = 'course' | 'retreat' | 'workshop' | 'balance';
 
