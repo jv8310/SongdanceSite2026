@@ -1469,9 +1469,12 @@ out of the app's reach.
 - **Who holds it in the app** (songdance-app `packages/shared`): `album-empowering-you`
   orders, the `mantra-empower-bump` workshop line, the `prod_MantraEmpower` tag
   (Drip or the contacts mirror — this covers coupon seats with `wants_bump` and no
-  ledger line), and **every 12-week student** (`svh-12week`, `cc-bundle`; the
-  sales page promises "five of Jacob's original mantras on joining"). The 12-week
-  and path welcome emails name the album. A refunded seat takes the bump back in
+  ledger line), and **12-week / path students who paid before 1 December 2026**
+  (`svh-12week`, `cc-bundle`). **It no longer comes with the course** (Jacob,
+  30 Nov 2026: "Don't give that for free anymore"): the app's
+  `TWELVE_WEEK_ALBUM_UNTIL` leaves it out of later orders, and the 12-week page,
+  the 12-week / path welcome emails and the after-workshop email stopped promising
+  "five of Jacob's original mantras". Earlier buyers keep it. A refunded seat takes the bump back in
   the app without a mail of the app's own.
 
 ## Course emails — the site takes over from Drip, one course at a time
