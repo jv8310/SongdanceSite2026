@@ -16,9 +16,12 @@ interface Props {
   /** CSS height (e.g. 96, "clamp(110px, 14vw, 190px)"). Default: site.css (120px). */
   height?: number | string;
   class?: string;
+  /** Answers the pointer: a hover bends and lights the line, a tap plucks it
+   *  like a string (sound-waves.ts, "Touch"). Decorative; off with reduce motion. */
+  interactive?: boolean;
 }
 
-const { kind, label, height, class: cls } = Astro.props;
+const { kind, label, height, class: cls, interactive = false } = Astro.props;
 const h = typeof height === 'number' ? `${height}px` : height;
 ---
 
@@ -27,6 +30,7 @@ const h = typeof height === 'number' ? `${height}px` : height;
   data-sd-wave={kind}
   role="img"
   aria-label={label}
+  data-sd-wave-touch={interactive ? '' : undefined}
   style={h ? `height:${h}` : undefined}
 ></canvas>
 
