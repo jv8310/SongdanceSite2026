@@ -1,6 +1,7 @@
 ---
 // A thin full-bleed "sounding wave" divider between movements: one live,
 // sustained tone (the shared sound kit; it was the svhgpt-08 illustration).
+// It answers the pointer: hover bends and lights the line, a tap plucks it.
 // `alt` tints the band to match an adjacent paper-soft section.
 import SoundWave from '../sound/SoundWave.astro';
 interface Props { alt?: boolean }
@@ -8,5 +9,5 @@ const { alt = false } = Astro.props;
 ---
 
 <div class:list={["tw-wave", { "tw-wave--alt": alt }]} aria-hidden="true">
-  <SoundWave kind="tone" label="One clear, sustained tone" height="clamp(110px, 14vw, 190px)" />
+  <SoundWave kind="tone" label="One clear, sustained tone" height="clamp(110px, 14vw, 190px)" interactive />
 </div>

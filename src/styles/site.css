@@ -1543,6 +1543,15 @@ a.sd-evt-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); 
   --wave-rule: var(--line-on-dark);
   --wave-glow: rgba(201, 96, 58, 0.55);
 }
+/* A wave that answers the pointer (<SoundWave interactive>): vertical scrolling
+   stays the browser's, a sideways drag plays the line. */
+.sd-wave[data-sd-wave-touch] {
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 /* The four signatures band */
 .sd-sig { padding: var(--sp-10) var(--sp-7); background: var(--paper); color: var(--ink); }

@@ -369,7 +369,8 @@ html, body { background: var(--paper); }
    breath between movements. */
 .tw-wave { background: var(--paper-deep); padding: 0; overflow: hidden; line-height: 0; }
 .tw-wave--alt { background: var(--paper-deep); }
-.tw-wave .sd-wave { --wave-stroke: var(--ink-soft); --wave-rule: transparent; opacity: 0.8; }
+.tw-wave .sd-wave { --wave-stroke: var(--ink-soft); --wave-rule: transparent; opacity: 0.8; transition: opacity 0.4s ease; }
+.tw-wave .sd-wave:hover, .tw-wave .sd-wave:active { opacity: 1; }
 
 /* ---------- Reading your sound: the four signatures under "Sounding" ---------- */
 .tw-sig { max-width: var(--sd-max, 1240px); margin: var(--sp-9) auto 0; padding-top: var(--sp-8); border-top: 1px solid var(--line); }
