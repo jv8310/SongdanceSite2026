@@ -73,7 +73,9 @@ export type CourseRegistration = {
   currency: string;
   status: 'pending' | 'paid' | 'cancelled' | 'refunded' | 'expired';
   // Which gateway owns this row. 'stripe' for every legacy row (default).
-  provider: 'stripe' | 'paypal';
+  // 'apple' = bought in the iPhone app through Apple In-App Purchase
+  // (apple-order.ts): no gateway of ours holds anything for it.
+  provider: 'stripe' | 'paypal' | 'apple';
   stripe_session_id: string | null;
   stripe_payment_intent: string | null;
   stripe_subscription_id: string | null;
@@ -137,7 +139,7 @@ export type CreatePendingCourseRegistrationInput = {
   payment_plan: PaymentPlan;
   installments_total: number;
   // Defaults to 'stripe' when omitted (every legacy caller).
-  provider?: 'stripe' | 'paypal';
+  provider?: 'stripe' | 'paypal' | 'apple';
 };
 
 export async function createPendingCourseRegistration(

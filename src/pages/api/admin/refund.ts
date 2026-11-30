@@ -60,7 +60,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!isRefundable(order)) {
     return redirect(returnTo, {
       flash: 'refund_error',
-      msg: 'Order is not refundable',
+      msg:
+        order.provider === 'apple'
+          ? 'Bought in the iPhone app: only Apple can refund it. The order follows when Apple has.'
+          : 'Order is not refundable',
     });
   }
 

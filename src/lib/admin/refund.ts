@@ -78,6 +78,11 @@ export async function resolveRefundTarget(
   pick: { installmentId?: string | null; installmentSeq?: number | null },
   door: RefundDoor,
 ): Promise<TargetAnswer> {
+  // Never a gateway of ours (isRefundable already says no; this is the lock
+  // for a caller that did not ask it).
+  if (order.provider === 'apple') {
+    return { ok: false, message: 'Bought in the iPhone app: only Apple can refund it' };
+  }
   const provider = order.provider === 'paypal' ? 'paypal' : 'stripe';
   const wanted = pick.installmentId || (pick.installmentSeq ? `#${pick.installmentSeq}` : '');
 

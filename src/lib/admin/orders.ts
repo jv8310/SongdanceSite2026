@@ -24,7 +24,7 @@
 
 import { DEFAULT_FX_TO_EUR } from './fx';
 import { LIVE_PASS_MONTHLY_SLUG, LIVE_PASS_MONTHS, livePassLabelForSlug, livePassSlug } from '../courses/live-pass';
-import { BANK_TRANSFER, type OrderProvider } from '../payments/provider';
+import { APPLE, BANK_TRANSFER, type OrderProvider } from '../payments/provider';
 import { getTaxRate, type QuadernoTaxConfig } from '../workshops/quaderno';
 import { LABEL_BY_SLUG, isJourneySlug } from '../courses/journeys';
 
@@ -645,7 +645,7 @@ async function loadCourseOrders(
       netEurMinor,
       netKind,
       refundedMinor: r.refunded_amount_cents ?? 0,
-      provider: r.provider === 'paypal' ? 'paypal' : 'stripe',
+      provider: orderProviderOf(r.provider),
       paymentMethod: null,
       paymentIntent: r.stripe_payment_intent,
       stripeSubscriptionId: r.stripe_subscription_id,
@@ -1067,10 +1067,12 @@ export async function findOrder(
 }
 
 // Normalise the stored provider string. Only the retreat checkouts write
-// 'bank_transfer'; anything unrecognised stays Stripe, as it always did.
+// 'bank_transfer' and only the iPhone app's orders 'apple'; anything
+// unrecognised stays Stripe, as it always did.
 function orderProviderOf(raw: string | null | undefined): OrderProvider {
   if (raw === 'paypal') return 'paypal';
   if (raw === BANK_TRANSFER) return BANK_TRANSFER;
+  if (raw === APPLE) return APPLE;
   return 'stripe';
 }
 
@@ -1088,6 +1090,10 @@ export function isRefundable(o: UnifiedOrder): boolean {
   // payment_intent is the synthetic `manual-<id>` the admin mark-paid
   // stamps, which no gateway would recognise.)
   if (o.provider === BANK_TRANSFER) return false;
+  // An Apple in-app purchase is Apple's to refund: the buyer asks Apple, Apple
+  // tells the member app, and the app records it here (AppBridge.appleRefund).
+  // Its payment_intent is the synthetic `apple-<transaction id>`.
+  if (o.provider === APPLE) return false;
   // An installment plan's charges live at the gateway, keyed by its
   // subscription — the row only ever stores the first one (and sometimes not
   // even that, when Stripe's invoice shape hid the PaymentIntent). The

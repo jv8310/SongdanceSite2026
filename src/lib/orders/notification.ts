@@ -41,7 +41,7 @@ import { sendLivePassConfirmation } from '../courses/live-pass-email';
 import { confirmSessionBooking, sessionOrderRows, type SessionEnv } from '../sessions/confirm';
 import { isSessionProductSlug, SESSION_PRODUCT_LABEL } from '../sessions/config';
 import { LANGUAGE_CHOICE_LABEL } from '../courses/journeys';
-import { BANK_TRANSFER, type OrderProvider } from '../payments/provider';
+import { APPLE, APPLE_GATEWAY_LABEL, BANK_TRANSFER, type OrderProvider } from '../payments/provider';
 import { makeOrderNo } from '../admin/orders';
 import type { Registration } from '../registrations/db';
 import { logEvent } from '../registrations/db';
@@ -224,6 +224,7 @@ export function isFreeOrderIntent(intent: string | null | undefined): boolean {
 function gatewayLabel(provider: OrderProvider | undefined, intent?: string | null): string {
   if (isFreeOrderIntent(intent)) return 'None (given free)';
   if (provider === BANK_TRANSFER) return 'Bank transfer';
+  if (provider === APPLE) return APPLE_GATEWAY_LABEL;
   return provider === 'paypal' ? 'PayPal' : 'Stripe';
 }
 
@@ -232,6 +233,8 @@ function paymentUrl(input: OrderNotificationInput): string | null {
   // A manual IBAN transfer never touched a gateway, so there is nothing to
   // link to — the money is in the bank statement.
   if (input.provider === BANK_TRANSFER) return null;
+  // Nor did an Apple in-app purchase touch one of ours.
+  if (input.provider === APPLE) return null;
   if (isFreeOrderIntent(input.stripePaymentIntent)) return null;
   if (input.provider === 'paypal') {
     if (input.paypalSubscriptionId) {
@@ -326,7 +329,8 @@ export function buildOrderNotificationEmail(
 
   const adminUrl = adminOrderUrl(input, ctx);
   const links: Array<[string, string | null]> = [
-    ['Quaderno invoice', quadernoUrl(ctx, input.email)],
+    // Apple is the seller of an in-app purchase: no invoice of ours exists.
+    ['Quaderno invoice', input.provider === APPLE ? null : quadernoUrl(ctx, input.email)],
     [`${gatewayLabel(input.provider, input.stripePaymentIntent)} payment`, paymentUrl(input)],
     ['Drip subscriber', dripUrl(ctx)],
   ];
