@@ -268,9 +268,9 @@ function reminderWarmth(type: string): { html: string; text: string } {
   if (type === 'reminder_7d') {
     return {
       html: `<p style="margin:14px 0 0;">A week from now, we sound together. There's nothing to do between now and then — let it sit in the calendar.</p>
-      <p style="margin:14px 0 0;">If the idea of using your voice where others can hear it sits oddly, that's normal, and expected. Nobody is put on the spot, cameras can stay off, and soft counts — soft often counts double.</p>
+      <p style="margin:14px 0 0;">If the idea of using your voice where others can hear it sits oddly, that's normal, and expected. Nobody is put on the spot, cameras can stay off, and soft counts.</p>
       ${quoteLine("You don't need a good voice. You need an honest one.")}`,
-      text: `\nA week from now, we sound together. There's nothing to do between now and then — let it sit in the calendar.\n\nIf the idea of using your voice where others can hear it sits oddly, that's normal, and expected. Nobody is put on the spot, cameras can stay off, and soft counts — soft often counts double.\n`,
+      text: `\nA week from now, we sound together. There's nothing to do between now and then — let it sit in the calendar.\n\nIf the idea of using your voice where others can hear it sits oddly, that's normal, and expected. Nobody is put on the spot, cameras can stay off, and soft counts.\n`,
     };
   }
   if (type === 'reminder_2d') {
@@ -563,7 +563,7 @@ export function attendedEmail1(
       D.bullet(
         'A path that moves one layer at a time — reading your own voice, working <em>with</em> the nervous system, the five core wounds, sounding toward essence.',
       ),
-      D.bullet('A supportive student community — and, on joining, five of Jacob’s original mantras.'),
+      D.bullet('A supportive student community.'),
       D.offerBox({
         variant: 'cream',
         badge: ctx.promo ? `${pct}% off · ${LAUNCH_PROMO_SALE_NAME}` : `${pct}% off · for participants`,
@@ -592,7 +592,7 @@ export function attendedEmail1(
     // open on its own terms rather than reading as a bare thank-you.
     subject: 'How to continue this practice',
     html,
-    text: `${textGreeting(ctx.name)}\n\nThank you for being part of ${ctx.workshopTitle}. Whatever sound you made today — it was the right one. You cannot do it wrong; it always expresses something.\n\nIn the day or two after a session the body sometimes keeps commenting — a yawn out of nowhere, tiredness, a feeling passing through. Nothing is wrong. Give it room, and when in doubt: one breath in, one tone out.\n\nIf you'd like to take this further, the 12-week course is where the practice becomes your own — twelve weeks, one layer at a time, in your own time, with live Q&A whenever you want company.\n\nWhat the twelve weeks hold:\n- 18+ hours of guided practice across twelve modules — chaptered, self-paced, yours to return to for life.\n- Weekly live Q&A with Jacob, on a rotating schedule for every timezone, with replays.\n- A path that moves one layer at a time — reading your own voice, working with the nervous system, the five core wounds, sounding toward essence.\n- A supportive student community — and, on joining, five of Jacob's original mantras.\n\n${discountTextLine}\n\n${GUARANTEE_TEXT}\n\n${ctx.courseUrl}\n\nWith love,\nJacob${unsubText(ctx.unsubscribeUrl)}`,
+    text: `${textGreeting(ctx.name)}\n\nThank you for being part of ${ctx.workshopTitle}. Whatever sound you made today — it was the right one. You cannot do it wrong; it always expresses something.\n\nIn the day or two after a session the body sometimes keeps commenting — a yawn out of nowhere, tiredness, a feeling passing through. Nothing is wrong. Give it room, and when in doubt: one breath in, one tone out.\n\nIf you'd like to take this further, the 12-week course is where the practice becomes your own — twelve weeks, one layer at a time, in your own time, with live Q&A whenever you want company.\n\nWhat the twelve weeks hold:\n- 18+ hours of guided practice across twelve modules — chaptered, self-paced, yours to return to for life.\n- Weekly live Q&A with Jacob, on a rotating schedule for every timezone, with replays.\n- A path that moves one layer at a time — reading your own voice, working with the nervous system, the five core wounds, sounding toward essence.\n- A supportive student community.\n\n${discountTextLine}\n\n${GUARANTEE_TEXT}\n\n${ctx.courseUrl}\n\nWith love,\nJacob${unsubText(ctx.unsubscribeUrl)}`,
   };
 }
 
@@ -1409,7 +1409,7 @@ export function noShowEmail2(ctx: LifecycleCtx & { hubUrl: string }): EmailConte
     heading: 'Your seat is still yours',
     bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
       <p style="margin:0 0 14px;">A couple of days ago you missed <strong>${escapeHtml(ctx.workshopTitle)}</strong>. Your place didn't expire — you can put it on any upcoming date, free. It's already paid for.</p>
-      <p style="margin:0 0 14px;">And if what stopped you was the idea of sounding where strangers can hear you — that's more common than you'd think. Nobody is put on the spot. Cameras can stay off. Soft counts; soft often counts double.</p>
+      <p style="margin:0 0 14px;">And if what stopped you was the idea of sounding where strangers can hear you — that's more common than you'd think. Nobody is put on the spot. Cameras can stay off. Soft counts.</p>
       <p style="margin:0;">The replay is there too, but the live hour is the thing — witnessed is different from watched.</p>`,
     cta: { label: 'Choose a new date', href: ctx.hubUrl },
     unsubscribeUrl: ctx.unsubscribeUrl,
@@ -1417,7 +1417,7 @@ export function noShowEmail2(ctx: LifecycleCtx & { hubUrl: string }): EmailConte
   return {
     subject: 'Your seat is still yours',
     html,
-    text: `${textGreeting(ctx.name)}\n\nA couple of days ago you missed ${ctx.workshopTitle}. Your place didn't expire — you can put it on any upcoming date, free. It's already paid for.\n\nAnd if what stopped you was the idea of sounding where strangers can hear you — that's more common than you'd think. Nobody is put on the spot. Cameras can stay off. Soft counts; soft often counts double.\n\nThe replay is there too, but the live hour is the thing — witnessed is different from watched.\n\n${ctx.hubUrl}\n\n— Jacob${unsubText(ctx.unsubscribeUrl)}`,
+    text: `${textGreeting(ctx.name)}\n\nA couple of days ago you missed ${ctx.workshopTitle}. Your place didn't expire — you can put it on any upcoming date, free. It's already paid for.\n\nAnd if what stopped you was the idea of sounding where strangers can hear you — that's more common than you'd think. Nobody is put on the spot. Cameras can stay off. Soft counts.\n\nThe replay is there too, but the live hour is the thing — witnessed is different from watched.\n\n${ctx.hubUrl}\n\n— Jacob${unsubText(ctx.unsubscribeUrl)}`,
   };
 }
 

@@ -81,6 +81,7 @@ export type OrdersAnswer =
 
 function notRefundableWhy(o: UnifiedOrder): string {
   if (o.provider === 'bank_transfer') return 'Paid by bank transfer: it goes back from the bank account by hand.';
+  if (o.provider === 'apple') return 'Bought in the iPhone app: Apple refunds its own sales. The buyer asks Apple (reportaproblem.apple.com), and the order here follows when Apple has refunded it.';
   if (o.statusClass === 'pending') return 'Not paid.';
   if (o.originalAmountMinor <= 0) return 'Nothing was charged.';
   if (refundableMinor(o) <= 0) return 'Already refunded in full.';

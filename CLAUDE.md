@@ -134,6 +134,42 @@ of the person, since the app may still know them.
     November 2026): a free live pass, the People page's "Give a free live pass" (see "Live
     pass" below), actor `app:<connection>`; a refusal is `{ ok: false, error, message }`.
 
+  - `appleOrder` and `appleRefund` ([`src/lib/app-bridge/apple.ts`](src/lib/app-bridge/apple.ts),
+    30 Nov 2026): a course or a live pass bought **in the iPhone app through Apple In-App
+    Purchase**, recorded here as an ordinary paid order. The app's API verifies the transaction
+    with Apple before it calls; the site trusts the binding and never talks to Apple. The work
+    is [`apple-order.ts`](src/lib/courses/apple-order.ts), modelled on the free live pass: a
+    `course_registrations` row with **`provider 'apple'`**, `source_variant 'app-ios'`, full
+    payment, no bumps, payment intent **`apple-<transaction id>`**, then the same paid side
+    effects (`pushPaidCourseRegistrationToDrip`, `notifyCourseOrder`), so Drip, the buyer's
+    mail, the SD-ORDER, a pass's dates, the certification window, the reports and the app's own
+    sync follow by themselves. Rules (pure, in
+    [`apple-order-rules.ts`](src/lib/courses/apple-order-rules.ts), tested by `npm test`):
+    - **Thirteen slugs only** (`APPLE_ORDER_SLUGS`): `svh-12week`, `cc-cert`, `cc-bundle`,
+      `grief-course`, `forgiveness-course`, `asj`, `mmj`, `inner-child`, `album-empowering-you`
+      and the four `live-pass-<n>m`. No extension add-on, no bumps, no plans, no monthly.
+      `cc-cert` is stored with `activate_choice 'now'` and `cc-bundle` with `'wait'`, the
+      values the web form posts for a buyer who chooses nothing; `asj` has no language choice
+      (English).
+    - **The amount is what the buyer paid Apple**, tax included, in the storefront's currency.
+      It holds Apple's commission and the local tax, and the money reports read it like any
+      order's amount. **A Sandbox purchase is an order at 0** (`source_variant
+      'app-ios-sandbox'`), whatever amount was sent; it still opens the course.
+    - **One order per transaction, ever**: the `events` row `apple-order-<transaction id>` is
+      claimed first and a repeat answers the first order (`repeated: true`). A failure releases
+      the claim; a claim left by a call that died is taken over after two minutes.
+    - **Never refundable from the site.** `isRefundable` is false for `provider 'apple'`, so
+      neither the admin's Refund forms nor Claude's `refund_order` can touch it, and the order
+      page says so where the form would be: Apple refunds its own sales. When Apple has, the
+      app calls `appleRefund` with the transaction id, which marks the order refunded in full
+      (`markCourseRegistrationRefunded`, claim `apple-refund-<transaction id>`); an unknown
+      transaction answers `not-found`. The app then takes the course away by its own sync.
+    - Orders list, order page and SD-ORDER read **"Apple (in-app purchase)"**
+      (`APPLE_GATEWAY_LABEL` in `payments/provider.ts`). No Quaderno invoice exists for these
+      orders and no gateway link; the Stripe and PayPal reconciles filter on their own
+      provider and leave them alone.
+    - **Deploy order: this site first**, like every `AppBridge` method.
+
   The app never writes a site table itself, so anything else it should change here goes
   through a method on this entrypoint. **Deploy order: this site first**; the app's binding
   fails until `AppBridge` has the method.
@@ -370,8 +406,9 @@ announcement follow.
   `docs/emails/forgiveness-paradox.broadcast.html` + `.txt`: three paradoxes, forgiveness
   *with* the body through the voice, Daniela, the four sessions ("sessions", never "evenings": many readers are in the US, where 19:00 Brussels is the afternoon or morning); its checkout links carry
   `{{ subscriber.email | url_encode }}` so the form arrives filled in. Send one of the two
-  site drafts, never both. The registration box on the page now reads "Not ready to
-  forgive? Come anyway." (it said only "Come anyway.").
+  site drafts, never both. The registration box on the page reads "Whatever you’re carrying,
+  you’re welcome here." (28 Nov 2026, Jacob: "Not ready to forgive? Come anyway." read as a
+  shrug, not a welcome).
 - **Who it is for** (November 2026, Jacob's notes): mostly women of 40–62 carrying a soul
   wound (rejection, abandonment, betrayal, humiliation, injustice; a life she feels trapped in;
   needs never met). The page's **Two doors in** (`FCDoors.astro`, after "Forgiveness is for
@@ -518,14 +555,16 @@ truth for the site's voice, headlines, paragraphs, quotes, and the non-negotiabl
 rules of the practice (Somatic Vocal Healing). No page should be written or
 changed without first pulling language and direction from it.
 
-The copy book is **v3 (17 November 2026)**. The four guidelines it enforces
+The copy book is **v3 (17 November 2026, revised 28 November 2026)**. The four guidelines it enforces
 (never break these in any string on the site):
 
 1. The sound **of** something, never *for* it (one named exception — chapter 35).
 2. **Acknowledgment before release** — release follows acknowledgment by
    itself; it is never the method, and "letting go" is never the instruction.
-3. **Sounding**, not singing — and sounds stay tonal: a tone, a hum, never
-   whispering or breath alone.
+3. **Sounding**, not singing — and sounds stay tonal: a tone, never humming,
+   whispering or breath alone. Humming is not part of the
+   practice, and a soft sound counts as a sound, no more: never "soft counts
+   double" (Jacob, 28 November 2026).
 4. Facilitators **hold space**; the participant heals themselves.
 
 Two terms (v3): *somatic sounding* is the act itself; *Somatic Vocal Healing*
@@ -714,6 +753,27 @@ November"). Jacob, 25 Nov 2026.
   photo on email 1, the paper one on 2 and 3. **A seal or header says percents and names, never
   a price** (many currencies), and a headline's italic part stands on its own line. Migration
   0104 wrote the headers into the drafts.
+- **One header on emails 2 and 3** (28 Nov 2026, Jacob): the paper picture carried an eyebrow
+  and a headline of its own over the email's eyebrow and headline, which read as two headers.
+  Emails 2 and 3 now open on the sale bar as text, then **the email's own headline with the
+  discount seal beside it** (`header` in `build.mjs`; the seals are transparent pictures,
+  `public/email/bfcm/seal-<name>.png`, drawn by `headers/seals.cjs`; on a phone the seal sits top
+  right and the headline takes the whole width). Email 1 keeps its photo. The paper pictures
+  (`<A-E>-2.jpg`, `-3.jpg`) are no longer used. **The first-timers' emails A2 and A3 (#25, #26)
+  are about the workshop only**, never the masterclass; A2 is one list of what people say before
+  a first time, with two voices from the workshop page. **Migration 0106** wrote the ten drafts
+  (#25, #26, #28, #29, #31, #32, #34, #35, #37, #38), each only while its body was still the one
+  0105 wrote (a draft edited by hand is left alone). **A header picture must never repeat what
+  the email says under it.**
+- **The Saturday emails open on a story** (28 Nov 2026, Jacob, from the retreat he was giving
+  that day): what a woman told him at lunch, in tears of joy, about finally being able to
+  listen to her body; subject "Today at lunch" on all five (#25, #28, #31, #34, #37; `STORY`
+  and `WITNESS` in `build.mjs`, **migration 0109**). Then each leads on: a first-timer to the
+  workshop ("come and listen to your own body"), someone who sounded once to the 12-week
+  course, a 12-week student to the certification course (to hold space and witness this in
+  someone else). #25 keeps the three things people say before a first time as its second
+  section; the two voices from the workshop page went. The Monday emails are unchanged.
+  "Today at lunch" is true on that day only.
 - **After the sale** nothing needs switching off. To run another sale: move the two
   timestamps, the label, the tag and the scope in `promo.ts`.
 
@@ -1445,9 +1505,12 @@ out of the app's reach.
 - **Who holds it in the app** (songdance-app `packages/shared`): `album-empowering-you`
   orders, the `mantra-empower-bump` workshop line, the `prod_MantraEmpower` tag
   (Drip or the contacts mirror — this covers coupon seats with `wants_bump` and no
-  ledger line), and **every 12-week student** (`svh-12week`, `cc-bundle`; the
-  sales page promises "five of Jacob's original mantras on joining"). The 12-week
-  and path welcome emails name the album. A refunded seat takes the bump back in
+  ledger line), and **12-week / path students who paid before 1 December 2026**
+  (`svh-12week`, `cc-bundle`). **It no longer comes with the course** (Jacob,
+  30 Nov 2026: "Don't give that for free anymore"): the app's
+  `TWELVE_WEEK_ALBUM_UNTIL` leaves it out of later orders, and the 12-week page,
+  the 12-week / path welcome emails and the after-workshop email stopped promising
+  "five of Jacob's original mantras". Earlier buyers keep it. A refunded seat takes the bump back in
   the app without a mail of the app's own.
 
 ## Course emails — the site takes over from Drip, one course at a time

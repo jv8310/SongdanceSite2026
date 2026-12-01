@@ -8,6 +8,9 @@
 //   - one shared requestAnimationFrame loop; it stops when nothing is visible
 //     or the tab is hidden, so an off-screen page runs at 0 frames a second
 //   - prefers-reduced-motion: one still frame, no loop
+//   - a canvas with data-sd-wave-touch answers the pointer ("Touch" below):
+//     hover bends the line toward the cursor and lights it ember, a tap plucks
+//     it like a string and the pluck travels out to both ends
 // No dependencies (deliberately no GSAP: only the homepage loads it). Safe to
 // import on any page; it does nothing without canvases. Astro bundles it once
 // however many <SoundWave> components a page renders.
@@ -25,6 +28,25 @@ interface WaveCanvas extends HTMLCanvasElement {
   _h?: number;
   _dpr?: number;
   _col?: Colours;
+  _touch?: WaveTouch;
+}
+
+interface Pluck {
+  x: number;
+  y: number;
+  t0: number;
+}
+
+interface WaveTouch {
+  px: number; // pointer, CSS px inside the canvas
+  py: number;
+  on: number; // how present the hand is, eased 0..1
+  target: number;
+  speed: number; // recent sideways speed, 0..1.5, decays
+  lastT: number;
+  moveX: number;
+  moveT: number;
+  plucks: Pluck[];
 }
 
 interface Colours {
@@ -32,6 +54,7 @@ interface Colours {
   accent: string;
   rule: string;
   glow: string;
+  accentRgb: [number, number, number];
 }
 
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,6 +62,11 @@ const STILL_T = 1.4; // the frame shown when motion is off
 
 const frac = (x: number) => x - Math.floor(x);
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+// eased 0..1 (no corner where an envelope meets the full line)
+const smooth01 = (x: number) => {
+  const k = clamp01(x);
+  return k * k * (3 - 2 * k);
+};
 
 // y-position of each wave at horizontal position u (0..1), height h, time t (s).
 const SHAPES: Record<string, ShapeFn> = {
@@ -70,7 +98,7 @@ const SHAPES: Record<string, ShapeFn> = {
   },
   // One sustained tone.
   tone(u, h, t) {
-    const env = clamp01(Math.min(u / 0.06, (1 - u) / 0.06));
+    const env = smooth01(Math.min(u / 0.08, (1 - u) / 0.08));
     return h / 2 + h * (0.27 + 0.04 * Math.sin(t * 1.4)) * env * Math.sin(u * 2 * Math.PI * 7 - t * 5);
   },
   // A scream: clipped and chaotic.
@@ -109,12 +137,206 @@ const tailY: ShapeFn = (u, h, t) => {
 function colours(c: HTMLCanvasElement): Colours {
   const cs = getComputedStyle(c);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+  const accent = v('--wave-accent', '#C9603A');
   return {
     stroke: v('--wave-stroke', '#2A1B2A'),
-    accent: v('--wave-accent', '#C9603A'),
+    accent,
     rule: v('--wave-rule', 'rgba(42,27,42,.14)'),
     glow: v('--wave-glow', 'transparent'),
+    accentRgb: rgbOf(accent),
   };
+}
+
+// Any CSS colour → its rgb, through the canvas's own parser.
+function rgbOf(colour: string): [number, number, number] {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return [201, 96, 58];
+  ctx.fillStyle = '#c9603a';
+  ctx.fillStyle = colour;
+  const s = String(ctx.fillStyle);
+  if (s.startsWith('#') && s.length === 7) {
+    return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  }
+  const m = s.match(/[\d.]+/g);
+  return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : [201, 96, 58];
+}
+
+// ── Touch ────────────────────────────────────────────────────────────────
+// The line is a string: the hand bends it where it is (a swell around the
+// pointer, drawn a little toward it, more when it moves quickly), and a tap
+// plucks it: a crest that splits in two and runs out to both ends, fading.
+// The ends never move (an envelope pins them), so it reads as one string.
+const PLUCK_LIFE = 2.6; // s
+const MAX_PLUCKS = 6;
+
+function reach(w: number) {
+  return Math.max(70, w * 0.08);
+}
+
+// Extra displacement and "energy" (0..~1, for the ember light) at x.
+function touchAt(tc: WaveTouch, x: number, u: number, w: number, h: number, t: number) {
+  const pin = smooth01(Math.min(u / 0.07, (1 - u) / 0.07));
+  const R = reach(w);
+  const g = tc.on * Math.exp(-(((x - tc.px) / R) ** 2)) * pin;
+  const speed = w * 0.5; // px/s the pluck travels
+  const width = Math.max(36, w * 0.035);
+  let dy = 0;
+  let energy = g * (0.55 + 0.3 * tc.speed);
+  for (const p of tc.plucks) {
+    const age = t - p.t0;
+    if (age < 0) continue;
+    const d = Math.abs(x - p.x);
+    const k = (d - age * speed) / width;
+    const env = Math.exp(-k * k) * Math.exp(-age * 1.5) * pin;
+    if (env < 0.002) continue;
+    const side = p.y < h / 2 ? -1 : 1;
+    dy += side * h * 0.3 * env * Math.cos(k * 1.6);
+    energy += env;
+  }
+  return { g, dy, energy: Math.min(1, energy) };
+}
+
+function touched(fn: ShapeFn, tc: WaveTouch, w: number): ShapeFn {
+  return (u, h, t) => {
+    const x = u * w;
+    const mid = h / 2;
+    let y = fn(u, h, t);
+    const { g, dy } = touchAt(tc, x, u, w, h, t);
+    if (g > 0.001) y = mid + (y - mid) * (1 + 0.4 * g + 0.4 * g * tc.speed) + (tc.py - mid) * 0.3 * g;
+    return mid + soften(y + dy - mid, mid - 3);
+  };
+}
+
+// Keeps the line inside the band without a flat, clipped edge: untouched up to
+// 55% of the room, then eased toward the edge.
+function soften(d: number, room: number) {
+  const a = room * 0.55;
+  const m = Math.abs(d);
+  if (m <= a) return d;
+  return Math.sign(d) * (a + (room - a) * Math.tanh((m - a) / (room - a)));
+}
+
+function settleTouch(tc: WaveTouch, t: number) {
+  const dt = Math.min(0.1, Math.max(0, t - (tc.lastT || t)));
+  tc.lastT = t;
+  tc.on += (tc.target - tc.on) * (1 - Math.exp(-dt * 7));
+  tc.speed *= Math.exp(-dt * 2.2);
+  tc.plucks = tc.plucks.filter((p) => t - p.t0 < PLUCK_LIFE);
+}
+
+function drawTouchLight(
+  ctx: CanvasRenderingContext2D,
+  c: WaveCanvas,
+  fn: ShapeFn,
+  tc: WaveTouch,
+  w: number,
+  h: number,
+  t: number,
+  lineWidth: number,
+) {
+  const col = c._col!;
+  const [r, g, b] = col.accentRgb;
+  // the ember light follows the energy along the string
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  const STOPS = 48;
+  let any = false;
+  for (let i = 0; i <= STOPS; i++) {
+    const u = i / STOPS;
+    const e = touchAt(tc, u * w, u, w, h, t).energy;
+    if (e > 0.01) any = true;
+    grad.addColorStop(u, `rgba(${r},${g},${b},${(0.95 * e).toFixed(3)})`);
+  }
+  if (any) {
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = lineWidth + 0.8;
+    path(ctx, fn, w, h, t);
+  }
+
+  // where each pluck landed: a ring that opens and fades
+  for (const p of tc.plucks) {
+    const age = t - p.t0;
+    const k = age / 0.9;
+    if (k >= 1) continue;
+    const ease = 1 - (1 - k) ** 3;
+    ctx.strokeStyle = `rgba(${r},${g},${b},${(0.55 * (1 - k)).toFixed(3)})`;
+    ctx.lineWidth = 1.5 * (1 - k) + 0.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4 + ease * h * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+    const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 10 + ease * 26);
+    glow.addColorStop(0, `rgba(${r},${g},${b},${(0.35 * (1 - k)).toFixed(3)})`);
+    glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 10 + ease * 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // a bead riding the string under the hand
+  if (tc.on > 0.02) {
+    const u = clamp01(tc.px / w);
+    const by = fn(u, h, t);
+    const halo = ctx.createRadialGradient(tc.px, by, 0, tc.px, by, 18);
+    halo.addColorStop(0, `rgba(${r},${g},${b},${(0.4 * tc.on).toFixed(3)})`);
+    halo.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(tc.px, by, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(${r},${g},${b},${tc.on.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(tc.px, by, 3.5 + 1.5 * tc.speed, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function attachTouch(c: WaveCanvas) {
+  const tc: WaveTouch = { px: 0, py: 0, on: 0, target: 0, speed: 0, lastT: 0, moveX: 0, moveT: 0, plucks: [] };
+  c._touch = tc;
+  const at = (e: PointerEvent) => {
+    const r = c.getBoundingClientRect();
+    tc.px = e.clientX - r.left;
+    tc.py = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  };
+  const now = () => performance.now() / 1000;
+  c.addEventListener('pointerenter', (e) => {
+    at(e);
+    tc.moveX = tc.px;
+    tc.moveT = now();
+    if (e.pointerType === 'mouse') tc.target = 1;
+  });
+  c.addEventListener('pointermove', (e) => {
+    at(e);
+    const t = now();
+    const dt = t - tc.moveT;
+    if (dt > 0.008) {
+      const v = Math.abs(tc.px - tc.moveX) / dt;
+      tc.speed = Math.max(tc.speed, Math.min(1.5, v / 1400));
+      tc.moveX = tc.px;
+      tc.moveT = t;
+    }
+    if (e.pointerType === 'mouse' || e.pressure > 0) tc.target = 1;
+  });
+  c.addEventListener('pointerdown', (e) => {
+    at(e);
+    tc.target = 1;
+    tc.plucks.push({ x: tc.px, y: tc.py, t0: now() });
+    if (tc.plucks.length > MAX_PLUCKS) tc.plucks.shift();
+    if (e.pointerType === 'touch' && 'vibrate' in navigator) {
+      try {
+        navigator.vibrate(8);
+      } catch {
+        /* not allowed here: fine */
+      }
+    }
+  });
+  const away = (e: PointerEvent) => {
+    if (e.type === 'pointerup' && e.pointerType === 'mouse') return;
+    tc.target = 0;
+  };
+  c.addEventListener('pointerup', away);
+  c.addEventListener('pointercancel', away);
+  c.addEventListener('pointerleave', away);
 }
 
 function size(c: WaveCanvas) {
@@ -171,16 +393,21 @@ function draw(c: WaveCanvas, t: number) {
     return;
   }
 
-  const fn = SHAPES[kind];
-  if (!fn) return;
+  const shape = SHAPES[kind];
+  if (!shape) return;
+  const tc = c._touch;
+  if (tc) settleTouch(tc, t);
+  const fn = tc ? touched(shape, tc, w) : shape;
   // anger and pain carry the ember accent; the rest use the theme's stroke
   const hot = kind === 'anger' || kind === 'pain';
+  const lineWidth = Math.max(1.4, Math.min(3, w / 220));
   ctx.strokeStyle = hot ? col.accent : col.stroke;
-  ctx.lineWidth = Math.max(1.4, Math.min(3, w / 220));
+  ctx.lineWidth = lineWidth;
   ctx.shadowColor = col.glow;
   ctx.shadowBlur = col.glow === 'transparent' ? 0 : 8;
   path(ctx, fn, w, h, t);
   ctx.shadowBlur = 0;
+  if (tc) drawTouchLight(ctx, c, fn, tc, w, h, t, lineWidth);
 
   // direction of the energy: anger moves forward, pain draws in to one point
   const arrow = (x1: number, x2: number) => {
@@ -220,6 +447,8 @@ function kick() {
 }
 
 if (all.length) {
+  // WaveTouch only where the motion runs; with reduce motion the line stays still.
+  if (!REDUCE) all.filter((c) => c.hasAttribute('data-sd-wave-touch')).forEach(attachTouch);
   const resize = () =>
     all.forEach((c) => {
       size(c);

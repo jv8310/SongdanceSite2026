@@ -17,6 +17,7 @@
 //     re-derived from the tier price against what the booking owes.
 // We surface whichever applies as a single human-readable note.
 
+import { APPLE, APPLE_GATEWAY_LABEL } from '../payments/provider';
 import { formatMoney } from '../workshops/currency';
 import {
   findOrder,
@@ -453,10 +454,15 @@ async function enrichCourse(
   // Given away with no payment: a free live pass (`comp-<id>`) or a 100%-off
   // checkout (`free-100-<id>`). No gateway holds anything for it.
   const isFree = /^(comp-|free-100-)/.test(reg?.stripe_payment_intent ?? '');
+  // Bought in the iPhone app (apple-order.ts): Apple took the money, the row
+  // keeps Apple's transaction id as `apple-<id>`.
+  const isApple = order.provider === APPLE;
   const gateway = isFree
     ? 'None (given free)'
     : isManual
     ? 'Bank transfer (manual)'
+    : isApple
+    ? APPLE_GATEWAY_LABEL
     : order.provider === 'paypal'
       ? 'PayPal'
       : 'Stripe';
@@ -464,7 +470,9 @@ async function enrichCourse(
     field('Gateway', gateway),
     field('Plan', planLabel),
     field('Payment status', reg?.status),
-    ...(isManual || isFree
+    ...(isApple
+      ? [field('Apple transaction', reg?.stripe_payment_intent?.replace(/^apple-/, ''), { mono: true })]
+      : isManual || isFree
       ? []
       : [
           field('Stripe session', reg?.stripe_session_id, { mono: true }),
