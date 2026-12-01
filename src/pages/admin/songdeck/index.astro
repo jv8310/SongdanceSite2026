@@ -16,15 +16,19 @@ import { POSTNL_GROUP_LABELS, postnlGroupFor, type PostnlGroup } from '../../../
 import { formatMoney } from '../../../lib/workshops/currency';
 import { brusselsToday } from '../../../lib/workshops/periods';
 import { formatInTz } from '../../../lib/workshops/time';
+import { loadPostnlSettings, postnlReady } from '../../../lib/songdeck/postnl';
+import { POSTNL_PRODUCT_CHOICES } from '../../../lib/songdeck/postnl-request';
+import { COUNTRIES_PRIORITY } from '../../../lib/countries';
 
 export const prerender = false;
 
 // Songdeck shipping (December 2026, src/lib/songdeck/): every deck to post —
 // paid orders from /music/songdeck, the free deck of a course order's gift
-// hour, and parcels added by hand. Tick the parcels, download the PostNL file
-// for their group (EU / outside the EU / United States), print the packing
-// list, then mark them as shipped (which can email each buyer). Everything
-// posts to /api/admin/songdeck.
+// hour, and parcels added by hand. Tick the parcels; everything outside the
+// US gets its PostNL label through the API (letterbox, untracked — print page
+// /admin/songdeck/labels); the US goes by hand as a gift, from the CSV in
+// PostNL's import format. Print the packing list, then mark them as shipped
+// (which can email each buyer). Everything posts to /api/admin/songdeck.
 const env = Astro.locals.runtime.env;
 const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
 if (!authed) return Astro.redirect('/admin/login');
@@ -58,6 +62,8 @@ const groups: PostnlGroup[] = ['eu', 'non-eu', 'us'];
 const byGroup = Object.fromEntries(groups.map((g) => [g, rows.filter((r) => postnlGroupFor(r.country) === g)])) as Record<PostnlGroup, ShipmentListRow[]>;
 const boxesTotal = rows.reduce((n, r) => n + r.quantity, 0);
 const selectable = tab === 'to_ship' || tab === 'shipped';
+const postnl = await loadPostnlSettings(env.DB);
+const pReady = postnlReady(env, postnl);
 ---
 
 <Layout title="Admin — Songdeck shipping — Songdance" description="">
@@ -68,8 +74,8 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
         <h1>Songdeck shipping</h1>
         <p class="adm-sub">
           Every Songdeck to post: orders from <a href="/music/songdeck" target="_blank" rel="noopener">/music/songdeck</a> (on the list once
-          paid), the free deck that comes with a course in its gift hour, and parcels you add by hand. Tick them, download the PostNL file,
-          print the packing list, and mark them as shipped once they're handed in.
+          paid), the free deck that comes with a course in its gift hour, and parcels you add by hand. Tick them, make their PostNL labels
+          (the US goes by hand: download its file), print the packing list, and mark them as shipped once they're handed in.
         </p>
       </div>
       <div class="adm-actions">
@@ -106,12 +112,17 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
                 </div>
                 <div class="sd-actions">
                   <label class="sd-date">Hand-in date <input type="date" name="hand_in_date" value={brusselsToday()} /></label>
-                  {groups.map((g) => (
-                    <button type="submit" class="adm-btn adm-btn--ghost" name="action" value={`export:${g}`} data-sd-export={g}>
-                      PostNL file · {POSTNL_GROUP_LABELS[g]} <small data-sd-gcount={g}>0</small>
+                  {tab === 'to_ship' && (
+                    <button type="submit" class="adm-btn adm-btn--solid" name="action" value="labels" data-sd-labels disabled={!pReady.ok}
+                      title={pReady.ok ? '' : `Set up PostNL first: ${pReady.missing.join(', ')}`}>
+                      Make PostNL labels <small data-sd-lcount>0</small>
                     </button>
-                  ))}
-                  <button type="submit" class="adm-btn adm-btn--ghost" formaction="/admin/songdeck/packing" formmethod="get" formtarget="_blank">Packing list</button>
+                  )}
+                  <button type="submit" class="adm-btn adm-btn--ghost" formaction="/admin/songdeck/labels" formmethod="get" formtarget="_blank" data-sd-needs>Print labels</button>
+                  <button type="submit" class="adm-btn adm-btn--ghost" name="action" value="export:us" data-sd-export="us">
+                    US file (gifts) <small data-sd-gcount="us">0</small>
+                  </button>
+                  <button type="submit" class="adm-btn adm-btn--ghost" formaction="/admin/songdeck/packing" formmethod="get" formtarget="_blank" data-sd-needs>Packing list</button>
                   {tab === 'to_ship' && (
                     <span class="sd-ship">
                       <label><input type="checkbox" name="email" checked /> email them it's on its way</label>
@@ -119,7 +130,21 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
                     </span>
                   )}
                 </div>
-                <p class="sd-hint">The US file is in the outside-the-EU format until the US template is in. A file only takes parcels of its own group; one with an incomplete address or a refunded order is refused, with the reason.</p>
+                <details class="sd-csv">
+                  <summary>PostNL import file instead of the API (EU / outside the EU)</summary>
+                  <div class="sd-actions">
+                    {(['eu', 'non-eu'] as PostnlGroup[]).map((g) => (
+                      <button type="submit" class="adm-btn adm-btn--ghost" name="action" value={`export:${g}`} data-sd-export={g}>
+                        PostNL file · {POSTNL_GROUP_LABELS[g]} <small data-sd-gcount={g}>0</small>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+                <p class="sd-hint">
+                  Labels: everything outside the US, as a letterbox parcel ({POSTNL_PRODUCT_CHOICES[postnl.productNl] ?? postnl.productNl} in the Netherlands, {POSTNL_PRODUCT_CHOICES[postnl.productIntl] ?? postnl.productIntl} elsewhere){postnl.sandbox ? ' — SANDBOX, not real' : ''}. A parcel that has a label keeps it (Print labels shows it again).
+                  US parcels go by hand as gifts: the US file is PostNL's import with the customs form as Gift. Customs never reads less than €44 a box.
+                  A parcel with an incomplete address or a refunded order is refused, with the reason.
+                </p>
               </div>
             )}
 
@@ -144,12 +169,14 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
                   return (
                     <tr class={stopped ? 'sd-stopped' : ''}>
                       {selectable && (
-                        <td><input type="checkbox" name="id" value={r.id} data-sd-row data-group={g} data-boxes={r.quantity} aria-label={`Select ${shipmentReference(r)}`} /></td>
+                        <td><input type="checkbox" name="id" value={r.id} data-sd-row data-group={g} data-boxes={r.quantity} data-label={r.label_at ? '1' : '0'} aria-label={`Select ${shipmentReference(r)}`} /></td>
                       )}
                       <td>
                         {r.course_registration_id
                           ? <a href={`/admin/orders/C-${r.course_registration_id}`}>{shipmentReference(r)}</a>
                           : <strong>{shipmentReference(r)}</strong>}
+                        {r.label_at && <><br /><small title={`Label made ${bru(r.label_at)}`}>label · <span class="adm-mono">{r.tracking_code}</span></small></>}
+                        {!r.label_at && r.label_error && <><br /><span class="adm-pill adm-pill--low" title={r.label_error}>label refused</span></>}
                         {r.exported_at && <><br /><small title={`In a PostNL file ${bru(r.exported_at)}`}>in a file</small></>}
                       </td>
                       <td><small>{bru(tab === 'shipped' ? r.shipped_at : tab === 'awaiting_payment' ? r.created_at : r.ready_at ?? r.created_at)}</small>
@@ -181,6 +208,40 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
         )}
       </section>
     )}
+
+    <section class="adm-section" id="postnl">
+      <h2>PostNL account <small>{pReady.ok ? 'ready' : 'not set up yet'}</small></h2>
+      {!pReady.ok && <p class="adm-sub">Missing: {pReady.missing.join(', ')}. The customer code and number are in Mijn PostNL; the API key goes in as the Worker secret <code>POSTNL_API_KEY</code>.</p>}
+      <form method="POST" action="/api/admin/songdeck" class="sd-settings">
+        <input type="hidden" name="action" value="postnl_settings" />
+        <label>Customer code<input name="customer_code" value={postnl.customerCode} placeholder="ABCD" /></label>
+        <label>Customer number<input name="customer_number" value={postnl.customerNumber} placeholder="11223344" /></label>
+        <label>Collection location <small>optional</small><input name="collection_location" value={postnl.collectionLocation} placeholder="123456" /></label>
+        <label>Sender name<input name="sender_company" value={postnl.sender.companyName} /></label>
+        <label>Sender email<input name="sender_email" value={postnl.sender.email} /></label>
+        <label>Street<input name="sender_street" value={postnl.sender.street} /></label>
+        <label>Number<input name="sender_house_nr" value={postnl.sender.houseNr} /></label>
+        <label>Addition<input name="sender_house_ext" value={postnl.sender.houseNrExt} /></label>
+        <label>Postcode<input name="sender_zipcode" value={postnl.sender.zipcode} /></label>
+        <label>Town<input name="sender_city" value={postnl.sender.city} /></label>
+        <label>Country
+          <select name="sender_country">{COUNTRIES_PRIORITY.slice(0, 2).map((c) => <option value={c.code} selected={c.code === postnl.sender.countrycode}>{c.name}</option>)}</select>
+        </label>
+        <label>Product in the Netherlands
+          <select name="product_nl">{['2948', '2928'].map((c) => <option value={c} selected={c === postnl.productNl}>{c} · {POSTNL_PRODUCT_CHOICES[c]}</option>)}</select>
+        </label>
+        <label>Product elsewhere
+          <select name="product_intl">{['6440', '6405', '6972'].map((c) => <option value={c} selected={c === postnl.productIntl}>{c} · {POSTNL_PRODUCT_CHOICES[c]}</option>)}</select>
+        </label>
+        <label>Customs type (outside the EU)
+          <select name="customs_type">{['Commercial Sample', 'Gift', 'Commercial Goods'].map((c) => <option value={c} selected={c === postnl.customsType}>{c}</option>)}</select>
+        </label>
+        <label>VOEC number <small>Norway, optional</small><input name="voec_number" value={postnl.voecNumber} /></label>
+        <label class="sd-check"><input type="checkbox" name="sandbox" checked={postnl.sandbox} /> Sandbox (test labels, nothing is sent)</label>
+        <button class="adm-btn adm-btn--solid" type="submit">Save</button>
+      </form>
+      <p class="adm-sub">The Netherlands has no untracked letterbox product: 2948 is the 48-hour brievenbuspakje (the cheaper, and the one PostNL asks for since July 2026; your account manager may need to switch it on), 2928 the 24-hour one. Everywhere else 6440 is the untracked letterbox item (up to 1 kg, 38 × 26.5 × 3.2 cm). Every code has to be in your PostNL contract.</p>
+    </section>
   </main>
 </Layout>
 
@@ -198,6 +259,13 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
   .sd-table td { vertical-align: top; }
   .sd-stopped td { opacity: 0.6; }
   .sd-actions button[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .sd-csv summary { font-size: 13px; cursor: pointer; color: var(--adm-ink-soft, #555); }
+  .sd-csv .sd-actions { margin-top: 8px; }
+  .sd-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 900px; align-items: end; }
+  .sd-settings label { display: grid; gap: 4px; font-size: 13px; }
+  .sd-settings input, .sd-settings select { padding: 8px 10px; font: inherit; font-size: 15px; border: 1px solid rgba(0,0,0,0.2); border-radius: 8px; background: #fff; min-width: 0; }
+  .sd-settings .sd-check { display: flex; gap: 8px; align-items: center; }
+  @media (max-width: 700px) { .sd-settings { grid-template-columns: 1fr 1fr; } }
 </style>
 
 <script>
@@ -215,7 +283,10 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
         form.querySelectorAll<HTMLElement>(`[data-sd-gcount="${g}"]`).forEach((el) => (el.textContent = String(n)));
         form.querySelectorAll<HTMLButtonElement>(`[data-sd-export="${g}"]`).forEach((b) => (b.disabled = n === 0));
       }
-      form.querySelectorAll<HTMLButtonElement>('[data-sd-ship], [formaction]').forEach((b) => (b.disabled = on.length === 0));
+      form.querySelectorAll<HTMLButtonElement>('[data-sd-ship], [data-sd-needs]').forEach((b) => (b.disabled = on.length === 0));
+      const lab = on.filter((r) => r.dataset.group !== 'us');
+      form.querySelectorAll<HTMLElement>('[data-sd-lcount]').forEach((el) => (el.textContent = String(lab.filter((r) => r.dataset.label !== '1').length)));
+      form.querySelectorAll<HTMLButtonElement>('[data-sd-labels]').forEach((b) => { if (!b.title) b.disabled = lab.length === 0; });
       if (all) {
         all.checked = on.length > 0 && on.length === rows.length;
         all.indeterminate = on.length > 0 && on.length < rows.length;
@@ -232,6 +303,10 @@ const selectable = tab === 'to_ship' || tab === 'shipped';
     );
     form.addEventListener('submit', (e) => {
       const sub = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (sub?.value === 'labels') {
+        const n = rows.filter((r) => r.checked && r.dataset.group !== 'us' && r.dataset.label !== '1').length;
+        if (!confirm(`Make ${n} PostNL label${n === 1 ? '' : 's'}? Each one is pre-announced to PostNL.`)) e.preventDefault();
+      }
       if (sub?.value === 'ship') {
         const n = rows.filter((r) => r.checked).length;
         const mail = (form.querySelector<HTMLInputElement>('input[name="email"]')?.checked) ? ' and email each of them' : '';

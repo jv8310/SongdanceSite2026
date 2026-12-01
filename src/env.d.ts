@@ -70,6 +70,11 @@ type Env = {
   ZOOM_CLIENT_ID?: string;
   ZOOM_CLIENT_SECRET?: string;
   ZOOM_USER?: string;
+  // The Songdeck's PostNL labels (src/lib/songdeck/postnl.ts): the API key from
+  // Mijn PostNL → My account → API management. The account details (customer
+  // code and number, sender, product codes) are set on /admin/songdeck.
+  // Unset → the shipping page offers the CSV import files only.
+  POSTNL_API_KEY?: string;
   DRIP_REGISTRATION_EVENT: string;
   DRIP_COURSE_EVENT?: string;
   RESEND_API_KEY: string;

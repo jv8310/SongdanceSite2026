@@ -1,0 +1,83 @@
+---
+import '../../../styles/admin.css';
+import Layout from '../../../layouts/Layout.astro';
+import { readCookie, verifySession } from '../../../lib/registrations/auth';
+import { getShipmentsByIds, shipmentReference } from '../../../lib/songdeck/db';
+import { labelsFor } from '../../../lib/songdeck/postnl';
+
+export const prerender = false;
+
+// The PostNL labels of the parcels ticked on /admin/songdeck, ready to print:
+// "A4" puts four 10×15 labels on a landscape A4 sheet (cut along the lines),
+// "A6" one label per page for a label printer. Outside the EU a parcel's
+// customs form follows its label. The labels are kept in D1
+// (songdeck_labels), so this page prints them again any time.
+const env = Astro.locals.runtime.env;
+const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
+if (!authed) return Astro.redirect('/admin/login');
+
+const q = Astro.url.searchParams;
+const ids = q.getAll('id').map((v) => parseInt(v, 10)).filter((n) => n > 0);
+const layout = q.get('layout') === 'a6' ? 'a6' : 'a4';
+const rows = await getShipmentsByIds(env.DB, ids).catch(() => []);
+const labels = await labelsFor(env.DB, rows.map((r) => r.id)).catch(() => []);
+const refOf = new Map(rows.map((r) => [r.id, shipmentReference(r)]));
+const without = rows.filter((r) => !labels.some((l) => l.shipment_id === r.id));
+const flash = q.get('flash');
+const msg = q.get('msg');
+const refused = without.filter((r) => r.label_error).map((r) => `${shipmentReference(r)}: ${r.label_error}`);
+const missingNote = `No label yet: ${without.map((r) => shipmentReference(r)).join(', ')}${refused.length ? ` — ${refused.join(' · ')}` : ''}`;
+const A6_PAGE = '<style>@page { size: 148mm 105mm; margin: 0; }</style>';
+const pageQs = (l: string) => `?${ids.map((i) => `id=${i}`).join('&')}&layout=${l}`;
+---
+
+<Layout title="Songdeck labels — Songdance" description="">
+  <main class={`lb lb--${layout}`}>
+    {layout === 'a6' && <Fragment set:html={A6_PAGE} />}
+    <header class="lb-head">
+      <p><a href="/admin/songdeck">← Songdeck shipping</a></p>
+      {flash && msg && <p class={`lb-flash lb-flash--${flash}`}>{msg}</p>}
+      <h1>PostNL labels <small>{labels.length} label{labels.length === 1 ? '' : 's'} for {rows.length - without.length} parcel{rows.length - without.length === 1 ? '' : 's'}</small></h1>
+      {without.length > 0 && <p class="lb-warn">{missingNote}</p>}
+      <p>
+        Layout: <a href={pageQs('a4')} class={layout === 'a4' ? 'on' : ''}>A4, four to a sheet</a> ·
+        <a href={pageQs('a6')} class={layout === 'a6' ? 'on' : ''}>one per page (label printer)</a>
+        <button onclick="window.print()">Print</button>
+      </p>
+      <p class="lb-tip">Print at 100% ("actual size"), landscape. Then mark them as shipped on the shipping page.</p>
+    </header>
+    <div class="lb-sheet">
+      {labels.map((l) => (
+        <figure class="lb-label">
+          <img src={`data:${l.content_type};base64,${l.data_base64}`} alt={`PostNL ${l.label_type ?? 'label'} for ${refOf.get(l.shipment_id)}`} />
+        </figure>
+      ))}
+    </div>
+  </main>
+</Layout>
+
+<style is:global>
+  .lb { font-family: system-ui, sans-serif; background: #fff; color: #222; padding: 24px 16px; }
+  .lb-head { max-width: 900px; margin: 0 auto 20px; }
+  .lb-head h1 small { font-size: 15px; font-weight: 400; color: #666; margin-left: 8px; }
+  .lb-head a.on { font-weight: 700; color: #222; }
+  .lb-head button { margin-left: 12px; padding: 6px 16px; border-radius: 999px; border: 1px solid #222; background: #fff; cursor: pointer; }
+  .lb-tip { color: #666; font-size: 14px; }
+  .lb-warn { color: #a12; }
+  .lb-flash { padding: 8px 12px; border-radius: 8px; background: #eef7ee; }
+  .lb-flash--err { background: #fbeaea; color: #a12; }
+  .lb-sheet { display: flex; flex-wrap: wrap; gap: 0; justify-content: center; }
+  .lb-label { margin: 0; width: 148mm; height: 105mm; display: grid; place-items: center; outline: 1px dashed #bbb; overflow: hidden; break-inside: avoid; }
+  .lb-label img { max-width: 100%; max-height: 100%; }
+  .lb--a4 .lb-sheet { width: 296mm; margin: 0 auto; }
+  @media print {
+    .adm-topbar { display: none !important; }
+    .lb { padding: 0; }
+    .lb-head { display: none; }
+    header, footer, nav { display: none !important; }
+    .lb--a4 .lb-sheet { width: 296mm; }
+    .lb--a6 .lb-label { outline: 0; break-after: page; }
+    .lb--a4 .lb-label:nth-child(4n) { break-after: page; }
+  }
+  @page { size: A4 landscape; margin: 0; }
+</style>

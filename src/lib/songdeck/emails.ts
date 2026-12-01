@@ -87,12 +87,10 @@ export type SongdeckShippedEmailCtx = {
   quantity: number;
   gift: boolean;
   addressLines: string[];
-  trackingCode?: string | null;
 };
 
 export function songdeckShippedEmail(c: SongdeckShippedEmailCtx): EmailContent {
   const what = c.gift ? 'Your free Songdeck' : c.quantity === 1 ? 'Your Songdeck' : 'Your Songdecks';
-  const track = c.trackingCode?.trim();
   const html = shell({
     preheader: `${what} went in the post today.`,
     heading: `${what} is on its way`,
@@ -100,8 +98,7 @@ export function songdeckShippedEmail(c: SongdeckShippedEmailCtx): EmailContent {
     bodyHtml: `<p style="margin:0 0 14px;">${escapeHtml(hello(c.name))}</p>
       <p style="margin:0 0 14px;">${escapeHtml(what)} went in the post today, with PostNL, to:</p>
       ${addressBox(c.addressLines)}
-      ${track ? `<p style="margin:0 0 14px;">Track and trace: <strong>${escapeHtml(track)}</strong></p>` : `<p style="margin:0 0 14px;">PostNL sends its own email with the track-and-trace code once the parcel is scanned.</p>`}
-      <p style="margin:0 0 14px;">Within Europe it usually arrives within a week; further away it can take two to three. If it hasn't come after a month, reply to this email and we'll look into it.</p>
+      <p style="margin:0 0 14px;">It travels as a letterbox parcel, so it comes through your letterbox and there's no track and trace to follow. Within Europe it usually arrives within a week; further away it can take two to three. If it hasn't come after a month, reply to this email and we'll look into it.</p>
       <p style="margin:0;">When it's there: install the free Songdeck app (iPhone and Android), draw a card, scan it, and its music plays.</p>`,
     footerNote: 'Songdance · songdance.co',
   });
@@ -110,9 +107,7 @@ export function songdeckShippedEmail(c: SongdeckShippedEmailCtx): EmailContent {
 ${what} went in the post today, with PostNL, to:
 ${c.addressLines.join('\n')}
 
-${track ? `Track and trace: ${track}` : 'PostNL sends its own email with the track-and-trace code once the parcel is scanned.'}
-
-Within Europe it usually arrives within a week; further away it can take two to three. If it hasn't come after a month, reply to this email and we'll look into it.
+It travels as a letterbox parcel, so it comes through your letterbox and there's no track and trace to follow. Within Europe it usually arrives within a week; further away it can take two to three. If it hasn't come after a month, reply to this email and we'll look into it.
 
 When it's there: install the free Songdeck app (iPhone and Android), draw a card, scan it, and its music plays.
 

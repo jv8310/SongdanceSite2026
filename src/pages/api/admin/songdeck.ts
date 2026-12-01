@@ -25,10 +25,16 @@ import {
   type PostnlGroup,
 } from '../../../lib/songdeck/rules';
 import { brusselsToday } from '../../../lib/workshops/periods';
+import { createLabel, loadPostnlSettings, postnlReady, savePostnlSettings } from '../../../lib/songdeck/postnl';
+import { POSTNL_DEFAULTS, type PostnlSettings } from '../../../lib/songdeck/postnl-request';
 
 export const prerender = false;
 
 // Everything /admin/songdeck and /admin/songdeck/<id> change:
+//   labels          PostNL labels (API) for the ticked parcels outside the US,
+//                   then the print page; `again` makes a new label for a
+//                   parcel that has one (a new barcode — the old one is void)
+//   postnl_settings the PostNL account details
 //   export:<group>  the PostNL import for the ticked parcels of one group
 //                   (eu / non-eu / us) — a file download
 //   ship            ticked parcels → shipped, optionally "on its way" to each
@@ -49,6 +55,66 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const oneBack = (id: number | string, flash: 'ok' | 'err', msg: string) => back(`/admin/songdeck/${id}`, flash, msg);
 
   try {
+    if (action === 'postnl_settings') {
+      const cur = await loadPostnlSettings(env.DB);
+      const ct = str('customs_type');
+      const next: PostnlSettings = {
+        customerCode: str('customer_code').toUpperCase(),
+        customerNumber: str('customer_number'),
+        collectionLocation: str('collection_location'),
+        sender: {
+          companyName: str('sender_company'),
+          street: str('sender_street'),
+          houseNr: str('sender_house_nr'),
+          houseNrExt: str('sender_house_ext'),
+          zipcode: str('sender_zipcode'),
+          city: str('sender_city'),
+          countrycode: (str('sender_country') || 'NL').toUpperCase(),
+          email: str('sender_email'),
+        },
+        productNl: str('product_nl') || cur.productNl,
+        productIntl: str('product_intl') || cur.productIntl,
+        customsType: (['Commercial Sample', 'Gift', 'Commercial Goods'].includes(ct) ? ct : POSTNL_DEFAULTS.customsType) as PostnlSettings['customsType'],
+        voecNumber: str('voec_number'),
+        sandbox: form.get('sandbox') === 'on',
+      };
+      await savePostnlSettings(env.DB, next);
+      await logEventSafe(env.DB, { registration_id: null, kind: 'songdeck.postnl.settings', source: 'admin', payload: { by: admin, ...next } });
+      const r = postnlReady(env, next);
+      return back('/admin/songdeck?status=to_ship#postnl', r.ok ? 'ok' : 'err', r.ok ? 'PostNL settings saved — ready to make labels.' : `Saved. Still missing: ${r.missing.join(', ')}.`);
+    }
+
+    if (action === 'labels' || action === 'label_again') {
+      const settings = await loadPostnlSettings(env.DB);
+      const ready = postnlReady(env, settings);
+      const from = str('from') === 'one' && ids[0] ? `/admin/songdeck/${ids[0]}` : '/admin/songdeck?status=to_ship';
+      if (!ready.ok) return back(from, 'err', `PostNL isn't set up yet: ${ready.missing.join(', ')}.`);
+      const rows = await getShipmentsByIds(env.DB, ids);
+      if (!rows.length) return back(from, 'err', 'Tick the parcels first.');
+      const again = action === 'label_again';
+      const us = rows.filter((r) => postnlGroupFor(r.country) === 'us');
+      const skipped: string[] = [];
+      const failed: string[] = [];
+      let made = 0;
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(str('hand_in_date')) ? str('hand_in_date') : brusselsToday();
+      for (const r of rows) {
+        if (postnlGroupFor(r.country) === 'us') continue;
+        const why = orderStopped(r) ? [`order ${r.reg_status}`] : r.status !== 'to_ship' ? [r.status.replace('_', ' ')] : addressProblems(r);
+        if (why.length) { skipped.push(`${shipmentReference(r)} (${why.join(', ')})`); continue; }
+        if (r.label_at && !again) continue; // has its label already: printed below
+        if (made + failed.length) await new Promise((res) => setTimeout(res, 250));
+        const res = await createLabel(env, settings, r, day, admin);
+        if (res.ok) made++;
+        else failed.push(`${shipmentReference(r)}: ${res.error}`);
+      }
+      const parts = [`${made} label${made === 1 ? '' : 's'} made${settings.sandbox ? ' (sandbox — not real)' : ''}.`];
+      if (failed.length) parts.push(`Refused — ${failed.join(' · ')}.`);
+      if (skipped.length) parts.push(`Skipped — ${skipped.join('; ')}.`);
+      if (us.length) parts.push(`${us.length} US parcel${us.length === 1 ? '' : 's'} left out: those go by hand, from the US file.`);
+      const printIds = rows.filter((r) => postnlGroupFor(r.country) !== 'us').map((r) => `id=${r.id}`).join('&');
+      return back(`/admin/songdeck/labels?${printIds}`, failed.length ? 'err' : 'ok', parts.join(' '));
+    }
+
     if (action.startsWith('export:')) {
       const group = action.slice(7) as PostnlGroup;
       if (!(group in POSTNL_GROUP_LABELS)) return listBack('err', 'Unknown file.');

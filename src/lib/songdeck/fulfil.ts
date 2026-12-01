@@ -163,7 +163,6 @@ export async function sendShippedEmail(env: SongdeckEnv, s: ShipmentRow): Promis
       quantity: s.quantity,
       gift: s.kind === 'gift',
       addressLines: addressLines(s),
-      trackingCode: s.tracking_code,
     });
     await sendEmail({
       apiKey: env.RESEND_API_KEY,

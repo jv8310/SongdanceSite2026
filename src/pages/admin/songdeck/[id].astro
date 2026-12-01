@@ -44,11 +44,12 @@ const country = s?.country ?? 'BE';
             <span class="adm-pill adm-pill--src-admin">{statusLabel[s.status] ?? s.status}</span>
             {' '}{s.kind === 'gift' ? 'Free with a course order' : s.kind === 'order' ? 'Songdeck order' : 'Added by hand'}
             {s.course_registration_id && <> · <a href={`/admin/orders/C-${s.course_registration_id}`}>order C-{s.course_registration_id}</a></>}
-            {' '}· {POSTNL_GROUP_LABELS[postnlGroupFor(s.country)]} file
+            {' '}· {postnlGroupFor(s.country) === 'us' ? 'US: by hand as a gift, from the US file' : `${POSTNL_GROUP_LABELS[postnlGroupFor(s.country)]}: PostNL label`}
             {s.ready_at && <> · on the list since {bru(s.ready_at)}</>}
             {s.exported_at && <> · last in a PostNL file {bru(s.exported_at)}</>}
             {s.shipped_at && <> · shipped {bru(s.shipped_at)}{s.shipped_by ? ` by ${s.shipped_by}` : ''}</>}
             {s.shipped_email_at && <> · emailed {bru(s.shipped_email_at)}</>}
+            {s.label_at && <> · PostNL label {s.label_product_code ?? ''} made {bru(s.label_at)}</>}
           </p>
         )}
       </div>
@@ -57,6 +58,7 @@ const country = s?.country ?? 'BE';
 
     {flash && msg && <div class={`adm-flash adm-flash--${flash === 'ok' ? 'ok' : 'err'}`}>{msg}</div>}
     {s && orderStopped(s) && <div class="adm-flash adm-flash--err">The order is {s.reg_status}: don't post this parcel. Cancel it below.</div>}
+    {s && !s.label_at && s.label_error && <div class="adm-flash adm-flash--err">PostNL refused the label: {s.label_error}</div>}
     {s && addressProblems(s).length > 0 && <div class="adm-flash adm-flash--warn">Before it can go in a PostNL file: {addressProblems(s).join(', ')}.</div>}
 
     <section class="adm-section">
@@ -83,7 +85,7 @@ const country = s?.country ?? 'BE';
           <label>State / region<input name="region" value={v('region')} /></label>
           <label>Boxes<input name="quantity" type="number" min="1" max={SONGDECK_MAX_QUANTITY} value={s?.quantity ?? 1} /></label>
           {isNew && <label>Customs value per box (€)<input name="value_eur" value="44" inputmode="decimal" /></label>}
-          <label>Track and trace<input name="tracking_code" value={v('tracking_code')} placeholder="3S…" /></label>
+          <label>PostNL barcode<input name="tracking_code" value={v('tracking_code')} placeholder="made with the label" /></label>
           <label class="sdp-wide">Note<input name="note" value={v('note')} placeholder={isNew ? 'e.g. replacement for C-1234, or a gift' : ''} /></label>
         </div>
         <button class="adm-btn adm-btn--solid" type="submit">{isNew ? 'Add to the list' : 'Save'}</button>
@@ -94,6 +96,17 @@ const country = s?.country ?? 'BE';
       <section class="adm-section">
         <h2>Where it stands</h2>
         <div class="sdp-row">
+          {s.status === 'to_ship' && postnlGroupFor(s.country) !== 'us' && (
+            <form method="POST" action="/api/admin/songdeck">
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="from" value="one" />
+              <button class="adm-btn adm-btn--ghost" name="action" value={s.label_at ? 'label_again' : 'labels'}
+                onclick={s.label_at ? "return confirm('Make a new label? It gets a new barcode; throw the old label away.')" : undefined}>
+                {s.label_at ? 'Make the label again' : 'Make the PostNL label'}
+              </button>
+            </form>
+          )}
+          {s.label_at && <a class="adm-btn adm-btn--ghost" href={`/admin/songdeck/labels?id=${s.id}`} target="_blank" rel="noopener">Print the label</a>}
           {s.status === 'to_ship' && (
             <form method="POST" action="/api/admin/songdeck">
               <input type="hidden" name="id" value={s.id} />

@@ -47,13 +47,17 @@ CREATE TABLE IF NOT EXISTS songdeck_shipments (
   label_error             TEXT
 );
 
--- The label PostNL returned, kept so it can be printed again. Here and not in
--- the public media bucket: a label carries the address.
+-- The label(s) PostNL returned, kept so they can be printed again: the
+-- address label, and outside the EU its customs form. Here and not in the
+-- public media bucket: a label carries the address.
 CREATE TABLE IF NOT EXISTS songdeck_labels (
-  shipment_id   INTEGER PRIMARY KEY,
-  content_type  TEXT NOT NULL,
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  shipment_id   INTEGER NOT NULL,
+  seq           INTEGER NOT NULL DEFAULT 0,
+  label_type    TEXT,                     -- PostNL's Labeltype: Label, BusPakjeExtra, CN23, …
+  content_type  TEXT NOT NULL,            -- image/jpeg
   data_base64   TEXT NOT NULL,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_songdeck_shipments_status ON songdeck_shipments (status, ready_at);
+CREATE INDEX IF NOT EXISTS idx_songdeck_labels_shipment ON songdeck_labels (shipment_id, seq);
