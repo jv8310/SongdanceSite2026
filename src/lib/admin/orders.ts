@@ -133,6 +133,7 @@ const COURSE_LABELS: Record<string, string> = {
   'svh-12week': 'SVH 12-Week Course',
   'grief': 'The Grief Course',
   'individual-session': 'Private session',
+  songdeck: 'Songdeck',
 };
 
 function courseLabel(slug: string): string {

@@ -23,17 +23,13 @@ import { livePassExtraLabel, livePassLabelForSlug } from '../courses/live-pass';
 import {
   DECK_GIFT_BUMP_SLUG,
   DECK_GIFT_LABEL,
-  DECK_GIFT_COUPON_CODE,
-  DECK_GIFT_SHOP_ORIGIN,
-  deckGiftClaimUrl,
   parseDeckGiftShipping,
   type DeckGiftShipping,
 } from '../courses/deck-promo';
-import {
-  placeDeckGiftShopifyOrder,
-  shopifyConfigured,
-  type ShopifyEnv,
-} from './shopify';
+import type { ShopifyEnv } from './shopify';
+import { claimUrl as deckClaimUrl } from '../songdeck/link';
+import { addGiftShipment, giftPlacedOnShopify, songdeckOrderPaid, songdeckOrderRows } from '../songdeck/fulfil';
+import { isSongdeckSlug, SONGDECK_PRODUCT_LABEL } from '../songdeck/rules';
 import { deckGiftClaimEmail, deckGiftConfirmedEmail } from '../workshops/emails';
 import { sendAlbumPurchaseEmail } from '../music/delivery';
 import { welcomeCourseOrder } from '../courses/emails/confirmation';
@@ -82,6 +78,7 @@ const COURSE_PRODUCT_LABELS: Record<string, string> = {
   'forgiveness-course': 'The Forgiveness Course',
   'svh-12week': '12-Week SVH Course',
   'individual-session': SESSION_PRODUCT_LABEL,
+  songdeck: SONGDECK_PRODUCT_LABEL,
 };
 
 const PAYMENT_PLAN_LABELS: Record<string, string> = {
@@ -526,6 +523,11 @@ export async function notifyCourseOrder(
   const sessionRows = isSessionProductSlug(reg.product_slug)
     ? sessionOrderRows(await confirmSessionBooking(env, reg))
     : null;
+  // A Songdeck order: its parcel joins the shipping list (/admin/songdeck) and
+  // the buyer gets "Your Songdeck is ordered". Idempotent; never throws.
+  const songdeckRows = isSongdeckSlug(reg.product_slug)
+    ? songdeckOrderRows(await songdeckOrderPaid(env, reg))
+    : null;
   // Best-effort: which workshop did this buyer come through? Never blocks send.
   let attendedWorkshop: OrderNotificationInput['attendedWorkshop'] = null;
   try {
@@ -539,14 +541,13 @@ export async function notifyCourseOrder(
   const bumps = parsePurchasedBumps(reg.bumps)
     .filter((b) => isBumpSlug(b.slug) || b.slug === DECK_GIFT_BUMP_SLUG || livePassExtraLabel(b.slug) != null)
     .map((b) => ({
-      // The Song Deck gift is a zero-amount add-on fulfilled via Shopify: when a
-      // shipping address was collected + Shopify is configured, the €0 order is
-      // placed automatically (fulfilDeckGift, below); otherwise the buyer gets
-      // the SVH-BONUS claim email to self-order the deck free on songdeck.shop.
+      // The Song Deck gift is a zero-amount add-on: with a shipping address it
+      // joins the shipping list on /admin/songdeck (fulfilDeckGift, below);
+      // without one the buyer gets a link to send us the address.
       label: isBumpSlug(b.slug)
         ? BUMPS[b.slug as BumpSlug].label
         : livePassExtraLabel(b.slug) ??
-          `🎁 ${DECK_GIFT_LABEL} (auto-placed on Shopify when a shipping address was given, else ${DECK_GIFT_COUPON_CODE} claim email)`,
+          `🎁 ${DECK_GIFT_LABEL} (on the shipping list at /admin/songdeck when an address was given, else a claim link by email)`,
       amountCents: b.amount_cents,
     }));
   await sendOrderNotification(env, {
@@ -565,7 +566,7 @@ export async function notifyCourseOrder(
     amountCents: reg.amount_cents,
     currency: reg.currency,
     bumps: bumps.length ? bumps : undefined,
-    extraRows: sessionRows ?? undefined,
+    extraRows: sessionRows ?? songdeckRows ?? undefined,
     notes: sessionRows ? await sessionNote(env.DB, reg.id) : opts?.notes,
     paymentPlan: reg.payment_plan,
     installmentsTotal: reg.installments_total,
@@ -639,26 +640,27 @@ export function deckGiftAddressLines(ship: DeckGiftShipping): string[] {
 }
 
 // Orchestrate deck-gift fulfilment. Never throws into the caller. Each branch is
-// independently idempotent (its own `events` claim), so it's safe to re-run from
-// the reconcile: a placed order won't re-place, a sent email won't re-send.
+// independently idempotent (its own claim), so it's safe to re-run from the
+// reconcile: a parcel is never listed twice, a sent email never re-sends.
 //
-//   Shopify configured + address on file → place the €0 order, then confirm.
-//   otherwise (or on a Shopify failure)   → send the SVH-BONUS claim email.
+//   address on file → the parcel joins /admin/songdeck's list, then confirm.
+//   no address      → the claim email, with a link to send us the address.
+// (Until December 2026 the gift was placed on the Songdeck Shopify store; a
+// gift already placed there stays Shopify's.)
 export async function fulfilDeckGift(env: OrderEnv, reg: CourseRegistration): Promise<void> {
   const hasGift = parsePurchasedBumps(reg.bumps).some((b) => b.slug === DECK_GIFT_BUMP_SLUG);
   if (!hasGift) return;
+  try {
+    if (await giftPlacedOnShopify(env.DB, reg.id)) return;
+  } catch {
+    return; // can't tell — the hourly reconcile tries again
+  }
 
   const ship = parseDeckGiftShipping(reg.deck_gift_shipping);
-
-  if (shopifyConfigured(env) && ship) {
-    const result = await placeDeckGiftShopifyOrder(env, reg);
-    // 'placed'/'already' → the order exists; confirm it (idempotent). Any other
-    // status (failed, or skipped for a reason other than a missing address) →
-    // fall back to the self-serve coupon so the buyer still gets their deck.
-    if (result.status === 'placed' || result.status === 'already') {
-      await sendDeckGiftConfirmedEmail(env, reg, ship);
-      return;
-    }
+  if (ship) {
+    await addGiftShipment(env, reg, ship);
+    await sendDeckGiftConfirmedEmail(env, reg, ship);
+    return;
   }
 
   await sendDeckGiftClaimEmail(env, reg);
@@ -724,7 +726,7 @@ export async function sendDeckGiftClaimEmail(
   env: OrderEnv,
   reg: CourseRegistration,
 ): Promise<void> {
-  if (!env.RESEND_API_KEY) return;
+  if (!env.RESEND_API_KEY || !env.ADMIN_SESSION_SECRET) return;
   const hasGift = parsePurchasedBumps(reg.bumps).some(
     (b) => b.slug === DECK_GIFT_BUMP_SLUG,
   );
@@ -745,9 +747,7 @@ export async function sendDeckGiftClaimEmail(
 
     const content = deckGiftClaimEmail({
       name: reg.first_name,
-      claimUrl: deckGiftClaimUrl(),
-      couponCode: DECK_GIFT_COUPON_CODE,
-      shopUrl: DECK_GIFT_SHOP_ORIGIN,
+      claimUrl: await deckClaimUrl(env.ADMIN_SESSION_SECRET ?? '', env.PUBLIC_BASE_URL ?? 'https://songdance.co', reg.id),
     });
     await sendEmail({
       apiKey: env.RESEND_API_KEY,

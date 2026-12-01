@@ -21,7 +21,10 @@ export type CourseRegistrationSlug =
   | 'qa-plan-deepening'
   // An private session with Jacob (src/lib/sessions/), its moment on
   // session_bookings.
-  | 'individual-session';
+  | 'individual-session'
+  // The Songdeck card deck, sold from /music/songdeck (src/lib/songdeck/); its
+  // parcel on songdeck_shipments.
+  | 'songdeck';
 export type ActivateChoice = 'now' | 'wait';
 // 'subscription' = open-ended, renews until cancelled (installments_total 0;
 // see isOpenEndedPlan in installment-forecast.ts).

@@ -37,11 +37,7 @@ import {
   albumPurchaseEmail,
   type EmailContent,
 } from './emails';
-import {
-  deckGiftClaimUrl,
-  DECK_GIFT_COUPON_CODE,
-  DECK_GIFT_SHOP_ORIGIN,
-} from '../courses/deck-promo';
+import { songdeckOrderEmail, songdeckShippedEmail } from '../songdeck/emails';
 import { DOWNSELL_OFFERS, DOWNSELL_ORDER } from './downsell-offers';
 import { LAUNCH_PROMO_PERCENT, LAUNCH_PROMO_END_LABEL } from '../promo';
 import { buildOrderNotificationEmail } from '../orders/notification';
@@ -210,23 +206,21 @@ export function buildEmailSamples(base: string): EmailSample[] {
     {
       id: 'deck_gift_claim',
       group: 'Registration & reminders (transactional)',
-      label: 'Song Deck gift — SVH-BONUS claim',
-      timing: 'On course fulfilment, when the purchase carries the post-workshop gift',
+      label: 'Songdeck gift — where shall we send it?',
+      timing: 'On course fulfilment, when the purchase carries the post-workshop gift and no address was given',
       audience: 'Course buyers who joined within the hour after their live workshop',
       content: deckGiftClaimEmail({
         name,
-        claimUrl: deckGiftClaimUrl(),
-        couponCode: DECK_GIFT_COUPON_CODE,
-        shopUrl: DECK_GIFT_SHOP_ORIGIN,
+        claimUrl: 'https://songdance.co/music/songdeck/claim?t=123.sample',
       }),
     },
 
-    // ── Song Deck gift confirmed — order placed on Shopify (transactional) ──
+    // ── Song Deck gift confirmed — on the shipping list (transactional) ──
     {
       id: 'deck_gift_confirmed',
       group: 'Registration & reminders (transactional)',
       label: 'Songdeck gift — order placed, shipping soon',
-      timing: 'On course fulfilment, when the gift order was placed on Shopify from the checkout address',
+      timing: 'On course fulfilment (or the claim form), when the gift joins the shipping list with an address',
       audience: 'Course buyers who gave a shipping address within the hour after their live workshop',
       content: deckGiftConfirmedEmail({
         name,
@@ -237,6 +231,39 @@ export function buildEmailSamples(base: string): EmailSample[] {
           'CA',
           'US',
         ],
+      }),
+    },
+
+    // ── The Songdeck, sold and shipped from the site (src/lib/songdeck/) ──
+    {
+      id: 'songdeck_order',
+      group: 'Songdeck',
+      label: 'Songdeck — your order is in',
+      timing: 'On payment of a Songdeck order from /music/songdeck',
+      audience: 'Songdeck buyers',
+      content: songdeckOrderEmail({
+        name,
+        orderNo: 'C-1234',
+        quantity: 2,
+        percent: 20,
+        goodsCents: 7040,
+        shippingCents: 0,
+        shippingMethod: 'EU Letterbox',
+        totalCents: 7040,
+        addressLines: [`${name} Example`, 'Panoramaweg 27-269', '6721 MK Bennekom', 'NL'],
+      }),
+    },
+    {
+      id: 'songdeck_shipped',
+      group: 'Songdeck',
+      label: 'Songdeck — on its way',
+      timing: 'When the parcel is marked as shipped on /admin/songdeck (tick "email them")',
+      audience: 'Songdeck buyers and course buyers with the free deck',
+      content: songdeckShippedEmail({
+        name,
+        quantity: 1,
+        gift: false,
+        addressLines: [`${name} Example`, 'Panoramaweg 27-269', '6721 MK Bennekom', 'NL'],
       }),
     },
 

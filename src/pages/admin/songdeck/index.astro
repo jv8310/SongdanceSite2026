@@ -1,0 +1,243 @@
+---
+import '../../../styles/admin.css';
+import Layout from '../../../layouts/Layout.astro';
+import { readCookie, verifySession } from '../../../lib/registrations/auth';
+import {
+  addressLines,
+  addressProblems,
+  countShipments,
+  listShipments,
+  orderStopped,
+  shipmentReference,
+  type ShipmentListRow,
+  type ShipmentStatus,
+} from '../../../lib/songdeck/db';
+import { POSTNL_GROUP_LABELS, postnlGroupFor, type PostnlGroup } from '../../../lib/songdeck/rules';
+import { formatMoney } from '../../../lib/workshops/currency';
+import { brusselsToday } from '../../../lib/workshops/periods';
+import { formatInTz } from '../../../lib/workshops/time';
+
+export const prerender = false;
+
+// Songdeck shipping (December 2026, src/lib/songdeck/): every deck to post —
+// paid orders from /music/songdeck, the free deck of a course order's gift
+// hour, and parcels added by hand. Tick the parcels, download the PostNL file
+// for their group (EU / outside the EU / United States), print the packing
+// list, then mark them as shipped (which can email each buyer). Everything
+// posts to /api/admin/songdeck.
+const env = Astro.locals.runtime.env;
+const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
+if (!authed) return Astro.redirect('/admin/login');
+
+const TABS: { key: ShipmentStatus; label: string }[] = [
+  { key: 'to_ship', label: 'To ship' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'awaiting_payment', label: 'Waiting for payment' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+const raw = Astro.url.searchParams.get('status') ?? 'to_ship';
+const tab = (TABS.some((t) => t.key === raw) ? raw : 'to_ship') as ShipmentStatus;
+
+let ready = true;
+let rows: ShipmentListRow[] = [];
+let counts: Record<ShipmentStatus, number> = { awaiting_payment: 0, to_ship: 0, shipped: 0, cancelled: 0 };
+try {
+  [rows, counts] = await Promise.all([
+    listShipments(env.DB, { statuses: [tab], limit: tab === 'to_ship' ? 1000 : 300 }),
+    countShipments(env.DB),
+  ]);
+} catch {
+  ready = false;
+}
+
+const flash = Astro.url.searchParams.get('flash');
+const msg = Astro.url.searchParams.get('msg');
+const bru = (iso: string | null) => (iso ? formatInTz(iso.replace(' ', 'T') + (iso.endsWith('Z') ? '' : 'Z'), 'Europe/Brussels') : '—');
+const kindLabel: Record<string, string> = { order: 'order', gift: 'course gift', manual: 'by hand' };
+const groups: PostnlGroup[] = ['eu', 'non-eu', 'us'];
+const byGroup = Object.fromEntries(groups.map((g) => [g, rows.filter((r) => postnlGroupFor(r.country) === g)])) as Record<PostnlGroup, ShipmentListRow[]>;
+const boxesTotal = rows.reduce((n, r) => n + r.quantity, 0);
+const selectable = tab === 'to_ship' || tab === 'shipped';
+---
+
+<Layout title="Admin — Songdeck shipping — Songdance" description="">
+  <main class="adm">
+    <header class="adm-header">
+      <div>
+        <p class="adm-breadcrumbs"><a href="/admin">Admin</a><span class="sep">/</span>Songdeck shipping</p>
+        <h1>Songdeck shipping</h1>
+        <p class="adm-sub">
+          Every Songdeck to post: orders from <a href="/music/songdeck" target="_blank" rel="noopener">/music/songdeck</a> (on the list once
+          paid), the free deck that comes with a course in its gift hour, and parcels you add by hand. Tick them, download the PostNL file,
+          print the packing list, and mark them as shipped once they're handed in.
+        </p>
+      </div>
+      <div class="adm-actions">
+        <a class="adm-btn adm-btn--ghost" href="/admin/songdeck/new">+ Add a parcel by hand</a>
+        <a class="adm-btn adm-btn--ghost" href="/admin">← Admin</a>
+      </div>
+    </header>
+
+    {flash && msg && <div class={`adm-flash adm-flash--${flash === 'ok' ? 'ok' : 'err'}`}>{msg}</div>}
+    {!ready && <div class="adm-flash adm-flash--warn">The shipments table isn't there yet — migration 0110 runs when this is merged to main.</div>}
+
+    {ready && (
+      <section class="adm-section">
+        <nav class="adm-filters" aria-label="Status">
+          {TABS.map((t) => (
+            <a href={`/admin/songdeck?status=${t.key}`} class={t.key === tab ? 'is-on' : ''}>{t.label} <small>{counts[t.key]}</small></a>
+          ))}
+        </nav>
+
+        {rows.length === 0 ? (
+          <p class="adm-empty">{tab === 'to_ship' ? 'Nothing to ship right now.' : 'Nothing here.'}</p>
+        ) : (
+          <form method="POST" action="/api/admin/songdeck" data-sd-form>
+            {selectable && (
+              <div class="sd-bar">
+                <p class="sd-sel"><strong data-sd-count>0</strong> selected · <span data-sd-boxes>0</span> boxes
+                  <small>({rows.length} parcel{rows.length === 1 ? '' : 's'}, {boxesTotal} boxes on this tab)</small></p>
+                <div class="sd-quick">
+                  Select: <button type="button" class="sd-link" data-sd-pick="all">all</button>
+                  {groups.filter((g) => byGroup[g].length).map((g) => (
+                    <button type="button" class="sd-link" data-sd-pick={g}>{POSTNL_GROUP_LABELS[g]} ({byGroup[g].length})</button>
+                  ))}
+                  <button type="button" class="sd-link" data-sd-pick="none">none</button>
+                </div>
+                <div class="sd-actions">
+                  <label class="sd-date">Hand-in date <input type="date" name="hand_in_date" value={brusselsToday()} /></label>
+                  {groups.map((g) => (
+                    <button type="submit" class="adm-btn adm-btn--ghost" name="action" value={`export:${g}`} data-sd-export={g}>
+                      PostNL file · {POSTNL_GROUP_LABELS[g]} <small data-sd-gcount={g}>0</small>
+                    </button>
+                  ))}
+                  <button type="submit" class="adm-btn adm-btn--ghost" formaction="/admin/songdeck/packing" formmethod="get" formtarget="_blank">Packing list</button>
+                  {tab === 'to_ship' && (
+                    <span class="sd-ship">
+                      <label><input type="checkbox" name="email" checked /> email them it's on its way</label>
+                      <button type="submit" class="adm-btn adm-btn--solid" name="action" value="ship" data-sd-ship>Mark as shipped</button>
+                    </span>
+                  )}
+                </div>
+                <p class="sd-hint">The US file is in the outside-the-EU format until the US template is in. A file only takes parcels of its own group; one with an incomplete address or a refunded order is refused, with the reason.</p>
+              </div>
+            )}
+
+            <table class="adm-table sd-table">
+              <thead>
+                <tr>
+                  {selectable && <th><input type="checkbox" aria-label="Select all" data-sd-all /></th>}
+                  <th>Ref</th>
+                  <th>{tab === 'shipped' ? 'Shipped' : tab === 'awaiting_payment' ? 'Started' : 'On the list since'}</th>
+                  <th>Who</th>
+                  <th>Ship to</th>
+                  <th>Boxes</th>
+                  <th>What</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const g = postnlGroupFor(r.country);
+                  const problems = addressProblems(r);
+                  const stopped = orderStopped(r);
+                  return (
+                    <tr class={stopped ? 'sd-stopped' : ''}>
+                      {selectable && (
+                        <td><input type="checkbox" name="id" value={r.id} data-sd-row data-group={g} data-boxes={r.quantity} aria-label={`Select ${shipmentReference(r)}`} /></td>
+                      )}
+                      <td>
+                        {r.course_registration_id
+                          ? <a href={`/admin/orders/C-${r.course_registration_id}`}>{shipmentReference(r)}</a>
+                          : <strong>{shipmentReference(r)}</strong>}
+                        {r.exported_at && <><br /><small title={`In a PostNL file ${bru(r.exported_at)}`}>in a file</small></>}
+                      </td>
+                      <td><small>{bru(tab === 'shipped' ? r.shipped_at : tab === 'awaiting_payment' ? r.created_at : r.ready_at ?? r.created_at)}</small>
+                        {tab === 'shipped' && r.shipped_email_at && <><br /><small>emailed</small></>}
+                      </td>
+                      <td>
+                        {[r.first_name, r.last_name].filter(Boolean).join(' ') || '—'}<br />
+                        {r.email && <a href={`/admin/people/${encodeURIComponent(r.email)}`}><small class="adm-mono">{r.email}</small></a>}
+                      </td>
+                      <td>
+                        <small>{addressLines(r).slice(1, -1).map((l) => <>{l}<br /></>)}</small>
+                        <span class="adm-pill adm-pill--src-system">{r.country} · {POSTNL_GROUP_LABELS[g]}</span>
+                        {problems.length > 0 && <><br /><span class="adm-pill adm-pill--low">{problems.join(', ')}</span></>}
+                      </td>
+                      <td><strong>{r.quantity}</strong></td>
+                      <td>
+                        <span class="adm-pill adm-pill--src-admin">{kindLabel[r.kind] ?? r.kind}</span>
+                        {r.kind === 'order' && r.reg_amount_cents != null && <><br /><small>{formatMoney(r.reg_amount_cents, r.reg_currency ?? 'EUR')}</small></>}
+                        {stopped && <><br /><span class="adm-pill adm-pill--refunded">order {r.reg_status} — don't ship</span></>}
+                        {r.note && <><br /><small>{r.note}</small></>}
+                      </td>
+                      <td><a href={`/admin/songdeck/${r.id}`}>Edit</a></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </form>
+        )}
+      </section>
+    )}
+  </main>
+</Layout>
+
+<style>
+  .sd-bar { position: sticky; top: 0; z-index: 3; background: var(--adm-bg, #f4ecdf); padding: 12px 0 10px; border-bottom: 1px solid rgba(0,0,0,0.08); margin-bottom: 8px; display: grid; gap: 8px; }
+  .sd-sel { margin: 0; }
+  .sd-sel small { color: var(--adm-mute, #888); margin-left: 6px; }
+  .sd-quick { font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .sd-link { background: none; border: 0; padding: 0; color: var(--adm-ember-deep, #a24a2a); text-decoration: underline; cursor: pointer; font: inherit; }
+  .sd-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sd-actions small { opacity: 0.7; }
+  .sd-date { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .sd-ship { display: inline-flex; gap: 10px; align-items: center; margin-left: auto; font-size: 14px; }
+  .sd-hint { margin: 0; font-size: 12px; color: var(--adm-mute, #888); }
+  .sd-table td { vertical-align: top; }
+  .sd-stopped td { opacity: 0.6; }
+  .sd-actions button[disabled] { opacity: 0.45; cursor: not-allowed; }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-sd-form]');
+  if (form) {
+    const rows = Array.from(form.querySelectorAll<HTMLInputElement>('[data-sd-row]'));
+    const all = form.querySelector<HTMLInputElement>('[data-sd-all]');
+    const paint = () => {
+      const on = rows.filter((r) => r.checked);
+      const set = (sel: string, v: string) => form.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.textContent = v));
+      set('[data-sd-count]', String(on.length));
+      set('[data-sd-boxes]', String(on.reduce((n, r) => n + Number(r.dataset.boxes || 0), 0)));
+      for (const g of ['eu', 'non-eu', 'us']) {
+        const n = on.filter((r) => r.dataset.group === g).length;
+        form.querySelectorAll<HTMLElement>(`[data-sd-gcount="${g}"]`).forEach((el) => (el.textContent = String(n)));
+        form.querySelectorAll<HTMLButtonElement>(`[data-sd-export="${g}"]`).forEach((b) => (b.disabled = n === 0));
+      }
+      form.querySelectorAll<HTMLButtonElement>('[data-sd-ship], [formaction]').forEach((b) => (b.disabled = on.length === 0));
+      if (all) {
+        all.checked = on.length > 0 && on.length === rows.length;
+        all.indeterminate = on.length > 0 && on.length < rows.length;
+      }
+    };
+    rows.forEach((r) => r.addEventListener('change', paint));
+    all?.addEventListener('change', () => { rows.forEach((r) => (r.checked = all.checked)); paint(); });
+    form.querySelectorAll<HTMLButtonElement>('[data-sd-pick]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.sdPick;
+        rows.forEach((r) => (r.checked = k === 'all' ? true : k === 'none' ? false : r.dataset.group === k));
+        paint();
+      }),
+    );
+    form.addEventListener('submit', (e) => {
+      const sub = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+      if (sub?.value === 'ship') {
+        const n = rows.filter((r) => r.checked).length;
+        const mail = (form.querySelector<HTMLInputElement>('input[name="email"]')?.checked) ? ' and email each of them' : '';
+        if (!confirm(`Mark ${n} parcel${n === 1 ? '' : 's'} as shipped${mail}?`)) e.preventDefault();
+      }
+    });
+    paint();
+  }
+</script>

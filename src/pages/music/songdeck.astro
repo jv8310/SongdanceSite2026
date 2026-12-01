@@ -12,6 +12,9 @@ import SKFooter from '../../components/songdeck/SKFooter.astro';
 import DiscoverMore from '../../components/DiscoverMore.astro';
 import MetaProductView from '../../components/MetaProductView.astro';
 import { catalogItemById } from '../../lib/catalog/products';
+import { edgeCountry } from '../../lib/geo';
+import { findCountry } from '../../lib/countries';
+import { paypalConfigured } from '../../lib/payments/paypal';
 
 export const prerender = false;
 
@@ -22,17 +25,30 @@ const env = Astro.locals.runtime.env;
 const pixelId = env.META_PIXEL_ID ?? '';
 const sk = catalogItemById('songdeck');
 
+// The order form (SKOrder): the visitor's country opens the postage, a link
+// may carry the buyer (?email=&first_name=&last_name=), and the payment comes
+// back with ?ordered=<order id>.
+const q = Astro.url.searchParams;
+const country = findCountry(edgeCountry(Astro.locals))?.code ?? 'BE';
+const paypalOk = paypalConfigured(env) && env.PAYPAL_ENABLED === 'true';
+const prefill = {
+  email: (q.get('email') ?? '').trim().slice(0, 120),
+  firstName: (q.get('first_name') ?? '').trim().slice(0, 60),
+  lastName: (q.get('last_name') ?? '').trim().slice(0, 60),
+};
+const ordered = /^\d+$/.test(q.get('ordered') ?? '');
+
 const productLd = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'Product',
   name: 'Songdeck — Authentic Singing',
   description:
     'A deck of 36 illustrated cards, each with a written message and its own song, mantra, or soundscape. Scan the QR code on a card with the free Songdeck app and the music plays.',
-  image: 'https://songdeck.shop/cdn/shop/files/Open_Box_Mockup.jpg?v=1728399000&width=1070',
+  image: 'https://songdance.co/images/songdeck/open-box.jpg',
   brand: { '@type': 'Brand', name: 'Songdance' },
   offers: {
     '@type': 'Offer',
-    url: 'https://songdeck.shop/products/songdeck-authentic-singing-36-song-cards-with-accompanying-app',
+    url: 'https://songdance.co/music/songdeck',
     priceCurrency: 'EUR',
     price: '44.00',
   },
@@ -42,7 +58,7 @@ const productLd = JSON.stringify({
 <Layout
   title="Songdeck — the music box, reimagined | Songdance"
   description="36 illustrated cards, each with its own song, mantra, or soundscape. Draw a card, scan it with the free app, and the music plays. From Songdance."
-  image="https://songdeck.shop/cdn/shop/files/Open_Box_Mockup.jpg?v=1728399000&width=1070"
+  image="https://songdance.co/images/songdeck/open-box.jpg"
   ogType="product"
 >
   <MetaProductView
@@ -58,7 +74,7 @@ const productLd = JSON.stringify({
     <SKDoor />
     <SKHow />
     <SKListen />
-    <SKOrder />
+    <SKOrder paypalOk={paypalOk} country={country} ordered={ordered} prefill={prefill} />
     <DiscoverMore currentHref="/music/songdeck" />
     <SKFooter />
   </div>

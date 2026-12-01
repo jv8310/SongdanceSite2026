@@ -1,0 +1,140 @@
+---
+import '../../../styles/admin.css';
+import Layout from '../../../layouts/Layout.astro';
+import { readCookie, verifySession } from '../../../lib/registrations/auth';
+import { addressProblems, getShipmentsByIds, orderStopped, shipmentReference, type ShipmentListRow } from '../../../lib/songdeck/db';
+import { POSTNL_GROUP_LABELS, postnlGroupFor, SONGDECK_MAX_QUANTITY } from '../../../lib/songdeck/rules';
+import { COUNTRIES_OTHER, COUNTRIES_PRIORITY } from '../../../lib/countries';
+import { formatInTz } from '../../../lib/workshops/time';
+
+export const prerender = false;
+
+// One Songdeck parcel: its address in PostNL's pieces (fix a gift's address
+// that couldn't be split, or a typo the buyer wrote in about), the number of
+// boxes, a note, the track-and-trace code, and where it stands. /admin/songdeck/new
+// adds a parcel by hand (a replacement, a deck given away, a larger order by
+// email). Posts to /api/admin/songdeck.
+const env = Astro.locals.runtime.env;
+const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
+if (!authed) return Astro.redirect('/admin/login');
+
+const idParam = Astro.params.id ?? '';
+const isNew = idParam === 'new';
+const id = isNew ? 0 : parseInt(idParam, 10);
+const s: ShipmentListRow | null = isNew ? null : ((await getShipmentsByIds(env.DB, [id]).catch(() => []))[0] ?? null);
+if (!isNew && !s) return new Response('Not found', { status: 404 });
+
+const flash = Astro.url.searchParams.get('flash');
+const msg = Astro.url.searchParams.get('msg');
+const v = (k: keyof ShipmentListRow) => (s ? String(s[k] ?? '') : '');
+const bru = (iso: string | null) => (iso ? formatInTz(iso.replace(' ', 'T') + 'Z', 'Europe/Brussels') : '—');
+const statusLabel: Record<string, string> = { awaiting_payment: 'waiting for payment', to_ship: 'to ship', shipped: 'shipped', cancelled: 'cancelled' };
+const title = isNew ? 'Add a parcel' : `Parcel ${shipmentReference(s!)}`;
+const country = s?.country ?? 'BE';
+---
+
+<Layout title={`Admin — ${title} — Songdance`} description="">
+  <main class="adm">
+    <header class="adm-header">
+      <div>
+        <p class="adm-breadcrumbs"><a href="/admin">Admin</a><span class="sep">/</span><a href="/admin/songdeck">Songdeck shipping</a><span class="sep">/</span>{isNew ? 'Add' : shipmentReference(s!)}</p>
+        <h1>{title}</h1>
+        {s && (
+          <p class="adm-sub">
+            <span class="adm-pill adm-pill--src-admin">{statusLabel[s.status] ?? s.status}</span>
+            {' '}{s.kind === 'gift' ? 'Free with a course order' : s.kind === 'order' ? 'Songdeck order' : 'Added by hand'}
+            {s.course_registration_id && <> · <a href={`/admin/orders/C-${s.course_registration_id}`}>order C-{s.course_registration_id}</a></>}
+            {' '}· {POSTNL_GROUP_LABELS[postnlGroupFor(s.country)]} file
+            {s.ready_at && <> · on the list since {bru(s.ready_at)}</>}
+            {s.exported_at && <> · last in a PostNL file {bru(s.exported_at)}</>}
+            {s.shipped_at && <> · shipped {bru(s.shipped_at)}{s.shipped_by ? ` by ${s.shipped_by}` : ''}</>}
+            {s.shipped_email_at && <> · emailed {bru(s.shipped_email_at)}</>}
+          </p>
+        )}
+      </div>
+      <div class="adm-actions"><a class="adm-btn adm-btn--ghost" href="/admin/songdeck">← Songdeck shipping</a></div>
+    </header>
+
+    {flash && msg && <div class={`adm-flash adm-flash--${flash === 'ok' ? 'ok' : 'err'}`}>{msg}</div>}
+    {s && orderStopped(s) && <div class="adm-flash adm-flash--err">The order is {s.reg_status}: don't post this parcel. Cancel it below.</div>}
+    {s && addressProblems(s).length > 0 && <div class="adm-flash adm-flash--warn">Before it can go in a PostNL file: {addressProblems(s).join(', ')}.</div>}
+
+    <section class="adm-section">
+      <form method="POST" action="/api/admin/songdeck" class="sdp-form">
+        <input type="hidden" name="action" value={isNew ? 'create' : 'save'} />
+        {s && <input type="hidden" name="id" value={s.id} />}
+        <div class="sdp-grid">
+          <label>First name<input name="first_name" value={v('first_name')} /></label>
+          <label>Last name<input name="last_name" value={v('last_name')} /></label>
+          <label>Company<input name="company" value={v('company')} /></label>
+          <label>Email<input name="email" type="email" value={v('email')} /></label>
+          <label>Phone<input name="phone" value={v('phone')} /></label>
+          <label>Country
+            <select name="country">
+              <optgroup label="Frequently chosen">{COUNTRIES_PRIORITY.map((c) => <option value={c.code} selected={c.code === country}>{c.name}</option>)}</optgroup>
+              <optgroup label="All countries">{COUNTRIES_OTHER.map((c) => <option value={c.code} selected={c.code === country}>{c.name}</option>)}</optgroup>
+            </select>
+          </label>
+          <label class="sdp-wide">Street<input name="street" value={v('street')} /></label>
+          <label>House number<input name="house_number" value={v('house_number')} /></label>
+          <label>Addition<input name="addition" value={v('addition')} /></label>
+          <label>Postcode<input name="postal_code" value={v('postal_code')} /></label>
+          <label>Town or city<input name="city" value={v('city')} /></label>
+          <label>State / region<input name="region" value={v('region')} /></label>
+          <label>Boxes<input name="quantity" type="number" min="1" max={SONGDECK_MAX_QUANTITY} value={s?.quantity ?? 1} /></label>
+          {isNew && <label>Customs value per box (€)<input name="value_eur" value="44" inputmode="decimal" /></label>}
+          <label>Track and trace<input name="tracking_code" value={v('tracking_code')} placeholder="3S…" /></label>
+          <label class="sdp-wide">Note<input name="note" value={v('note')} placeholder={isNew ? 'e.g. replacement for C-1234, or a gift' : ''} /></label>
+        </div>
+        <button class="adm-btn adm-btn--solid" type="submit">{isNew ? 'Add to the list' : 'Save'}</button>
+      </form>
+    </section>
+
+    {s && (
+      <section class="adm-section">
+        <h2>Where it stands</h2>
+        <div class="sdp-row">
+          {s.status === 'to_ship' && (
+            <form method="POST" action="/api/admin/songdeck">
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="from" value="one" />
+              <label class="sdp-check"><input type="checkbox" name="email" checked /> email them it's on its way</label>
+              <button class="adm-btn adm-btn--solid" name="action" value="ship">Mark as shipped</button>
+            </form>
+          )}
+          {(s.status === 'shipped' || s.status === 'cancelled') && (
+            <form method="POST" action="/api/admin/songdeck">
+              <input type="hidden" name="id" value={s.id} />
+              <button class="adm-btn adm-btn--ghost" name="action" value="to_ship">Back to "To ship"</button>
+            </form>
+          )}
+          {s.status === 'shipped' && (
+            <form method="POST" action="/api/admin/songdeck">
+              <input type="hidden" name="id" value={s.id} />
+              <button class="adm-btn adm-btn--ghost" name="action" value="email">{s.shipped_email_at ? 'Send "on its way" again' : 'Send "on its way"'}</button>
+            </form>
+          )}
+          {(s.status === 'to_ship' || s.status === 'awaiting_payment') && (
+            <form method="POST" action="/api/admin/songdeck" onsubmit="return confirm('Cancel this parcel? It leaves the list; nothing is refunded.')">
+              <input type="hidden" name="id" value={s.id} />
+              <button class="adm-btn adm-btn--danger" name="action" value="cancel">Cancel this parcel</button>
+            </form>
+          )}
+        </div>
+        <p class="adm-sub">Cancelling only takes the parcel off the list. A refund stays on the order page.</p>
+      </section>
+    )}
+  </main>
+</Layout>
+
+<style>
+  .sdp-form { display: grid; gap: 16px; max-width: 760px; }
+  .sdp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .sdp-grid label { display: grid; gap: 4px; font-size: 13px; }
+  .sdp-grid input, .sdp-grid select { padding: 8px 10px; font: inherit; font-size: 15px; border: 1px solid rgba(0,0,0,0.2); border-radius: 8px; background: #fff; min-width: 0; }
+  .sdp-wide { grid-column: span 2; }
+  .sdp-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .sdp-row form { display: flex; gap: 10px; align-items: center; }
+  .sdp-check { font-size: 14px; }
+  @media (max-width: 640px) { .sdp-grid { grid-template-columns: 1fr 1fr; } }
+</style>
