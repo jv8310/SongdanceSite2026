@@ -540,7 +540,8 @@ EUR and Quaderno returns 0% for anywhere we hold no rate.
 Every checkout offers an optional **Company** field, and a **VAT number** field
 that shows once a company is typed (Jacob, 2 Dec 2026: "all checkouts need
 that"). The live pass (one-off and monthly), the album checkout, private
-sessions and a direct `/w/<slug>` link were the last without it, and the
+sessions and a direct `/w/<slug>` link were the last without it (the Songdeck order form has
+it too: its address's company is the company), and the
 workshop forms (`WERegister`, `MCRegister`) only showed it on a masterclass
 date; now every seat has it. Those checkouts read both fields through
 [`src/lib/payments/business.ts`](src/lib/payments/business.ts)
@@ -818,8 +819,8 @@ The Songdeck Shopify store (songdeck.shop) is no longer needed: the deck is sold
   reconciles, refunds, the orders page, SD-ORDER, Drip (`prod_Songdeck`, the tag Shopify's
   sync gave its buyers; event `Completed Songdeck purchase`) and Meta work unchanged. The
   address is asked in **PostNL's pieces** (street, number, addition apart), a company may add
-  its **VAT number** (shown once a company name is typed; on the order and as the Stripe
-  customer's tax id for Quaderno's reverse charge, as on the course checkouts), and the parcel is
+  its **VAT number** (shown once a company name is typed, read by `readBusinessFields` like every
+  checkout — see "Company and VAT number" above), and the parcel is
   written at checkout as `awaiting_payment`; `notifyCourseOrder` → `songdeckOrderPaid` moves it
   to `to_ship` and sends "Your Songdeck is ordered" (claim `songdeck-order-email-<id>`).
 - **Free decks**: the course gift (`fulfilDeckGift`) joins the list with its checkout

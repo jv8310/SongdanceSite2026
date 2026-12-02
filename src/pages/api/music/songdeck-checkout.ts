@@ -6,12 +6,8 @@ import {
 } from '../../../lib/courses/db';
 import { edgeTimezone } from '../../../lib/geo';
 import { logEventSafe } from '../../../lib/registrations/db';
-import {
-  createCheckoutSession,
-  createCustomer,
-  paypalEnabled,
-  stripeTaxIdTypeFor,
-} from '../../../lib/registrations/stripe';
+import { createCheckoutSession, createCustomer, paypalEnabled } from '../../../lib/registrations/stripe';
+import { billedTo, businessCustomerFields, businessMetadata, readBusinessFields } from '../../../lib/payments/business';
 import { paypalConfigured, createOrder as createPaypalOrder } from '../../../lib/payments/paypal';
 import { encodeCustomId, parseProvider } from '../../../lib/payments/provider';
 import { findCountry } from '../../../lib/countries';
@@ -89,20 +85,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (STATE_REQUIRED.has(addr.country) && !addr.region) {
       return json({ error: 'Please add the state or province.' }, 400);
     }
-    // A company may add its VAT number (the field shows once a company name is
-    // typed): kept on the order and attached to the Stripe customer as a tax id,
-    // which Quaderno's Stripe sync reads for the reverse charge — the same as
-    // every course checkout (grief-checkout.ts).
-    const vatNumber = String(payload.vat_number ?? '').trim().replace(/[\s.-]+/g, '').toUpperCase() || null;
-    if (vatNumber && !addr.company) {
-      return json({ error: 'Please add your company name to use a VAT number.' }, 400);
-    }
-    if (vatNumber && !/^[A-Z]{2}[A-Z0-9]{6,14}$/.test(vatNumber)) {
-      return json(
-        { error: 'That VAT number does not look right. It should start with the two-letter country code (e.g. BE0123456789).' },
-        400,
-      );
-    }
+    // The company box every checkout carries (src/lib/payments/business.ts):
+    // the address's company is the company, the VAT number shows once one is
+    // typed. Both go on the order, the Stripe customer (tax id for Quaderno's
+    // reverse charge) and the line item ("Billed to …").
+    const biz = readBusinessFields({ company_name: addr.company, vat_number: payload.vat_number });
+    if (biz.error) return json({ error: biz.error }, 400);
+    const vatNumber = biz.vatNumber;
     if (!payload.consent_terms) {
       return json({ error: 'Please agree to the terms to continue.' }, 400);
     }
@@ -158,8 +147,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       currency,
       amount_cents: q.totalCents,
       country: addr.country,
-      ...(addr.company ? { company_name: addr.company } : {}),
-      ...(vatNumber ? { vat_number: vatNumber } : {}),
+      ...businessMetadata(biz),
     };
 
     if (provider === 'paypal') {
@@ -194,19 +182,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     let customerId: string | undefined;
-    const taxIdType = vatNumber ? stripeTaxIdTypeFor(vatNumber.slice(0, 2)) : null;
+    const bizCustomer = businessCustomerFields(biz, { firstName: addr.first_name, lastName: addr.last_name });
     try {
       const cust = await createCustomer({
         secretKey: env.STRIPE_SECRET_KEY,
         email: addr.email,
-        name: addr.company ? `${addr.company} (${addr.first_name} ${addr.last_name})` : `${addr.first_name} ${addr.last_name}`,
+        name: bizCustomer.name,
         phone: addr.phone || undefined,
         country: addr.country,
         description: `${addr.company ? `${addr.company} · ` : ''}${addr.first_name} ${addr.last_name} · songdeck reg ${registrationId}`,
-        tax_id: vatNumber && taxIdType ? { type: taxIdType, value: vatNumber } : undefined,
+        tax_id: bizCustomer.tax_id,
         metadata: {
-          ...(addr.company ? { company_name: addr.company } : {}),
-          ...(vatNumber ? { vat_number: vatNumber } : {}),
+          ...bizCustomer.metadata,
           course_registration_id: String(registrationId),
           contact_first_name: addr.first_name,
           contact_last_name: addr.last_name,
@@ -238,6 +225,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           amount_cents: q.unitCents,
           currency: 'eur',
           quantity: q.quantity,
+          description: billedTo(biz),
           product_metadata: { tax_class: 'standard', product_slug: SONGDECK_PRODUCT_SLUG },
         },
         ...(q.shippingCents
@@ -263,8 +251,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         currency,
         quantity: String(q.quantity),
         tax_class: 'standard',
-        ...(addr.company ? { company_name: addr.company } : {}),
-        ...(vatNumber ? { vat_number: vatNumber } : {}),
+        ...businessMetadata(biz),
       },
       idempotency_key: `songdeck-reg-${registrationId}`,
     });
