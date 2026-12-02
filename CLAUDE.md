@@ -2330,6 +2330,25 @@ the period picker. The same panel sits on `/ads` under its per-session chart
 (October 2026); like the chart it carries its own styles and `--sts-*` colour
 tokens, which `/ads` re-points to its palette.
 
+**Live, replay or not at all** (30 Nov 2026, Jacob: "how many buy the 12-week or
+the certification after watching the replay, not having attended live?"): under
+Day & time on `/admin/workshops/performance`
+([`attendance-conversion-rules.ts`](src/lib/workshops/attendance-conversion-rules.ts),
+pure and tested by `npm test`; [`attendance-conversion.ts`](src/lib/workshops/attendance-conversion.ts)
+reads D1; [`AttendanceConversion.astro`](src/components/admin/AttendanceConversion.astro)).
+**One row per person, not per seat**: everyone with a paid / coupon seat on a session
+that has run is **attended live** (joined any session before its live slot ended, or
+marked attended by hand), else **replay only** (a first join after the live slot, or an
+always-on replay seat — the cards' rule), else **never joined**. A 12-week or
+certification purchase (a course order or a workshop-checkout add-on; the path is the
+certification; refunded and €0 orders left out) counts only when made **after** the
+person's anchor — their first live join, first replay view, or the end of the session
+they missed — and they didn't hold that course before it; someone who already held the
+certification is set aside and counted. Columns: people, 12-week, certification, bought a
+course, conversion, median days to buy. All / Workshops / Masterclasses switch, remembered
+per browser. The period picks the people (seats registered in it); their purchases are read
+through to today. Sessions not run yet are left out.
+
 **The summary card comes in three** (October 2026): **All sessions**, then
 **Workshops** and **Masterclasses** on their own, same card shape, one money
 scale across the three. Every bar, count and profit is a sum over the scope's

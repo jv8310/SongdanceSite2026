@@ -1,0 +1,217 @@
+---
+// "Live, replay or not at all" — who buys the 12-week or the certification
+// course after a session, by whether they were there live, only watched the
+// replay, or never joined. One person per row group, not one seat; the rules
+// (and why each one) are in src/lib/workshops/attendance-conversion-rules.ts.
+//
+// Three scopes of the same people (all sessions, workshops, masterclasses),
+// switched in the browser and remembered per browser, like the Day & time
+// panel. It brings its own styles and --ac-* colour tokens.
+
+import {
+  GROUPS,
+  type AttendanceConversion,
+  type ConversionGroup,
+  type ConversionScope,
+} from '../../lib/workshops/attendance-conversion-rules';
+
+interface Props {
+  data: AttendanceConversion;
+}
+
+const { data } = Astro.props;
+
+const SCOPES: [ConversionScope, string][] = [
+  ['all', 'All sessions'],
+  ['workshop', 'Workshops'],
+  ['masterclass', 'Masterclasses'],
+];
+const GROUP_LABELS: Record<ConversionGroup, { name: string; hint: string }> = {
+  live: { name: 'Attended live', hint: 'Joined at least one session before its live slot ended' },
+  replay: { name: 'Replay only', hint: 'Never live, but opened a replay' },
+  never: { name: 'Never joined', hint: 'Registered, never joined live and never opened the replay' },
+};
+
+const pct = (v: number | null) => (v != null ? v.toFixed(1) + '%' : '—');
+const days = (v: number | null) =>
+  v == null ? '—' : v < 1 ? 'same day' : `${Math.round(v)} day${Math.round(v) === 1 ? '' : 's'}`;
+const ratio = (n: number, of: number) => (of > 0 ? `${n} of ${of}` : '');
+const peopleIn = (s: AttendanceConversion['scopes'][number]) =>
+  GROUPS.reduce((n, g) => n + s.groups[g].people, 0);
+const maxConversion = Math.max(
+  1,
+  ...data.scopes.flatMap((s) => GROUPS.map((g) => s.groups[g].conversionPct ?? 0)),
+);
+const anyone = data.scopes.some((s) => peopleIn(s) > 0);
+---
+
+<div class="ac" data-ac data-scope="all">
+  {!anyone ? (
+    <p class="ac-empty">No one registered in this window for a session that has run yet.</p>
+  ) : (
+    <>
+      <div class="ac-switch" role="group" aria-label="Sessions">
+        {SCOPES.map(([s, label]) => (
+          <button type="button" class="ac-seg" data-ac-scope={s} aria-pressed={s === 'all' ? 'true' : 'false'}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {data.scopes.map((s) => {
+        const total = peopleIn(s);
+        const buyers = GROUPS.reduce((n, g) => n + s.groups[g].buyers, 0);
+        return (
+          <div class="ac-scroll" data-ac-table={s.scope}>
+            {total === 0 ? (
+              <p class="ac-empty">No one in this window for these sessions.</p>
+            ) : (
+              <table class="ac-table">
+                <thead>
+                  <tr>
+                    <th>Group</th>
+                    <th class="num" title="Distinct people (addresses)">People</th>
+                    <th class="num" title="Bought the 12-week course after the session">12-week</th>
+                    <th class="num" title="Bought the certification course (or the path) after the session">Certification</th>
+                    <th class="num" title="Bought either or both, each person once">Bought a course</th>
+                    <th title="Bought a course ÷ people">Conversion</th>
+                    <th class="num" title="Median time from the live join, the replay view or the missed session to their first course">Typical time to buy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {GROUPS.map((g) => {
+                    const st = s.groups[g];
+                    return (
+                      <tr>
+                        <td title={GROUP_LABELS[g].hint}>
+                          <i class={`ac-dot ac-dot--${g}`} aria-hidden="true"></i><b>{GROUP_LABELS[g].name}</b>
+                        </td>
+                        <td class="num">{st.people}</td>
+                        <td class="num" title={ratio(st.twelveWeek, st.people)}>{st.twelveWeek}</td>
+                        <td class="num" title={ratio(st.cert, st.people)}>{st.cert}</td>
+                        <td class="num">{st.buyers}</td>
+                        <td title={ratio(st.buyers, st.people)}>
+                          <span class="ac-rate">
+                            <span class="ac-bar"><span class={`ac-fill ac-fill--${g}`} style={`width:${((st.conversionPct ?? 0) / maxConversion) * 100}%`}></span></span>
+                            <span class="ac-pct">{pct(st.conversionPct)}</span>
+                          </span>
+                        </td>
+                        <td class="num" title={st.daysToBuy.length > 0 ? `${st.daysToBuy.length} buyer${st.daysToBuy.length === 1 ? '' : 's'}` : ''}>
+                          {days(st.medianDaysToBuy)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Everyone</th>
+                    <td class="num">{total}</td>
+                    <td class="num">{GROUPS.reduce((n, g) => n + s.groups[g].twelveWeek, 0)}</td>
+                    <td class="num">{GROUPS.reduce((n, g) => n + s.groups[g].cert, 0)}</td>
+                    <td class="num">{buyers}</td>
+                    <td><span class="ac-pct">{pct(total > 0 ? (buyers / total) * 100 : null)}</span></td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            )}
+            {s.alreadyCertified > 0 && (
+              <p class="ac-note ac-note--scope">
+                {s.alreadyCertified} {s.alreadyCertified === 1 ? 'person' : 'people'} already held the certification course before the session and {s.alreadyCertified === 1 ? 'is' : 'are'} left out.
+              </p>
+            )}
+          </div>
+        );
+      })}
+
+      <p class="ac-note">
+        One row per person, not per seat: someone who joined any session live counts as live, else as replay
+        if they opened a replay, else as never joined. A replay view is a first join after the live slot ended,
+        or a seat on an always-on replay. A course counts only when it was bought <b>after</b> that moment
+        (after the first live join, the first replay view, or the end of the missed session) and they didn't
+        already hold it — a 12-week bought at the workshop checkout is not counted. The path counts as the
+        certification. Refunded and free orders don't count.
+        The period picks the people by when they registered; their purchases are counted through to today.
+        {data.upcomingSeats > 0 && <> {data.upcomingSeats} seat{data.upcomingSeats === 1 ? '' : 's'} for sessions that haven't run yet {data.upcomingSeats === 1 ? 'is' : 'are'} left out.</>}
+      </p>
+    </>
+  )}
+</div>
+
+<script>
+  const KEY = 'sd-perf-attendance-scope';
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ac]')) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-ac-scope]')];
+    const show = (s: string) => {
+      root.dataset.scope = s;
+      for (const b of buttons) b.setAttribute('aria-pressed', b.dataset.acScope === s ? 'true' : 'false');
+    };
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }
+    if (saved && buttons.some((b) => b.dataset.acScope === saved)) show(saved);
+    for (const b of buttons) {
+      b.addEventListener('click', () => {
+        const s = b.dataset.acScope ?? 'all';
+        show(s);
+        try { localStorage.setItem(KEY, s); } catch { /* storage blocked */ }
+      });
+    }
+  }
+</script>
+
+<style>
+  .ac {
+    --ac-surface: var(--adm-paper-soft, #fbf6ea);
+    --ac-head-bg: var(--adm-paper, #f6efe1);
+    --ac-ink: var(--adm-ink, #2b2519);
+    --ac-ink-soft: var(--adm-ink-soft, #6f6757);
+    --ac-mute: var(--adm-mute, #9a8e75);
+    --ac-line: var(--adm-line, #e3dac4);
+    --ac-live: #2f7a4c;
+    --ac-replay: #86b295;
+    --ac-never: #c9bfa8;
+    color: var(--ac-ink);
+  }
+  .ac-switch { display: inline-flex; border: 1px solid var(--ac-line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .ac-seg {
+    font: inherit; font-size: 13px; padding: 6px 14px; border: 0; cursor: pointer;
+    background: var(--ac-surface); color: var(--ac-ink-soft);
+  }
+  .ac-seg + .ac-seg { border-left: 1px solid var(--ac-line); }
+  .ac-seg[aria-pressed='true'] { background: var(--ac-ink); color: var(--ac-surface); }
+  .ac-scroll { overflow-x: auto; display: none; }
+  .ac[data-scope='all'] [data-ac-table='all'],
+  .ac[data-scope='workshop'] [data-ac-table='workshop'],
+  .ac[data-scope='masterclass'] [data-ac-table='masterclass'] { display: block; }
+  .ac-table {
+    width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0;
+    font-size: 13px; background: var(--ac-surface);
+    border: 1px solid var(--ac-line); border-radius: 8px; overflow: hidden;
+  }
+  .ac-table th, .ac-table td {
+    padding: 9px 12px; text-align: left; white-space: nowrap;
+    border-bottom: 1px solid var(--ac-line);
+  }
+  .ac-table thead th {
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ac-ink-soft); background: var(--ac-head-bg); font-weight: 600;
+  }
+  .ac-table tbody tr:last-child td { border-bottom: none; }
+  .ac-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ac-table tfoot th, .ac-table tfoot td {
+    background: var(--ac-head-bg); font-weight: 600;
+    border-top: 1px solid var(--ac-line); border-bottom: none;
+  }
+  .ac-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  .ac-dot--live, .ac-fill--live { background: var(--ac-live); }
+  .ac-dot--replay, .ac-fill--replay { background: var(--ac-replay); }
+  .ac-dot--never, .ac-fill--never { background: var(--ac-never); }
+  .ac-rate { display: inline-flex; align-items: center; gap: 10px; }
+  .ac-bar { display: inline-block; width: 120px; height: 8px; border-radius: 4px; background: var(--ac-head-bg); border: 1px solid var(--ac-line); overflow: hidden; }
+  .ac-fill { display: block; height: 100%; }
+  .ac-pct { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 48px; }
+  .ac-note { margin: 10px 2px 0; font-size: 12px; color: var(--ac-ink-soft); line-height: 1.5; }
+  .ac-note--scope { margin-top: 8px; }
+  .ac-empty { color: var(--ac-mute); font-size: 13px; }
+</style>

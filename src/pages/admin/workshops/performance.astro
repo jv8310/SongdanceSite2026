@@ -11,6 +11,8 @@ import { SHARE_CHANNEL_LABELS } from '../../../lib/workshops/share';
 import LatestSessions from '../../../components/admin/LatestSessions.astro';
 import SessionProfitRoasChart from '../../../components/admin/SessionProfitRoasChart.astro';
 import SessionTimeSlots from '../../../components/admin/SessionTimeSlots.astro';
+import AttendanceConversion from '../../../components/admin/AttendanceConversion.astro';
+import { loadAttendanceConversion } from '../../../lib/workshops/attendance-conversion';
 import { sessionChartPoints } from '../../../lib/workshops/session-points';
 
 export const prerender = false;
@@ -28,6 +30,8 @@ const money = await resolveMoneyOpts(env.DB, env);
 const report = await computeWorkshopPerformance(env.DB, { from, to, money });
 // The referral funnel — the same window, the channel that costs nothing.
 const share = await computeShareReport(env.DB, { from, to, money });
+// Who buys a course after a session, by live / replay only / never joined.
+const attendanceConversion = await loadAttendanceConversion(env.DB, { from, to });
 // The bookmarked page changes, each read as two equal windows either side of
 // the day it shipped. Deliberately NOT bound to the period picker above: the
 // windows are what make the two halves comparable, so they are fixed by the
@@ -252,6 +256,14 @@ const rangeLabel = from && to ? `${from} → ${to}` : 'all time';
         Which weekday and start time sell best: the held sessions in this window grouped by when they ran, per product. Hover a slot for its dates.
       </p>
       <SessionTimeSlots rows={rows} />
+    </section>
+
+    <section class="adm-section" id="live-or-replay">
+      <h2 style="margin:0 0 6px;font-size:18px;">Live, replay or not at all</h2>
+      <p class="adm-sub" style="margin-top:0;">
+        Who goes on to buy the 12-week or the certification course: the people who came live, those who only watched the replay, and those who never joined.
+      </p>
+      <AttendanceConversion data={attendanceConversion} />
     </section>
 
     <section class="adm-section">
