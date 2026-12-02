@@ -93,11 +93,13 @@ const floorLabel = fmt(CERT_ACCESS_FLOOR);
         <h1>Certification end dates</h1>
       </div>
       <div class="adm-actions">
-        <form method="post" action="/api/admin/courses/cert-access-sync">
-          <button class="adm-btn adm-btn--solid" type="submit" disabled={!dripReady}>
-            Push to Drip now{notInDrip ? ` (${notInDrip})` : ''}
-          </button>
-        </form>
+        {dripReady && (
+          <form method="post" action="/api/admin/courses/cert-access-sync">
+            <button class="adm-btn adm-btn--solid" type="submit">
+              Push to Drip now{notInDrip ? ` (${notInDrip})` : ''}
+            </button>
+          </form>
+        )}
       </div>
     </header>
 
@@ -105,7 +107,7 @@ const floorLabel = fmt(CERT_ACCESS_FLOOR);
       <div class={`adm-flash adm-flash--${flash === 'ok' ? 'ok' : 'err'}`}>{flashMsg}</div>
     )}
     {!dripReady && (
-      <div class="adm-flash adm-flash--warn">Drip is not configured in this environment — nothing is pushed.</div>
+      <div class="adm-flash adm-flash--warn">Drip is no longer connected (cancelled December 2026), so nothing is pushed. The end dates below still decide the certification window on the site and in the app.</div>
     )}
 
     <section class="adm-section">

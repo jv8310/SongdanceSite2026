@@ -24,6 +24,14 @@ type UpsertSubscriberInput = {
   tags?: string[];
 };
 
+// Drip was cancelled on 2 December 2026 and its key removed. Without a token
+// and an account every call below does nothing at all: no request leaves the
+// site, a read answers "nobody", a list answers empty. Put the two secrets back
+// and they talk to Drip again.
+export function dripConnected(cfg: Partial<DripConfig> | null | undefined): cfg is DripConfig {
+  return !!(cfg && cfg.apiToken && cfg.accountId);
+}
+
 function authHeader(cfg: DripConfig) {
   return `Basic ${btoa(`${cfg.apiToken}:`)}`;
 }
@@ -33,6 +41,7 @@ function baseUrl(cfg: DripConfig) {
 }
 
 export async function upsertSubscriber(cfg: DripConfig, input: UpsertSubscriberInput) {
+  if (!dripConnected(cfg)) return;
   const body = {
     subscribers: [
       {
@@ -91,6 +100,7 @@ export async function getSubscriber(
   cfg: DripConfig,
   email: string,
 ): Promise<DripSubscriber | null> {
+  if (!dripConnected(cfg)) return null;
   const res = await fetch(
     `${baseUrl(cfg)}/subscribers/${encodeURIComponent(email)}`,
     {
@@ -145,6 +155,7 @@ export async function applyTag(
   email: string,
   tag: string,
 ): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(`${baseUrl(cfg)}/tags`, {
     method: 'POST',
     headers: {
@@ -165,6 +176,7 @@ export async function listSubscribersByTag(
   cfg: DripConfig,
   tag: string,
 ): Promise<DripSubscriber[]> {
+  if (!dripConnected(cfg)) return [];
   const out: DripSubscriber[] = [];
   for (let page = 1; page <= 50; page++) {
     const qs = new URLSearchParams({ tags: tag, status: 'all', per_page: '1000', page: String(page) });
@@ -227,6 +239,7 @@ export async function listSubscribersPage(
   page: number,
   perPage = 1000,
 ): Promise<{ subscribers: DripListedSubscriber[]; totalPages: number; totalCount: number }> {
+  if (!dripConnected(cfg)) return { subscribers: [], totalPages: 0, totalCount: 0 };
   const qs = new URLSearchParams({ status, per_page: String(perPage), page: String(page) });
   const res = await fetch(`${baseUrl(cfg)}/subscribers?${qs}`, {
     method: 'GET',
@@ -269,6 +282,7 @@ export async function removeTag(
   email: string,
   tag: string,
 ): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(
     `${baseUrl(cfg)}/subscribers/${encodeURIComponent(email)}/tags/${encodeURIComponent(tag)}`,
     {
@@ -287,6 +301,7 @@ export async function recordEvent(
   action: string,
   properties?: Record<string, string | number | null>,
 ) {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(`${baseUrl(cfg)}/events`, {
     method: 'POST',
     headers: {
@@ -361,6 +376,7 @@ export type DripOrder = {
 };
 
 export async function recordOrder(cfg: DripConfig, order: DripOrder): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const items = (order.items ?? [])
     .filter((it) => it.name)
     .map((it) => ({
@@ -413,6 +429,7 @@ export async function recordOrder(cfg: DripConfig, order: DripOrder): Promise<vo
 // A 404 means Drip has never seen the address — nothing to unsubscribe, so we
 // treat it as success rather than an error.
 export async function unsubscribeFromAll(cfg: DripConfig, email: string): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(
     `${baseUrl(cfg)}/subscribers/${encodeURIComponent(email)}/unsubscribe_all`,
     {
@@ -439,6 +456,7 @@ export async function changeSubscriberEmail(
   oldEmail: string,
   newEmail: string,
 ): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(`${baseUrl(cfg)}/subscribers`, {
     method: 'POST',
     headers: {
@@ -456,6 +474,7 @@ export async function changeSubscriberEmail(
 // subscriber is (re)created with status "active" on the create/update endpoint.
 // Only call this for a deliberate, consented opt-in (e.g. an admin action).
 export async function resubscribe(cfg: DripConfig, email: string): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(`${baseUrl(cfg)}/subscribers`, {
     method: 'POST',
     headers: {
@@ -497,6 +516,7 @@ export async function listCampaignSubscribers(
   page: number,
   perPage = 1000,
 ): Promise<{ subscribers: DripCampaignSubscriber[]; totalPages: number; totalCount: number }> {
+  if (!dripConnected(cfg)) return { subscribers: [], totalPages: 0, totalCount: 0 };
   const qs = new URLSearchParams({ status: 'active', per_page: String(perPage), page: String(page) });
   const res = await fetch(`${baseUrl(cfg)}/campaigns/${encodeURIComponent(campaignId)}/subscribers?${qs}`, {
     method: 'GET',
@@ -535,6 +555,7 @@ export async function listSubscriberCampaignSubscriptions(
   cfg: DripConfig,
   idOrEmail: string,
 ): Promise<DripCampaignSubscription[]> {
+  if (!dripConnected(cfg)) return [];
   const res = await fetch(
     `${baseUrl(cfg)}/subscribers/${encodeURIComponent(idOrEmail)}/campaign_subscriptions?per_page=100`,
     {
@@ -558,6 +579,7 @@ export async function listSubscriberCampaignSubscriptions(
 // Take a subscriber off ONE email series (nothing else about them changes).
 // POST /v2/:account_id/subscribers/:id_or_email/remove?campaign_id=…
 export async function removeFromCampaign(cfg: DripConfig, idOrEmail: string, campaignId: string): Promise<void> {
+  if (!dripConnected(cfg)) return;
   const res = await fetch(
     `${baseUrl(cfg)}/subscribers/${encodeURIComponent(idOrEmail)}/remove?campaign_id=${encodeURIComponent(campaignId)}`,
     {

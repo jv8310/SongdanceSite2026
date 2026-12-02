@@ -5,10 +5,9 @@ export const prerender = false;
 
 const cfEnv = (Astro.locals as any).runtime?.env ?? {};
 const anthropic = Boolean(cfEnv.ANTHROPIC_API_KEY ?? import.meta.env.ANTHROPIC_API_KEY);
-const drip = Boolean(cfEnv.DRIP_API_TOKEN ?? import.meta.env.DRIP_API_TOKEN);
 const resend = Boolean(cfEnv.RESEND_API_KEY ?? import.meta.env.RESEND_API_KEY);
 const onCloudflare = Boolean((Astro.locals as any).runtime?.env);
-const allOk = anthropic && drip && resend;
+const allOk = anthropic && resend;
 ---
 
 <Layout
@@ -29,11 +28,6 @@ const allOk = anthropic && drip && resend;
           <span class="sc-icon">{anthropic ? '✓' : '✗'}</span>
           <span class="sc-name">ANTHROPIC_API_KEY</span>
           <span class="sc-status">{anthropic ? 'present' : 'MISSING'}</span>
-        </li>
-        <li class="sc-row" data-ok={drip ? 'true' : 'false'}>
-          <span class="sc-icon">{drip ? '✓' : '✗'}</span>
-          <span class="sc-name">DRIP_API_TOKEN</span>
-          <span class="sc-status">{drip ? 'present' : 'MISSING'}</span>
         </li>
         <li class="sc-row" data-ok={resend ? 'true' : 'false'}>
           <span class="sc-icon">{resend ? '✓' : '✗'}</span>
@@ -57,7 +51,7 @@ const allOk = anthropic && drip && resend;
           <li>Scroll to <strong>Variables and Secrets</strong>.</li>
           <li>Click <strong>+ Add</strong>.</li>
           <li>Type → choose <strong>Secret</strong> (not "Text").</li>
-          <li>Variable name → exactly <code>ANTHROPIC_API_KEY</code>, <code>DRIP_API_TOKEN</code>, or <code>RESEND_API_KEY</code> (case-sensitive, no spaces).</li>
+          <li>Variable name → exactly <code>ANTHROPIC_API_KEY</code> or <code>RESEND_API_KEY</code> (case-sensitive, no spaces).</li>
           <li>Value → paste the key.</li>
           <li>Click <strong>Save and deploy</strong>.</li>
           <li>Refresh this page (Cmd/Ctrl + R). The row should turn green.</li>

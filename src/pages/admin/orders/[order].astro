@@ -619,7 +619,7 @@ function ymdhm(iso: string | null): string {
             {link && (
               <a class="adm-btn adm-btn--ghost" href={link.href} target="_blank" rel="noopener">Open in {link.label} ↗</a>
             )}
-            <a class="adm-btn adm-btn--ghost" href={`/api/admin/drip-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Drip profile ↗</a>
+            {env.DRIP_API_TOKEN && (<a class="adm-btn adm-btn--ghost" href={`/api/admin/drip-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Drip profile ↗</a>)}
             <a class="adm-btn adm-btn--ghost" href={`/api/admin/quaderno-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Quaderno profile ↗</a>
           </div>
 

@@ -438,7 +438,7 @@ const pages = pageNumbers(result.page, result.pageCount);
                         {link && (
                           <a class="ord-menu-item" href={link.href} target="_blank" rel="noopener">Open in {link.label} ↗</a>
                         )}
-                        <a class="ord-menu-item" href={`/api/admin/drip-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Drip profile ↗</a>
+                        {env.DRIP_API_TOKEN && (<a class="ord-menu-item" href={`/api/admin/drip-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Drip profile ↗</a>)}
                         <a class="ord-menu-item" href={`/api/admin/quaderno-profile?email=${encodeURIComponent(o.email)}`} target="_blank" rel="noopener">Quaderno profile ↗</a>
                         {isRefundable(o) && isInstallment && (
                           <>
