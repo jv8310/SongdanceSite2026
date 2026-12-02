@@ -87,6 +87,10 @@ type Env = {
   // webhook at /api/webhooks/resend that powers /admin/emails/stats. When
   // unset, the endpoint accepts-and-ignores so it never retry-storms.
   RESEND_WEBHOOK_SECRET?: string;
+  // Shared secret the Songdeck app sends as `Authorization: Bearer …` to
+  // /api/webhooks/songdeck (marketing-list sign-ups). Unset → the endpoint
+  // answers 503 and changes nothing.
+  SONGDECK_WEBHOOK_SECRET?: string;
   // Marketing-flavoured lifecycle sends (abandoned checkout, post-workshop,
   // downsell). Set these to move marketing onto a dedicated, separately
   // verified sending domain (e.g. a Jacob from Songdance <…@m.songdance.co>),
