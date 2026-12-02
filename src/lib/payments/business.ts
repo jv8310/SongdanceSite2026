@@ -6,7 +6,8 @@
 // ("Billed to …"), which Quaderno's Stripe connector prints on the invoice. A
 // VAT number also goes onto the Customer as tax_id_data (stripeTaxIdTypeFor),
 // from which Quaderno decides reverse-charge. It needs the company name, and
-// starts with the two-letter country code.
+// starts with the two-letter country code (spaces, dots and dashes as typed
+// are dropped: "BE 0123.456.789" reads as BE0123456789).
 
 import { stripeTaxIdTypeFor } from '../registrations/stripe';
 
@@ -21,7 +22,7 @@ export function readBusinessFields(payload: {
 }): BusinessFields & { error: string | null } {
   const companyName =
     typeof payload.company_name === 'string' ? payload.company_name.trim().slice(0, 200) || null : null;
-  const vatRaw = typeof payload.vat_number === 'string' ? payload.vat_number.trim().replace(/\s+/g, '') : '';
+  const vatRaw = typeof payload.vat_number === 'string' ? payload.vat_number.trim().replace(/[\s.\-]+/g, '') : '';
   const vatNumber = vatRaw ? vatRaw.toUpperCase() : null;
   let error: string | null = null;
   if (vatNumber && !companyName) {
