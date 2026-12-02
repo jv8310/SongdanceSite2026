@@ -28,6 +28,7 @@ import {
 } from '../../../lib/workshops/discount';
 import { resolveReferralForCheckout } from '../../../lib/workshops/share';
 import { normalizeSignupPage } from '../../../lib/workshops/signup-page';
+import { readBusinessFields } from '../../../lib/payments/business';
 
 export const prerender = false;
 
@@ -41,8 +42,8 @@ type Body = {
   country?: string; // ISO-2
   timezone?: string; // IANA
   bump?: boolean;
-  company_name?: string; // B2B (masterclass)
-  vat_number?: string; // B2B (masterclass)
+  company_name?: string; // optional, any seat
+  vat_number?: string; // optional, needs the company name
   coupon?: string;
   discount?: string; // public ticket discount — only "50" is honored
   adiscount?: string; // owner secret ticket discount — any 1–100
@@ -81,8 +82,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const country = (payload.country ?? '').trim().toUpperCase() || null;
   const timezone = (payload.timezone ?? '').trim() || null;
   const wantsBump = payload.bump === true;
-  const companyName = (payload.company_name ?? '').trim();
-  const vatNumber = (payload.vat_number ?? '').trim().replace(/\s+/g, '');
+  // Company / VAT, optional on every seat (src/lib/payments/business.ts).
+  const business = readBusinessFields(payload);
+  const companyName = business.companyName ?? '';
+  const vatNumber = business.vatNumber ?? '';
   const coupon = (payload.coupon ?? '').trim();
   const metaEventId = (payload.meta_event_id ?? '').trim() || null;
   const audience = normalizeAudience(payload.audience ?? '');
@@ -94,6 +97,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!slug || !name || !EMAIL_RE.test(email)) {
     return json({ error: 'Please enter your name and a valid email address.' }, 400);
   }
+  if (business.error) return json({ error: business.error }, 400);
 
   const workshop = await getPublishedWorkshopBySlug(env.DB, slug);
   if (!workshop || !workshop.main_product_id) {
@@ -299,13 +303,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
       : []),
   ];
 
-  // B2B (masterclass): when a VAT number is given, pre-create a Stripe Customer
+  // B2B (any seat): when a VAT number is given, pre-create a Stripe Customer
   // with the VAT as tax_id_data, so the Quaderno-Stripe sync issues the invoice
   // reverse-charge. Otherwise we just pass the email. Never block the
   // registration on customer creation — fall back to email on any error.
   let customerId: string | undefined;
   if (companyName || vatNumber) {
-    const taxIdType = vatNumber ? stripeTaxIdTypeFor(country ?? '') : null;
+    const taxIdType = vatNumber ? stripeTaxIdTypeFor(vatNumber.slice(0, 2)) : null;
     try {
       const cust = await createCustomer({
         secretKey: env.STRIPE_SECRET_KEY,
