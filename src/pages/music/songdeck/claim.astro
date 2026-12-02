@@ -1,0 +1,158 @@
+---
+// The free Songdeck of a course order, claimed: /music/songdeck/claim?t=<sig>
+// The link is in the gift email of a buyer who gave no address at checkout
+// (src/lib/songdeck/link.ts). The page asks where to send the deck, puts it
+// on the shipping list (/admin/songdeck) and confirms by email. No JavaScript:
+// the form posts to this page. Until December 2026 this was a Shopify coupon
+// link (SVH-BONUS) into songdeck.shop.
+import '../../../styles/songdeck.css';
+import Layout from '../../../layouts/Layout.astro';
+import SKNav from '../../../components/songdeck/SKNav.astro';
+import { verifyClaimToken } from '../../../lib/songdeck/link';
+import { getCourseRegistrationById, parsePurchasedBumps } from '../../../lib/courses/db';
+import { DECK_GIFT_BUMP_SLUG, type DeckGiftShipping } from '../../../lib/courses/deck-promo';
+import { addressLines, addressProblems, cleanAddress, getShipmentByRegistration } from '../../../lib/songdeck/db';
+import { addGiftShipment, giftPlacedOnShopify } from '../../../lib/songdeck/fulfil';
+import { streetLine } from '../../../lib/songdeck/rules';
+import { sendDeckGiftConfirmedEmail } from '../../../lib/orders/notification';
+import { COUNTRIES_OTHER, COUNTRIES_PRIORITY, findCountry } from '../../../lib/countries';
+import { logEventSafe } from '../../../lib/registrations/db';
+
+export const prerender = false;
+
+const env = Astro.locals.runtime.env;
+const token = Astro.url.searchParams.get('t');
+const regId = await verifyClaimToken(env.ADMIN_SESSION_SECRET, token);
+const reg = regId ? await getCourseRegistrationById(env.DB, regId) : null;
+const hasGift = !!reg && reg.status === 'paid' && parsePurchasedBumps(reg.bumps).some((b) => b.slug === DECK_GIFT_BUMP_SLUG);
+
+let error = '';
+let values: Record<string, string> = {
+  first_name: reg?.first_name ?? '',
+  last_name: reg?.last_name ?? '',
+  country: reg?.country ?? '',
+};
+let onShopify = false;
+let shipment = hasGift && reg ? await getShipmentByRegistration(env.DB, reg.id).catch(() => null) : null;
+if (hasGift && reg && !shipment) onShopify = await giftPlacedOnShopify(env.DB, reg.id).catch(() => false);
+
+if (Astro.request.method === 'POST' && hasGift && reg && !shipment && !onShopify) {
+  const form = await Astro.request.formData();
+  values = Object.fromEntries([...form.entries()].map(([k, v]) => [k, String(v)]));
+  const a = cleanAddress({ ...values, email: reg.email, phone: String(values.phone ?? '').replace(/[^\d+]/g, '') });
+  const problems = addressProblems(a);
+  if (!findCountry(a.country)) problems.push('no country');
+  if (['US', 'CA', 'AU'].includes(a.country) && !a.region) problems.push('no state or province');
+  if (problems.length) {
+    error = `The address is not complete yet: ${problems.join(', ')}.`;
+  } else {
+    const ship: DeckGiftShipping & { street: string; house_number: string; addition: string } = {
+      name: `${a.first_name} ${a.last_name}`.trim(),
+      line1: streetLine(a.country, a.street, a.house_number, a.addition),
+      line2: '',
+      city: a.city,
+      region: a.region,
+      postal_code: a.postal_code,
+      country: a.country,
+      phone: a.phone,
+      verified: false,
+      street: a.street,
+      house_number: a.house_number,
+      addition: a.addition,
+    };
+    await addGiftShipment(env, reg, ship);
+    shipment = await getShipmentByRegistration(env.DB, reg.id).catch(() => null);
+    if (shipment) {
+      // Kept on the order too, like an address given at checkout.
+      await env.DB.prepare(`UPDATE course_registrations SET deck_gift_shipping = ? WHERE id = ? AND deck_gift_shipping IS NULL`)
+        .bind(JSON.stringify(ship), reg.id)
+        .run()
+        .catch(() => {});
+      await logEventSafe(env.DB, {
+        registration_id: null,
+        kind: 'songdeck.gift.claimed',
+        source: 'customer',
+        payload: { course_registration_id: reg.id, shipment_id: shipment.id, country: a.country },
+      });
+      await sendDeckGiftConfirmedEmail(env, reg, ship);
+    } else {
+      error = 'Something went wrong on our side. Please try again, or reply to the email and we will add it by hand.';
+    }
+  }
+}
+const v = (k: string) => values[k] ?? '';
+---
+
+<Layout title="Your free Songdeck | Songdance" description="Tell us where to send your free Songdeck.">
+  <div class="sk-site">
+    <SKNav />
+    <section class="sk-section sk-section--night">
+      <div class="sk-wrap">
+        <div class="sk-checkout" style="margin-top:0">
+          <p class="sk-eyebrow sk-eyebrow--on-deep">Your gift</p>
+          <h1 class="sk-h2 sk-h2--on-deep">Your free <em>Songdeck</em>.</h1>
+
+          {!hasGift && (
+            <div class="sk-step-box"><p>This link doesn't open a gift we know of. If you think it should, reply to the email it came in and we'll sort it out.</p></div>
+          )}
+
+          {hasGift && onShopify && (
+            <div class="sk-step-box"><p>Your Songdeck was already ordered for you on our earlier shop, so it is on its way from there. If it hasn't arrived after a month, reply to the gift email and we'll look into it.</p></div>
+          )}
+
+          {hasGift && shipment && (
+            <div class="sk-thanks" role="status">
+              <i class="ph-light ph-check-circle" aria-hidden="true"></i>
+              <div>
+                <p class="sk-thanks-head">{shipment.status === 'shipped' ? 'It is on its way.' : "It's on our list."}</p>
+                <p>
+                  {shipment.status === 'shipped'
+                    ? 'Your Songdeck went in the post to:'
+                    : "We'll send your Songdeck to the address below and email you the day it goes in the post. It can take a few weeks: we post the decks in batches."}
+                </p>
+                <p style="margin-top:10px;color:var(--sk-on-indigo)">{addressLines(shipment).map((l) => <>{l}<br /></>)}</p>
+                <p style="margin-top:10px">Something wrong in it? Reply to the gift email and we'll fix it before it leaves.</p>
+              </div>
+            </div>
+          )}
+
+          {hasGift && !shipment && !onShopify && (
+            <form method="POST" class="sk-form">
+              <p class="sk-lead" style="color:var(--sk-on-indigo-q);margin:0 0 6px">
+                It came with your course: thirty-six song cards in a magnetic box, shipped free wherever you live. Where shall we send it?
+              </p>
+              <fieldset class="sk-step-box">
+                <legend>Your address</legend>
+                <div class="sk-fields">
+                  <label class="sk-f sk-f--half">First name<input name="first_name" autocomplete="given-name" required value={v('first_name')} /></label>
+                  <label class="sk-f sk-f--half">Last name<input name="last_name" autocomplete="family-name" required value={v('last_name')} /></label>
+                  <label class="sk-f">Country
+                    <select name="country" autocomplete="country" required>
+                      <optgroup label="Frequently chosen">
+                        {COUNTRIES_PRIORITY.map((c) => <option value={c.code} selected={c.code === v('country')}>{c.name}</option>)}
+                      </optgroup>
+                      <optgroup label="All countries">
+                        {COUNTRIES_OTHER.map((c) => <option value={c.code} selected={c.code === v('country')}>{c.name}</option>)}
+                      </optgroup>
+                    </select>
+                  </label>
+                  <label class="sk-f sk-f--street">Street<input name="street" autocomplete="address-line1" required value={v('street')} /></label>
+                  <label class="sk-f sk-f--num">Number<input name="house_number" required value={v('house_number')} /></label>
+                  <label class="sk-f sk-f--num"><span>Addition <small>optional</small></span><input name="addition" value={v('addition')} /></label>
+                  <label class="sk-f sk-f--third">Postcode<input name="postal_code" autocomplete="postal-code" value={v('postal_code')} /></label>
+                  <label class="sk-f sk-f--twothird">Town or city<input name="city" autocomplete="address-level2" required value={v('city')} /></label>
+                  <label class="sk-f sk-f--half"><span>State / province <small>US, Canada, Australia</small></span><input name="region" autocomplete="address-level1" value={v('region')} /></label>
+                  <label class="sk-f sk-f--half"><span>Phone <small>optional, for the courier</small></span><input name="phone" type="tel" autocomplete="tel" value={v('phone')} /></label>
+                </div>
+                <div class="sk-pay" style="margin-top:20px">
+                  <button type="submit" class="sk-btn sk-btn--primary sk-btn--lg">Send me my Songdeck <i class="ph-light ph-arrow-right"></i></button>
+                </div>
+                {error && <p class="sk-error" role="alert">{error}</p>}
+              </fieldset>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>

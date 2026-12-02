@@ -1,8 +1,32 @@
 ---
-const shopUrl =
-  'https://songdeck.shop/products/songdeck-authentic-singing-36-song-cards-with-accompanying-app';
-const boxBackImg =
-  'https://songdeck.shop/cdn/shop/files/Back_Authentic_Singing_SongDance_Box.png?v=1727627800&width=1100';
+// The order section of /music/songdeck: what's in the box, then the order
+// form — how many (the bundle tiers taken over from songdeck.shop), where to
+// (the address in PostNL's own pieces), the total, and card or PayPal
+// (/api/music/songdeck-checkout). Every figure comes from
+// src/lib/songdeck/rules.ts, on the server here and in the browser below, so
+// what the form shows is what the checkout charges.
+import { COUNTRIES_OTHER, COUNTRIES_PRIORITY } from '../../lib/countries';
+import {
+  SONGDECK_MAX_QUANTITY,
+  SONGDECK_TIERS,
+  SONGDECK_UNIT_EUR_CENTS,
+  SHIPPING_ZONES,
+  songdeckQuote,
+} from '../../lib/songdeck/rules';
+import { formatMoney } from '../../lib/workshops/currency';
+
+interface Props {
+  paypalOk: boolean;
+  country: string;
+  ordered: boolean;
+  prefill: { email: string; firstName: string; lastName: string };
+}
+const { paypalOk, country, ordered, prefill } = Astro.props;
+
+const eur = (c: number) => formatMoney(c, 'EUR');
+const boxBackImg = '/images/songdeck/box-back.webp';
+const choices = [1, ...SONGDECK_TIERS.map((t) => t.quantity)].map((n) => songdeckQuote(n, country));
+const start = songdeckQuote(1, country);
 ---
 
 <section class="sk-section sk-section--night" id="order">
@@ -36,24 +60,11 @@ const boxBackImg =
         </ul>
 
         <div class="sk-price-row">
-          <span class="sk-price">€44</span>
+          <span class="sk-price">{eur(SONGDECK_UNIT_EUR_CENTS)}</span>
           <span class="sk-price-meta">
             Free shipping on two boxes or more —<br />the second one tends to become a gift.
           </span>
         </div>
-
-        <div class="sk-order-cta-row">
-          <a href={shopUrl} class="sk-btn sk-btn--primary sk-btn--lg">
-            Order on songdeck.shop <i class="ph-light ph-arrow-up-right"></i>
-          </a>
-        </div>
-
-        <p class="sk-order-small">
-          We won't promise what a song will do for you — we'd rather promise too little than too much. It's a
-          well-made deck and honest music. Draw a card and see. Questions, or a larger order for
-          your clients or workshops? Write to
-          <a href="mailto:info@songdance.co">info@songdance.co</a>.
-        </p>
       </div>
 
       <figure class="sk-order-media">
@@ -65,5 +76,197 @@ const boxBackImg =
         <figcaption>The back of the box says it in three words: sing, dance, feel.</figcaption>
       </figure>
     </div>
+
+    <div class="sk-checkout">
+      {ordered && (
+        <div class="sk-thanks" role="status">
+          <i class="ph-light ph-check-circle" aria-hidden="true"></i>
+          <div>
+            <p class="sk-thanks-head">Thank you — your order is in.</p>
+            <p>
+              A confirmation is on its way to your inbox. We post the decks in batches, so it can take a
+              few weeks to reach you; we'll email you the day yours goes in the post.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <form class="sk-form" data-sk-form novalidate>
+        <fieldset class="sk-step-box">
+          <legend><span class="sk-step-n">1</span> How many?</legend>
+          <div class="sk-qty-grid" role="radiogroup" aria-label="Number of boxes">
+            {choices.map((q, i) => (
+              <label class={`sk-qty${i === 0 ? ' is-on' : ''}`}>
+                <input type="radio" name="tier" value={q.quantity} checked={i === 0} />
+                <span class="sk-qty-n">{q.quantity === 1 ? '1 box' : `${q.quantity} boxes`}</span>
+                <span class="sk-qty-price">{eur(q.goodsCents)}</span>
+                {q.percent > 0 ? (
+                  <span class="sk-qty-meta"><s>{eur(q.listCents)}</s> · {q.percent}% off</span>
+                ) : (
+                  <span class="sk-qty-meta">+ shipping</span>
+                )}
+                {q.percent > 0 && <span class="sk-qty-badge">Free shipping</span>}
+              </label>
+            ))}
+          </div>
+          <label class="sk-qty-other">
+            Or any number up to {SONGDECK_MAX_QUANTITY}:
+            <input type="number" name="quantity" min="1" max={SONGDECK_MAX_QUANTITY} value="1" inputmode="numeric" data-sk-qty />
+          </label>
+        </fieldset>
+
+        <fieldset class="sk-step-box">
+          <legend><span class="sk-step-n">2</span> Where shall we send it?</legend>
+          <div class="sk-fields">
+            <label class="sk-f sk-f--half">First name<input name="first_name" autocomplete="given-name" required value={prefill.firstName} /></label>
+            <label class="sk-f sk-f--half">Last name<input name="last_name" autocomplete="family-name" required value={prefill.lastName} /></label>
+            <label class="sk-f">Email<input name="email" type="email" autocomplete="email" required value={prefill.email} /></label>
+            <label class="sk-f">Country
+              <select name="country" autocomplete="country" required data-sk-country>
+                <optgroup label="Frequently chosen">
+                  {COUNTRIES_PRIORITY.map((c) => <option value={c.code} selected={c.code === country}>{c.name}</option>)}
+                </optgroup>
+                <optgroup label="All countries">
+                  {COUNTRIES_OTHER.map((c) => <option value={c.code} selected={c.code === country}>{c.name}</option>)}
+                </optgroup>
+              </select>
+            </label>
+            <label class="sk-f sk-f--street">Street<input name="street" autocomplete="address-line1" required placeholder="e.g. Schoolstraat" /></label>
+            <label class="sk-f sk-f--num">Number<input name="house_number" required inputmode="numeric" placeholder="15" /></label>
+            <label class="sk-f sk-f--num"><span>Addition <small>optional</small></span><input name="addition" placeholder="A, bus 2" /></label>
+            <label class="sk-f sk-f--third">Postcode<input name="postal_code" autocomplete="postal-code" /></label>
+            <label class="sk-f sk-f--twothird">Town or city<input name="city" autocomplete="address-level2" required /></label>
+            <label class="sk-f" data-sk-region hidden>State / province<input name="region" autocomplete="address-level1" /></label>
+            <label class="sk-f sk-f--half"><span>Company <small>optional</small></span><input name="company" autocomplete="organization" /></label>
+            <label class="sk-f sk-f--half" data-sk-vat hidden><span>VAT number <small>optional, for the invoice</small></span><input name="vat_number" placeholder="BE0123456789" autocapitalize="characters" /></label>
+            <label class="sk-f sk-f--half"><span>Phone <small>optional, for the courier</small></span><input name="phone" type="tel" autocomplete="tel" placeholder="+32 …" /></label>
+          </div>
+        </fieldset>
+
+        <div class="sk-step-box sk-summary">
+          <div class="sk-sum-row"><span data-sk-line>Songdeck × 1</span><span data-sk-goods>{eur(start.goodsCents)}</span></div>
+          <div class="sk-sum-row"><span>Shipping · <span data-sk-method>{start.shippingMethod}</span></span><span data-sk-ship>{eur(start.shippingCents)}</span></div>
+          <div class="sk-sum-row sk-sum-total"><span>Total</span><span data-sk-total>{eur(start.totalCents)}</span></div>
+          <p class="sk-sum-note" data-sk-note>Two boxes or more ship free, and cost 20% less each.</p>
+
+          <label class="sk-terms">
+            <input type="checkbox" name="consent_terms" required />
+            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a> &amp; <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</span>
+          </label>
+          <div class="sk-pay">
+            <button type="submit" class="sk-btn sk-btn--primary sk-btn--lg" data-provider="stripe">
+              <span>Pay <span data-sk-total>{eur(start.totalCents)}</span> by card</span> <i class="ph-light ph-arrow-right"></i>
+            </button>
+            {paypalOk && (
+              <button type="submit" class="sk-btn sk-btn--ghost sk-btn--lg" data-provider="paypal">Pay with PayPal</button>
+            )}
+          </div>
+          <p class="sk-sum-small">Charged in euros, VAT included. Bancontact and iDEAL work too. We post the decks in batches, so it can take a few weeks to arrive.</p>
+          <p class="sk-error" role="alert" hidden data-sk-error></p>
+        </div>
+      </form>
+
+      <p class="sk-order-small">
+        We won't promise what a song will do for you — we'd rather promise too little than too much. It's a
+        well-made deck and honest music. Draw a card and see. Questions, or a larger order for
+        your clients or workshops? Write to
+        <a href="mailto:info@songdance.co">info@songdance.co</a>.
+      </p>
+    </div>
   </div>
 </section>
+
+<script>
+  import { clampQuantity, songdeckQuote, SONGDECK_TIERS } from '../../lib/songdeck/rules';
+
+  const form = document.querySelector<HTMLFormElement>('[data-sk-form]');
+  if (form) {
+    // formatMoney's reading (workshops/currency.ts): "€44", "€70.40".
+    const eur = (c: number) => `€${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
+    const qtyInput = form.querySelector<HTMLInputElement>('[data-sk-qty]')!;
+    const countryEl = form.querySelector<HTMLSelectElement>('[data-sk-country]')!;
+    const regionEl = form.querySelector<HTMLElement>('[data-sk-region]')!;
+    const radios = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="tier"]'));
+    const errEl = form.querySelector<HTMLElement>('[data-sk-error]')!;
+    const setAll = (sel: string, text: string) => form.querySelectorAll<HTMLElement>(sel).forEach((el) => (el.textContent = text));
+
+    const paint = () => {
+      const qty = clampQuantity(qtyInput.value);
+      const q = songdeckQuote(qty, countryEl.value);
+      radios.forEach((r) => {
+        const on = Number(r.value) === qty;
+        r.checked = on;
+        r.closest('.sk-qty')?.classList.toggle('is-on', on);
+      });
+      setAll('[data-sk-line]', `Songdeck × ${q.quantity}${q.percent ? ` · ${q.percent}% off` : ''}`);
+      setAll('[data-sk-goods]', eur(q.goodsCents));
+      setAll('[data-sk-method]', q.shippingMethod);
+      setAll('[data-sk-ship]', q.shippingCents ? eur(q.shippingCents) : 'free');
+      setAll('[data-sk-total]', eur(q.totalCents));
+      const next = SONGDECK_TIERS.find((t) => t.quantity > q.quantity);
+      // The bundle saving and the free shipping are said apart: one sum read
+      // as if it were all postage.
+      setAll(
+        '[data-sk-note]',
+        q.quantity === 1
+          ? 'Two boxes or more ship free, and cost 20% less each.'
+          : `${q.percent}% off each box: ${eur(q.savingCents)} less than ${q.quantity} single boxes. Shipping is free.` +
+              (next ? ` At ${next.quantity} boxes it's ${next.percent}% off each.` : ''),
+      );
+      regionEl.hidden = !['US', 'CA', 'AU'].includes(countryEl.value);
+    };
+
+    // The VAT number only for a company, as on the course checkouts.
+    const companyEl = form.querySelector<HTMLInputElement>('[name="company"]')!;
+    const vatEl = form.querySelector<HTMLElement>('[data-sk-vat]')!;
+    const showVat = () => { vatEl.hidden = !companyEl.value.trim(); };
+    companyEl.addEventListener('input', showVat);
+    showVat();
+
+    radios.forEach((r) => r.addEventListener('change', () => { qtyInput.value = r.value; paint(); }));
+    qtyInput.addEventListener('input', paint);
+    qtyInput.addEventListener('blur', () => { qtyInput.value = String(clampQuantity(qtyInput.value)); paint(); });
+    countryEl.addEventListener('change', paint);
+    paint();
+
+    let provider: 'stripe' | 'paypal' = 'stripe';
+    form.querySelectorAll<HTMLButtonElement>('button[data-provider]').forEach((b) =>
+      b.addEventListener('click', () => { provider = b.dataset.provider === 'paypal' ? 'paypal' : 'stripe'; }),
+    );
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      const bad = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[required]')).find(
+        (el) => !el.closest('[hidden]') && (el instanceof HTMLInputElement && el.type === 'checkbox' ? !el.checked : !el.value.trim()),
+      );
+      if (bad) {
+        errEl.textContent = bad.name === 'consent_terms' ? 'Please agree to the terms to continue.' : 'Please fill in every field that is not marked optional.';
+        errEl.hidden = false;
+        bad.focus();
+        return;
+      }
+      const fd = new FormData(form);
+      const body: Record<string, unknown> = { provider, consent_terms: fd.get('consent_terms') === 'on', quantity: clampQuantity(qtyInput.value) };
+      for (const k of ['first_name', 'last_name', 'email', 'country', 'street', 'house_number', 'addition', 'postal_code', 'city', 'region', 'company', 'vat_number', 'phone']) {
+        body[k] = String(fd.get(k) ?? '').trim();
+      }
+      const buttons = Array.from(form.querySelectorAll<HTMLButtonElement>('button[data-provider]'));
+      buttons.forEach((b) => (b.disabled = true));
+      try {
+        const res = await fetch('/api/music/songdeck-checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = (await res.json().catch(() => ({}))) as { checkout_url?: string; error?: string };
+        if (!res.ok || !data.checkout_url) throw new Error(data.error || 'Could not start checkout.');
+        location.href = data.checkout_url;
+      } catch (err) {
+        errEl.textContent = (err as Error).message || 'Could not start checkout — please try again.';
+        errEl.hidden = false;
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    });
+  }
+</script>

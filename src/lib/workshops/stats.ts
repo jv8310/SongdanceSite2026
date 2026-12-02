@@ -598,6 +598,7 @@ const COURSE_PRODUCT_INFO: Record<string, { group: CourseGroup; label: string }>
   'grief-course': { group: 'other', label: 'The Grief Course' },
   'forgiveness-course': { group: 'other', label: 'The Forgiveness Course' },
   'individual-session': { group: 'other', label: 'Private sessions' },
+  songdeck: { group: 'other', label: 'Songdeck' },
 };
 
 export type CourseDailyStat = {

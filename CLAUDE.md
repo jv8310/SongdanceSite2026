@@ -540,7 +540,8 @@ EUR and Quaderno returns 0% for anywhere we hold no rate.
 Every checkout offers an optional **Company** field, and a **VAT number** field
 that shows once a company is typed (Jacob, 2 Dec 2026: "all checkouts need
 that"). The live pass (one-off and monthly), the album checkout, private
-sessions and a direct `/w/<slug>` link were the last without it, and the
+sessions and a direct `/w/<slug>` link were the last without it (the Songdeck order form has
+it too: its address's company is the company), and the
 workshop forms (`WERegister`, `MCRegister`) only showed it on a masterclass
 date; now every seat has it. Those checkouts read both fields through
 [`src/lib/payments/business.ts`](src/lib/payments/business.ts)
@@ -652,7 +653,12 @@ counts, nothing manufactured), not governed by the copy book.
   countdown replaces the 48h discount countdown while live (the % discount
   itself stays). Server re-derives the window at checkout; when live it records
   a zero-amount `songdeck-gift` row in the registration's `bumps` JSON.
-  **Fulfilment — direct Shopify API (with the coupon email as fallback)**: while
+  **Fulfilment (since December 2026): the site's own Songdeck shipping list**
+  — see "The Songdeck — sold and shipped from the site" below. With an address
+  the gift joins `/admin/songdeck`; without one the buyer gets a signed claim
+  link (`/music/songdeck/claim`) instead of the coupon. A gift already placed
+  on Shopify stays Shopify's. What follows is how it worked before, kept for
+  the Shopify repair tool. **Fulfilment — direct Shopify API (with the coupon email as fallback)**: while
   the window is live the course checkout also shows a **shipping-address** field
   group (both the 12-week + certification checkouts; markup in `CCRegister.astro`
   / `TWRegister.astro`, shared client logic in
@@ -793,6 +799,61 @@ November"). Jacob, 25 Nov 2026.
   "Today at lunch" is true on that day only.
 - **After the sale** nothing needs switching off. To run another sale: move the two
   timestamps, the label, the tag and the scope in `promo.ts`.
+
+## The Songdeck — sold and shipped from the site (December 2026)
+
+The Songdeck Shopify store (songdeck.shop) is no longer needed: the deck is sold on
+**`/music/songdeck`** and every parcel is posted from **`/admin/songdeck`**. Logic in
+[`src/lib/songdeck/`](src/lib/songdeck/), tables `songdeck_shipments` + `songdeck_labels`
+(migration 0110). Jacob, 1 Dec 2026.
+
+- **Price, taken over from the shop** ([`rules.ts`](src/lib/songdeck/rules.ts), pure,
+  `npm test`): €44 a box; the shop's Revy "Quantity deals" bundle — **2 boxes 20% off, 3 25%,
+  5 30%, 10 40%**, each with free shipping (a quantity between tiers gets the lower one); one
+  box pays the shop's letterbox rate: NL €5, BE €9, EU €10, UK €11, rest of Europe €12, world
+  €13. Always euros, up to 20 boxes. The page draws with the same `songdeckQuote` the checkout
+  charges.
+- **The order** (`/api/music/songdeck-checkout`): rides `course_registrations` as slug
+  **`songdeck`** (amount = boxes + postage, Stripe line items "Songdeck × N" + "Shipping —
+  <method>", Quaderno `tax_class: 'standard'`, PayPal `PHYSICAL_GOODS`), so webhooks,
+  reconciles, refunds, the orders page, SD-ORDER, Drip (`prod_Songdeck`, the tag Shopify's
+  sync gave its buyers; event `Completed Songdeck purchase`) and Meta work unchanged. The
+  address is asked in **PostNL's pieces** (street, number, addition apart), a company may add
+  its **VAT number** (shown once a company name is typed, read by `readBusinessFields` like every
+  checkout — see "Company and VAT number" above), and the parcel is
+  written at checkout as `awaiting_payment`; `notifyCourseOrder` → `songdeckOrderPaid` moves it
+  to `to_ship` and sends "Your Songdeck is ordered" (claim `songdeck-order-email-<id>`).
+- **Free decks**: the course gift (`fulfilDeckGift`) joins the list with its checkout
+  address (the one-line street split by `splitStreetLine`; what can't be split shows "no
+  house number" for the admin to fix), or the buyer gets the claim link. Most decks travel
+  free, so **customs never reads less than €44 a box** (`customsValueCents`).
+- **Shipping, everywhere but the US: the PostNL API** ([`postnl-request.ts`](src/lib/songdeck/postnl-request.ts)
+  pure, [`postnl.ts`](src/lib/songdeck/postnl.ts) the call): Labelling API v2
+  `POST /shipment/v2_2/label?confirm=true` (one call = label + pre-announcement, PostNL makes
+  the barcode), one parcel per call, JPG 300 dpi kept in D1 (`songdeck_labels`, never the
+  public bucket: a label carries the address) and printed from `/admin/songdeck/labels`
+  (**A6, one label per page**, by default — Jacob, 2 Dec 2026 — or four on an A4 landscape
+  sheet). **Letterbox, untracked**
+  (Jacob: cheaper everywhere): **6440 Boxable Untracked** outside the Netherlands; the
+  Netherlands has no untracked product, so **2948** (brievenbuspakje 48 h) or 2928 (24 h).
+  Outside the EU the Customs block (type from the settings, default Commercial Sample with
+  Invoice = the reference, "Card deck", HS 950440, origin NL, 200 g a box). Settings
+  (customer code/number, sender, product codes, sandbox) on the page, in `workshop_config`
+  `songdeck_postnl`; the key is the Worker secret **`POSTNL_API_KEY`**. Source: PostNL's
+  portal bundle of 17 Nov 2026 (see the header of `postnl-request.ts`).
+- **The US goes by hand, as gifts** (import rules): the "US file (gifts)" button downloads
+  PostNL's CSV import (Jacob's template, 77 columns, BOM, `;`) with the customs type **Gift**;
+  the EU / outside-EU CSV files stay behind a fold as the fallback when the API is down.
+- **The list**: tabs To ship / Shipped / Waiting for payment / Cancelled; tick rows (or "all",
+  per group); Make PostNL labels, Print labels, US file, Packing list
+  (`/admin/songdeck/packing`), **Mark as shipped** (+ "on its way" email, letterbox wording,
+  no track and trace). A refunded or cancelled order's parcel is flagged and refused by every
+  button. Per parcel (`/admin/songdeck/<id>`): fix the address, boxes, note, barcode; make the
+  label (again); back to To ship; cancel (never refunds); resend the email. "Add a parcel by
+  hand" for replacements and email orders (reference `SD-<id>`; others `C-<order id>`).
+- **Images** moved off the Shopify CDN to `public/images/songdeck/`.
+- **Before turning off the Shopify store**: gifts already placed there and SVH-BONUS claim
+  emails already sent point at it.
 
 ## Course checkout card — one look for the certification and the 12-week form
 

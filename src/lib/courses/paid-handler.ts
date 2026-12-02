@@ -42,6 +42,7 @@ import {
 } from './live-pass';
 import { settleLivePassPeriod } from './live-pass-plan';
 import { isSessionProductSlug, SESSION_DRIP_EVENT, SESSION_PRODUCT_LABEL } from '../sessions/config';
+import { isSongdeckSlug, SONGDECK_DRIP_EVENT, SONGDECK_PRODUCT_LABEL } from '../songdeck/rules';
 import { brusselsToday } from '../workshops/periods';
 
 // Readable order-item names for the known course products (Drip itemises the
@@ -54,6 +55,7 @@ const COURSE_ITEM_LABELS: Record<string, string> = {
   'forgiveness-course': 'The Forgiveness Course',
   'svh-12week': '12-Week SVH Foundation Course',
   'individual-session': SESSION_PRODUCT_LABEL,
+  songdeck: SONGDECK_PRODUCT_LABEL,
 };
 
 export type CoursePaidHandlerEnv = {
@@ -172,6 +174,9 @@ export async function pushPaidCourseRegistrationToDrip(
       // An private session with Jacob. The moment itself is on
       // session_bookings; the event carries the order for any automation.
       eventName = SESSION_DRIP_EVENT;
+    } else if (isSongdeckSlug(reg.product_slug)) {
+      // The Songdeck card deck. `prod_Songdeck` (applied above) marks a buyer.
+      eventName = SONGDECK_DRIP_EVENT;
     } else if (isAlbumProductSlug(reg.product_slug)) {
       // Direct music-album purchase. The tag (applied above) is the access key;
       // the event carries which album for any automation that wants it.

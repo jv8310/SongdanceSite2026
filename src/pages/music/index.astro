@@ -18,8 +18,8 @@ const env = Astro.locals.runtime.env;
 const albums = (await listAlbums(env.DB)).filter((a) => a.published === 1);
 const songdeck = catalogItemById('songdeck');
 // Album prices localize to the visitor's edge-detected market (same ratio
-// table the album page + checkout use). The Songdeck stays EUR-only — it's a
-// physical product fulfilled on songdeck.shop.
+// table the album page + checkout use). The Songdeck stays EUR-only — a
+// physical product, sold and shipped from /music/songdeck.
 const currency = albumCurrencyForCountry(edgeCountry(Astro.locals));
 // Albums that play in the app (src/lib/music/in-app.ts) open there for their owners.
 const inApp = await albumsInApp(env.DB);

@@ -109,9 +109,9 @@ export interface CatalogItem {
 // NOTE: the masterclass DB/migration slug is `svh-masterclass`, but the catalog
 // id stays `masterclass` on purpose — do not "fix" it, or the feed/Pixel match
 // breaks. Its price lives (in minor units) in the marketing-prices table.
-// Songdeck is a physical product sold on the external songdeck.shop (Shopify),
-// which handles its own currency display — so here it carries only its EUR
-// price and is omitted from the non-EUR override feeds.
+// Songdeck is a physical product sold on /music/songdeck (src/lib/songdeck/),
+// charged in euros everywhere — so here it carries only its EUR price and is
+// omitted from the non-EUR override feeds.
 const SONGDECK_PRICE_EUR = 44;
 
 function priceFor(id: CatalogId, currency: FeedCurrency): number | null {
@@ -291,10 +291,9 @@ const META: CatalogMeta[] = [
     description:
       'A deck of 36 illustrated cards, each with a written message and its own song, mantra, or soundscape. Draw a card, scan it with the free Songdeck app, and the music plays.',
     link: '/music/songdeck',
-    // Physical product fulfilled on songdeck.shop; its canonical product photo
-    // lives on that store's CDN (same image used on the page + structured data).
-    imageUrl:
-      'https://songdeck.shop/cdn/shop/files/Open_Box_Mockup.jpg?v=1728399000&width=1070',
+    // Its product photo ships with the site (public/images/songdeck), the
+    // same picture the page and its structured data use.
+    imageUrl: 'https://songdance.co/images/songdeck/open-box.jpg',
     // The free Songdeck app that plays each card's sound (served from our R2).
     additionalImageKeys: [
       'library/app-soundofthemoment.webp',

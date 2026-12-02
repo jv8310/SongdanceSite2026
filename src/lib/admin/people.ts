@@ -167,6 +167,7 @@ const COURSE_LABELS: Record<string, string> = {
   'forgiveness-course': 'Forgiveness Course',
   grief: 'Grief Course',
   'individual-session': 'Private session',
+  songdeck: 'Songdeck',
 };
 function courseLabel(slug: string): string {
   return COURSE_LABELS[slug] ?? livePassLabelForSlug(slug) ?? slug;

@@ -49,6 +49,7 @@ const COURSE_ITEM_LABELS: Record<string, string> = {
   'forgiveness-course': 'The Forgiveness Course',
   'svh-12week': '12-Week SVH Foundation Course',
   'individual-session': 'Private session with Jacob',
+  songdeck: 'Songdeck — Authentic Singing',
 };
 
 type QueueRow = {

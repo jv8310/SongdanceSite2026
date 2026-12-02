@@ -981,37 +981,36 @@ export function attendedProEmail3(ctx: LifecycleCtx & { certUrl: string }): Emai
 // Sent once when a course purchase that carries the post-workshop Song Deck
 // gift is fulfilled (the zero-amount `songdeck-gift` bumps row — see
 // src/lib/courses/deck-promo.ts; the send lives in
-// src/lib/orders/notification.ts). The button opens songdeck.shop with the
-// SVH-BONUS coupon already applied, so deck + worldwide shipping land at €0;
-// Shopify collects the shipping address and places the order. Transactional:
-// part of the purchase, so no unsubscribe gating.
+// src/lib/orders/notification.ts) and the buyer gave no address at checkout.
+// The button opens /music/songdeck/claim (a signed link, src/lib/songdeck/
+// link.ts), which asks for the address and puts the deck on the shipping list.
+// Until December 2026 it was a Shopify coupon link (SVH-BONUS) into
+// songdeck.shop. Transactional: part of the purchase, so no unsubscribe gating.
 export function deckGiftClaimEmail(ctx: {
   name?: string | null;
   claimUrl: string;
-  couponCode: string;
-  shopUrl: string;
 }): EmailContent {
   const html = shell({
-    preheader: 'Your free Songdeck — one tap, shipped free, anywhere.',
+    preheader: 'Your free Songdeck — tell us where to send it.',
     heading: 'Your Songdeck is waiting',
     bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
       <p style="margin:0 0 14px;">You said yes within the hour — so the <strong>Songdeck</strong> is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.</p>
-      <p style="margin:0 0 14px;">The button below opens the Songdeck shop with your coupon already applied — the deck and worldwide shipping come to <strong>€0</strong> at checkout. Fill in your shipping address there and it's on its way to you.</p>
-      <p style="margin:0;">If the code doesn't carry over for any reason, enter <strong>${escapeHtml(ctx.couponCode)}</strong> at checkout yourself.</p>`,
-    cta: { label: 'Claim your free Songdeck →', href: ctx.claimUrl },
+      <p style="margin:0 0 14px;">All we need is where to send it. The button below opens a short form for your address; the deck and its shipping are free, wherever you live.</p>
+      <p style="margin:0;">We post the decks in batches, so it can take a few weeks to reach you. We'll email you the day yours goes in the post.</p>`,
+    cta: { label: 'Send me my Songdeck →', href: ctx.claimUrl },
     footerNote: 'This gift came with your course registration — no strings attached to it.',
   });
   return {
-    subject: 'Your free Songdeck — claim it here',
+    subject: 'Your free Songdeck — where shall we send it?',
     html,
-    text: `${textGreeting(ctx.name)}\n\nYou said yes within the hour — so the Songdeck is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.\n\nThis link opens the Songdeck shop with your coupon already applied — the deck and worldwide shipping come to €0 at checkout. Fill in your shipping address there and it's on its way to you:\n\n${ctx.claimUrl}\n\nIf the code doesn't carry over for any reason, enter ${ctx.couponCode} at checkout yourself: ${ctx.shopUrl}\n\nWarmly,\nJacob`,
+    text: `${textGreeting(ctx.name)}\n\nYou said yes within the hour — so the Songdeck is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.\n\nAll we need is where to send it. This link opens a short form for your address; the deck and its shipping are free, wherever you live:\n\n${ctx.claimUrl}\n\nWe post the decks in batches, so it can take a few weeks to reach you. We'll email you the day yours goes in the post.\n\nWarmly,\nJacob`,
   };
 }
 
 // ── Song Deck gift — order placed, on its way ───────────────────────────────
-// Sent instead of the claim email when we placed the free deck order on Shopify
-// directly (the buyer gave a shipping address at checkout). Confirms it's on its
-// way to the address they gave, so there's nothing left for them to do.
+// Sent instead of the claim email when the buyer gave a shipping address at
+// checkout (or later from the claim link): the deck is on the shipping list
+// (/admin/songdeck). Confirms where it's headed, so there's nothing left to do.
 // Transactional: part of the purchase, so no unsubscribe gating.
 export function deckGiftConfirmedEmail(ctx: {
   name?: string | null;
@@ -1028,7 +1027,7 @@ export function deckGiftConfirmedEmail(ctx: {
     heading: "We're on it — your Songdeck is coming",
     bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
       <p style="margin:0 0 14px;">You said yes within the hour — so the <strong>Songdeck</strong> is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.</p>
-      <p style="margin:0 0 14px;">We're on it — the order is placed and paid for, and it ships free, worldwide, so there's nothing left to do on your end. Each deck is made and sent with care, so it can take up to 30 days to reach you. We'll email you the moment it ships. Here's where it's headed:</p>
+      <p style="margin:0 0 14px;">We're on it — it's on our list to post, and it ships free, worldwide, so there's nothing left to do on your end. Each deck is made and sent with care, so it can take up to 30 days to reach you. We'll email you the moment it ships. Here's where it's headed:</p>
       <p style="margin:0 0 14px;padding:14px 16px;background-color:${PALETTE.bg};border:1px solid ${PALETTE.border};border-radius:10px;font-size:15px;line-height:1.6;color:${PALETTE.ink};">${addrHtml}</p>
       <p style="margin:0;">If anything there looks off, just reply to this email and we'll fix it before it ships.</p>`,
     footerNote: 'This gift came with your course registration — no strings attached to it.',
@@ -1036,7 +1035,7 @@ export function deckGiftConfirmedEmail(ctx: {
   return {
     subject: "We're on it — your free Songdeck is coming",
     html,
-    text: `${textGreeting(ctx.name)}\n\nYou said yes within the hour — so the Songdeck is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.\n\nWe're on it — the order is placed and paid for, and it ships free, worldwide, so there's nothing left to do on your end. Each deck is made and sent with care, so it can take up to 30 days to reach you. We'll email you the moment it ships. Here's where it's headed:\n\n${addrText}\n\nIf anything there looks off, just reply to this email and we'll fix it before it ships.\n\nWarmly,\nJacob`,
+    text: `${textGreeting(ctx.name)}\n\nYou said yes within the hour — so the Songdeck is our gift, to honour your momentum: thirty-six illustrated song cards, each with its own written message and its own music, in a sturdy magnetic box.\n\nWe're on it — it's on our list to post, and it ships free, worldwide, so there's nothing left to do on your end. Each deck is made and sent with care, so it can take up to 30 days to reach you. We'll email you the moment it ships. Here's where it's headed:\n\n${addrText}\n\nIf anything there looks off, just reply to this email and we'll fix it before it ships.\n\nWarmly,\nJacob`,
   };
 }
 

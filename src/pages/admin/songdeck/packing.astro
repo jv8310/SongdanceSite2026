@@ -1,0 +1,72 @@
+---
+import '../../../styles/admin.css';
+import Layout from '../../../layouts/Layout.astro';
+import { readCookie, verifySession } from '../../../lib/registrations/auth';
+import { addressLines, getShipmentsByIds, orderStopped, shipmentReference } from '../../../lib/songdeck/db';
+import { POSTNL_GROUP_LABELS, postnlGroupFor } from '../../../lib/songdeck/rules';
+import { brusselsToday } from '../../../lib/workshops/periods';
+
+export const prerender = false;
+
+// The packing list for the parcels ticked on /admin/songdeck: a count to take
+// from the shelf, then one block per parcel — reference, address as it goes on
+// the label, number of boxes — with a box to tick as it's packed. Made to
+// print (A4, one column).
+const env = Astro.locals.runtime.env;
+const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
+if (!authed) return Astro.redirect('/admin/login');
+
+const ids = Astro.url.searchParams.getAll('id').map((v) => parseInt(v, 10));
+const rows = await getShipmentsByIds(env.DB, ids).catch(() => []);
+const boxes = rows.reduce((n, r) => n + r.quantity, 0);
+const byQty = new Map<number, number>();
+for (const r of rows) byQty.set(r.quantity, (byQty.get(r.quantity) ?? 0) + 1);
+---
+
+<Layout title="Songdeck packing list — Songdance" description="">
+  <main class="pk">
+    <header class="pk-head">
+      <h1>Songdeck packing list</h1>
+      <p>{brusselsToday()} · <strong>{rows.length}</strong> parcel{rows.length === 1 ? '' : 's'} · <strong>{boxes}</strong> box{boxes === 1 ? '' : 'es'} to take from the shelf</p>
+      <p class="pk-qty">{[...byQty.entries()].sort((a, b) => a[0] - b[0]).map(([q, n]) => `${n} × ${q === 1 ? '1 box' : `${q} boxes`}`).join(' · ')}</p>
+      <button class="pk-print" onclick="window.print()">Print</button>
+    </header>
+    {rows.length === 0 && <p>No parcels selected. Go back to <a href="/admin/songdeck">Songdeck shipping</a> and tick some.</p>}
+    <ol class="pk-list">
+      {rows.map((r) => (
+        <li class={orderStopped(r) ? 'pk-stop' : ''}>
+          <span class="pk-tick" aria-hidden="true"></span>
+          <div class="pk-ref">
+            <strong>{shipmentReference(r)}</strong>
+            <span>{POSTNL_GROUP_LABELS[postnlGroupFor(r.country)]}{r.kind === 'gift' ? ' · course gift' : ''}</span>
+            {orderStopped(r) && <span class="pk-warn">Order {r.reg_status} — don't ship</span>}
+          </div>
+          <div class="pk-addr">{addressLines(r).map((l) => <>{l}<br /></>)}</div>
+          <div class="pk-n"><strong>{r.quantity}</strong><span>{r.quantity === 1 ? 'box' : 'boxes'}</span></div>
+        </li>
+      ))}
+    </ol>
+  </main>
+</Layout>
+
+<style>
+  .pk { max-width: 760px; margin: 0 auto; padding: 32px 16px 60px; font-family: var(--font-body, system-ui); color: #222; background: #fff; }
+  .pk-head h1 { margin: 0 0 6px; font-size: 26px; }
+  .pk-head p { margin: 0 0 4px; }
+  .pk-qty { color: #555; }
+  .pk-print { margin: 12px 0 18px; padding: 8px 18px; border-radius: 999px; border: 1px solid #222; background: #fff; cursor: pointer; }
+  .pk-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid #222; }
+  .pk-list li { display: grid; grid-template-columns: 26px 130px 1fr 70px; gap: 14px; padding: 14px 0; border-bottom: 1px solid #bbb; break-inside: avoid; align-items: start; }
+  .pk-tick { width: 20px; height: 20px; border: 2px solid #222; border-radius: 4px; margin-top: 2px; }
+  .pk-ref { display: grid; gap: 2px; font-size: 13px; }
+  .pk-ref strong { font-size: 16px; }
+  .pk-warn { color: #a12; font-weight: 600; }
+  .pk-addr { font-size: 16px; line-height: 1.45; }
+  .pk-n { text-align: right; display: grid; }
+  .pk-n strong { font-size: 26px; line-height: 1; }
+  .pk-n span { font-size: 12px; color: #555; }
+  .pk-stop { opacity: 0.55; }
+  @media print {
+    .adm-topbar { display: none !important; } .pk-print { display: none; } .pk { padding: 0; } }
+  @media (max-width: 560px) { .pk-list li { grid-template-columns: 22px 1fr 50px; } .pk-ref { grid-column: 2 / 4; } .pk-addr { grid-column: 2 / 3; } }
+</style>
