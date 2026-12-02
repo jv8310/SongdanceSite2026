@@ -645,6 +645,14 @@ const faq: { q: string; a: string }[] = [
               />
               <input type="hidden" name="country" value={geoCountryMatch?.code ?? ''} data-lp-country />
             </label>
+            <label class="lp-field lp-field--full">
+              <span>Company <em class="lp-field-note">optional, for a business invoice</em></span>
+              <input type="text" name="company_name" autocomplete="organization" maxlength="200" data-lp-company />
+            </label>
+            <label class="lp-field lp-field--full" data-lp-vat hidden>
+              <span>VAT number <em class="lp-field-note">optional, for EU reverse charge</em></span>
+              <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" maxlength="20" />
+            </label>
           </div>
 
           <label class="lp-terms">
@@ -1109,6 +1117,17 @@ const faq: { q: string; a: string }[] = [
     // Answered on the server when the address came in the link; asked here otherwise.
     if (emailInput.value && !status) void lookUp();
 
+    // The VAT number shows once a company name is typed, as on every checkout.
+    const companyInput = form.querySelector<HTMLInputElement>('[data-lp-company]')!;
+    const vatField = form.querySelector<HTMLElement>('[data-lp-vat]')!;
+    const toggleVat = () => {
+      const show = companyInput.value.trim().length > 0;
+      vatField.hidden = !show;
+      if (!show) vatField.querySelector('input')!.value = '';
+    };
+    companyInput.addEventListener('input', toggleVat);
+    toggleVat();
+
     let provider: 'stripe' | 'paypal' = 'stripe';
     buttons.forEach((b) =>
       b.addEventListener('click', () => {
@@ -1131,6 +1150,7 @@ const faq: { q: string; a: string }[] = [
       if (!get('first_name') || !get('last_name')) return fail('Please add your first and last name.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get('email'))) return fail('Please enter a valid email address.');
       if (!get('country')) return fail('Please pick your country from the list.');
+      if (get('vat_number') && !get('company_name')) return fail('Please add your company name to use a VAT number.');
       if (fd.get('consent_terms') !== 'on') return fail('Please agree to the terms to continue.');
       buttons.forEach((b) => (b.disabled = true));
       try {
@@ -1144,6 +1164,8 @@ const faq: { q: string; a: string }[] = [
             last_name: get('last_name'),
             email: get('email'),
             country: get('country'),
+            company_name: get('company_name') || undefined,
+            vat_number: get('vat_number') || undefined,
             consent_terms: true,
             provider,
           }),
@@ -1382,6 +1404,8 @@ const faq: { q: string; a: string }[] = [
   .lp-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; align-items: start; }
   .lp-field { display: grid; gap: 6px; font-size: 14px; align-content: start; }
   .lp-field--full { grid-column: 1 / -1; }
+  .lp-field[hidden] { display: none; }
+  .lp-field-note { font-style: normal; font-size: 12px; opacity: 0.7; margin-left: 4px; }
   .lp-field input {
     font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px;
     border: 1px solid rgba(42, 27, 42, 0.2); background: #fff; color: var(--ink);

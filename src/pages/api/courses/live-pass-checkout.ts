@@ -25,6 +25,13 @@ import { findRunningMonthly, recordMonthlyStart } from '../../../lib/courses/liv
 import { businessDayStartMs } from '../../../lib/workshops/periods';
 import { encodeCustomId, parseProvider } from '../../../lib/payments/provider';
 import { findCountry } from '../../../lib/countries';
+import {
+  billedTo,
+  businessCustomerFields,
+  businessMetadata,
+  readBusinessFields,
+  type BusinessFields,
+} from '../../../lib/payments/business';
 import { albumCurrencyForCountry } from '../../../lib/music/product';
 import {
   CERT_EXTENSION_LABEL,
@@ -68,6 +75,8 @@ type Body = {
   last_name?: string;
   email?: string;
   country?: string; // ISO-2
+  company_name?: string; // optional, for a business invoice
+  vat_number?: string; // optional, needs the company name
   consent_terms?: boolean;
   provider?: string; // 'stripe' (default) | 'paypal'
 };
@@ -116,9 +125,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!payload.consent_terms) {
       return json({ error: 'Please agree to the terms to continue.' }, 400);
     }
+    const business = readBusinessFields(payload);
+    if (business.error) return json({ error: business.error }, 400);
+    const { companyName, vatNumber } = business;
 
     if (isMonthly) {
-      return await startMonthly(env, locals, { firstName, lastName, email, countryCode, provider, withExtension });
+      return await startMonthly(env, locals, { firstName, lastName, email, countryCode, provider, withExtension, business });
     }
     if (!months) return json({ error: 'Please choose 1, 3, 6 or 12 months, or monthly.' }, 400);
 
@@ -140,8 +152,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       country: countryCode,
       phone: null,
       phone_country: null,
-      company_name: null,
-      vat_number: null,
+      company_name: companyName,
+      vat_number: vatNumber,
       product_slug: slug,
       activate_choice: null,
       language_choice: null,
@@ -177,6 +189,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         currency,
         items: lineItems.map((l) => ({
           name: l.name,
+          description: billedTo(business),
           amountMinor: l.amountCents,
           category: 'DIGITAL_GOODS' as const,
         })),
@@ -209,13 +222,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     let customerId: string | undefined;
+    const custFields = businessCustomerFields(business, { firstName, lastName });
     try {
       const cust = await createCustomer({
         secretKey: env.STRIPE_SECRET_KEY,
         email,
-        name: `${firstName} ${lastName}`,
+        ...custFields,
         country: countryCode,
-        description: `${firstName} ${lastName} · ${slug} reg ${registrationId}`,
+        description: `${companyName ? `${companyName} · ` : ''}${firstName} ${lastName} · ${slug} reg ${registrationId}`,
         metadata: {
           course_registration_id: String(registrationId),
           contact_first_name: firstName,
@@ -223,6 +237,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           product_slug: slug,
           payment_plan: 'full',
           tax_class: 'eservice',
+          ...custFields.metadata,
         },
       });
       customerId = cust.id;
@@ -244,6 +259,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       payment_intent_description: label,
       line_items: lineItems.map((l) => ({
         name: l.name,
+        description: billedTo(business, l.name),
         amount_cents: l.amountCents,
         currency: currency.toLowerCase(),
         quantity: 1,
@@ -260,6 +276,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         currency,
         tax_class: 'eservice',
         cert_extension: withExtension ? 'yes' : 'no',
+        ...businessMetadata(business),
       },
       idempotency_key: `${slug}-reg-${registrationId}`,
     });
@@ -277,6 +294,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         cert_extension: withExtension,
         currency,
         amount_cents: totalCents,
+        company_name: companyName,
+        vat_number: vatNumber,
       },
     });
 
@@ -304,9 +323,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 async function startMonthly(
   env: Env,
   locals: App.Locals,
-  who: { firstName: string; lastName: string; email: string; countryCode: string; provider: 'stripe' | 'paypal'; withExtension: boolean },
+  who: { firstName: string; lastName: string; email: string; countryCode: string; provider: 'stripe' | 'paypal'; withExtension: boolean; business: BusinessFields },
 ): Promise<Response> {
-  const { firstName, lastName, email, countryCode, provider, withExtension } = who;
+  const { firstName, lastName, email, countryCode, provider, withExtension, business } = who;
   if (await findRunningMonthly(env.DB, email)) {
     return json(
       {
@@ -354,8 +373,8 @@ async function startMonthly(
     country: countryCode,
     phone: null,
     phone_country: null,
-    company_name: null,
-    vat_number: null,
+    company_name: business.companyName,
+    vat_number: business.vatNumber,
     product_slug: slug,
     activate_choice: null,
     language_choice: null,
@@ -427,12 +446,13 @@ async function startMonthly(
   }
 
   // Stripe subscription mode needs a Customer to bill each month.
+  const custFields = businessCustomerFields(business, { firstName, lastName });
   const cust = await createCustomer({
     secretKey: env.STRIPE_SECRET_KEY,
     email,
-    name: `${firstName} ${lastName}`,
+    ...custFields,
     country: countryCode,
-    description: `${firstName} ${lastName} · ${slug} reg ${registrationId}`,
+    description: `${business.companyName ? `${business.companyName} · ` : ''}${firstName} ${lastName} · ${slug} reg ${registrationId}`,
     metadata: {
       course_registration_id: String(registrationId),
       contact_first_name: firstName,
@@ -440,6 +460,7 @@ async function startMonthly(
       product_slug: slug,
       payment_plan: 'subscription',
       tax_class: 'eservice',
+      ...custFields.metadata,
     },
   });
   // The sale on Stripe: a coupon on the subscription that takes a fixed amount
@@ -520,6 +541,7 @@ async function startMonthly(
       tax_class: 'eservice',
       ...(startsOn ? { monthly_starts_on: startsOn, first_month_extra_cents: String(extraCents) } : {}),
       ...(withExtension ? { cert_extension: 'yes' } : {}),
+      ...businessMetadata(business),
     },
     idempotency_key: `${slug}-reg-${registrationId}`,
   });

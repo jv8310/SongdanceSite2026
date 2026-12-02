@@ -150,6 +150,16 @@ const tzOptions = Array.from(new Set([detectedTz, ...COMMON_TZS]));
             <input type="tel" name="phone" autocomplete="tel" />
           </label>
 
+          <label class="wk-field">
+            <span>Company <em>(optional, for a business invoice)</em></span>
+            <input type="text" name="company_name" autocomplete="organization" maxlength="200" id="wk-company" />
+          </label>
+
+          <label class="wk-field" id="wk-vat" hidden>
+            <span>VAT number <em>(optional, for EU reverse charge)</em></span>
+            <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" maxlength="20" />
+          </label>
+
           {!workshop.is_replay && (
             <label class="wk-field">
               <span>Your timezone</span>
@@ -203,6 +213,7 @@ const tzOptions = Array.from(new Set([detectedTz, ...COMMON_TZS]));
     .wk-was { color:#B6A8B4; text-decoration:line-through; font-weight:400; margin-right:8px; font-size:16px; }
     .wk-form { margin-top:28px; display:flex; flex-direction:column; gap:16px; }
     .wk-field { display:flex; flex-direction:column; gap:6px; }
+    .wk-field[hidden] { display:none; }
     .wk-field > span { font-size:14px; color:#4A3848; }
     .wk-field em { color:#B6A8B4; font-style:italic; }
     .wk-field input, .wk-field select { padding:12px 14px; border:1px solid rgba(42,27,42,0.2); border-radius:10px; font-size:16px; background:#fff; color:#2A1B2A; }
@@ -241,6 +252,16 @@ const tzOptions = Array.from(new Set([detectedTz, ...COMMON_TZS]));
       // Which gateway the next submit uses. The PayPal button flips it for one
       // submit; everything else (incl. the Enter key) stays on Stripe.
       var nextProvider = 'stripe';
+      // The VAT number shows once a company name is typed, as on every checkout.
+      var companyInput = document.getElementById('wk-company');
+      var vatField = document.getElementById('wk-vat');
+      function toggleVat() {
+        var show = !!(companyInput && companyInput.value.trim().length > 0);
+        if (vatField) vatField.hidden = !show;
+        if (!show && vatField) vatField.querySelector('input').value = '';
+      }
+      if (companyInput) companyInput.addEventListener('input', toggleVat);
+      toggleVat();
       if (paypalBtn) {
         paypalBtn.addEventListener('click', function () {
           nextProvider = 'paypal';
@@ -262,6 +283,8 @@ const tzOptions = Array.from(new Set([detectedTz, ...COMMON_TZS]));
           phone: fd.get('phone') || '',
           timezone: fd.get('timezone') || '',
           country: fd.get('country') || '',
+          company_name: (fd.get('company_name') || '').trim(),
+          vat_number: (fd.get('vat_number') || '').trim(),
           discount: fd.get('discount') || '',
           adiscount: fd.get('adiscount') || '',
           bump: fd.get('bump') === 'on',

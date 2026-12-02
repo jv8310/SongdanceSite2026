@@ -401,12 +401,11 @@ const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_
     var companyInput = form.querySelector('input[name="company_name"]');
     var vatInput = form.querySelector('input[name="vat_number"]');
 
-    // VAT appears only on the masterclass (the only kind with a company field),
-    // as soon as a company name is entered.
+    // The VAT number shows as soon as a company name is entered, on every
+    // seat (Jacob, Dec 2026: every checkout carries company + VAT).
     function toggleVat() {
-      var isMasterclass = !!(current && current.kind === 'masterclass');
       var hasCompany = !!(companyInput && companyInput.value.trim().length > 0);
-      var show = isMasterclass && hasCompany;
+      var show = hasCompany;
       if (vatField) vatField.hidden = !show;
       if (!show && vatInput) vatInput.value = '';
     }
@@ -747,8 +746,8 @@ const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_
     function selectItem(input) {
       current = input.dataset;
       slugField.value = current.slug;
-      // Company / VAT only for the masterclass (B2B — practitioners invoicing).
-      if (bizField) bizField.hidden = current.kind !== 'masterclass';
+      // Company / VAT on every seat.
+      if (bizField) bizField.hidden = false;
       toggleVat();
       if (bumpInput) bumpInput.checked = false;
       refreshBump();
@@ -779,7 +778,6 @@ const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_
         try { window.fbq('track', 'InitiateCheckout', {}, { eventID: eventId }); } catch (e) {}
       }
       var fd = new FormData(form);
-      var isMasterclass = current.kind === 'masterclass';
       var fullName = ((fd.get('first_name') || '') + ' ' + (fd.get('last_name') || '')).trim();
       var body = {
         workshop_slug: fd.get('workshop_slug'),
@@ -792,8 +790,8 @@ const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_
         timezone: current.isReplay === '1' ? '' : activeTz,
         country: fd.get('country') || '',
         bump: fd.get('bump') === 'on',
-        company_name: isMasterclass ? (fd.get('company_name') || '') : '',
-        vat_number: isMasterclass ? (fd.get('vat_number') || '') : '',
+        company_name: fd.get('company_name') || '',
+        vat_number: fd.get('vat_number') || '',
         discount: fd.get('discount') || '',
         adiscount: fd.get('adiscount') || '',
         meta_event_id: fd.get('meta_event_id') || '',

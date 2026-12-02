@@ -382,6 +382,14 @@ const totalLabel =
                 />
                 <input type="hidden" name="country" value={geoCountryMatch?.code ?? ''} data-buy-country />
               </label>
+              <label class="ms-field ms-field--full">
+                <span>Company <em class="ms-field-note">optional, for a business invoice</em></span>
+                <input type="text" name="company_name" autocomplete="organization" maxlength="200" data-buy-company />
+              </label>
+              <label class="ms-field ms-field--full" data-buy-vat hidden>
+                <span>VAT number <em class="ms-field-note">optional, for EU reverse charge</em></span>
+                <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" maxlength="20" />
+              </label>
             </div>
             <label class="mp-buy-terms">
               <input type="checkbox" name="consent_terms" required />
@@ -904,6 +912,8 @@ const totalLabel =
   }
   .ms-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .ms-field--full { grid-column: 1 / -1; }
+  .ms-field[hidden] { display: none; }
+  .ms-field-note { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink-soft, var(--ink)); opacity: 0.75; font-weight: 400; margin-left: 4px; }
   .ms-field > span {
     font-family: var(--font-body);
     font-size: var(--t-label);
@@ -1029,6 +1039,18 @@ const totalLabel =
     );
     repaintPrice();
 
+    // The VAT number shows once a company name is typed, as on every checkout.
+    const companyInput = buyForm.querySelector<HTMLInputElement>('[data-buy-company]');
+    const vatField = buyForm.querySelector<HTMLElement>('[data-buy-vat]');
+    const toggleVat = () => {
+      if (!companyInput || !vatField) return;
+      const show = companyInput.value.trim().length > 0;
+      vatField.hidden = !show;
+      if (!show) vatField.querySelector('input')!.value = '';
+    };
+    companyInput?.addEventListener('input', toggleVat);
+    toggleVat();
+
     const errEl = buyForm.querySelector<HTMLElement>('[data-buy-error]');
     const buttons = Array.from(buyForm.querySelectorAll<HTMLButtonElement>('[data-buy-submit]'));
     const albumId = location.pathname.split('/').pop() ?? '';
@@ -1062,6 +1084,8 @@ const totalLabel =
             last_name: String(fd.get('last_name') ?? '').trim(),
             email: String(fd.get('email') ?? '').trim(),
             country: String(fd.get('country') ?? '').trim(),
+            company_name: String(fd.get('company_name') ?? '').trim() || undefined,
+            vat_number: String(fd.get('vat_number') ?? '').trim() || undefined,
             consent_terms: fd.get('consent_terms') === 'on',
             provider,
           }),

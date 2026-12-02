@@ -15,6 +15,12 @@ import { createOrder as createPaypalOrder, paypalConfigured } from '../../../lib
 import { encodeCustomId, parseProvider } from '../../../lib/payments/provider';
 import { findCountry } from '../../../lib/countries';
 import {
+  billedTo,
+  businessCustomerFields,
+  businessMetadata,
+  readBusinessFields,
+} from '../../../lib/payments/business';
+import {
   bookingOpen,
   loadSessionSettings,
   SESSION_PRODUCT_LABEL,
@@ -43,6 +49,8 @@ type Body = {
   last_name?: string;
   email?: string;
   country?: string;
+  company_name?: string; // optional, for a business invoice
+  vat_number?: string; // optional, needs the company name
   timezone?: string; // the browser's IANA zone
   note?: string;
   consent_terms?: boolean;
@@ -95,6 +103,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!EMAIL_RE.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
     if (!countryCode || !findCountry(countryCode)) return json({ error: 'Please select your country from the list.' }, 400);
     if (!payload.consent_terms) return json({ error: 'Please agree to the terms to continue.' }, 400);
+    const business = readBusinessFields(payload);
+    if (business.error) return json({ error: business.error }, 400);
 
     // Is the moment still on offer — right now, not when the page loaded? An
     // unpaid hold of their own on it (a second try) doesn't count.
@@ -144,8 +154,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       country: countryCode,
       phone: null,
       phone_country: null,
-      company_name: null,
-      vat_number: null,
+      company_name: business.companyName,
+      vat_number: business.vatNumber,
       product_slug: SESSION_PRODUCT_SLUG,
       activate_choice: null,
       language_choice: null,
@@ -213,7 +223,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const order = await createPaypalOrder({
         env,
         currency,
-        items: [{ name: label, amountMinor: priceCents, category: 'DIGITAL_GOODS' }],
+        items: [{ name: label, description: billedTo(business), amountMinor: priceCents, category: 'DIGITAL_GOODS' }],
         customId: encodeCustomId('course', registrationId),
         description: label,
         softDescriptor: 'SONGDANCE',
@@ -236,13 +246,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     let customerId: string | undefined;
+    const custFields = businessCustomerFields(business, { firstName, lastName });
     try {
       const cust = await createCustomer({
         secretKey: env.STRIPE_SECRET_KEY,
         email,
-        name: `${firstName} ${lastName}`,
+        ...custFields,
         country: countryCode,
-        description: `${firstName} ${lastName} · private session ${bookingId} · reg ${registrationId}`,
+        description: `${business.companyName ? `${business.companyName} · ` : ''}${firstName} ${lastName} · private session ${bookingId} · reg ${registrationId}`,
         metadata: {
           course_registration_id: String(registrationId),
           contact_first_name: firstName,
@@ -250,6 +261,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           product_slug: SESSION_PRODUCT_SLUG,
           payment_plan: 'full',
           tax_class: 'eservice',
+          ...custFields.metadata,
         },
       });
       customerId = cust.id;
@@ -276,6 +288,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       line_items: [
         {
           name: label,
+          description: billedTo(business, label),
           amount_cents: priceCents,
           currency: currency.toLowerCase(),
           quantity: 1,
@@ -293,6 +306,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         country: countryCode,
         currency,
         tax_class: 'eservice',
+        ...businessMetadata(business),
         ...(discountPct > 0 ? { discount_percent: String(discountPct), original_amount_cents: String(listCents) } : {}),
       },
       idempotency_key: `session-${bookingId}-reg-${registrationId}`,

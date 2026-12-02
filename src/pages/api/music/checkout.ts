@@ -17,6 +17,12 @@ import {
 } from '../../../lib/payments/paypal';
 import { encodeCustomId, parseProvider } from '../../../lib/payments/provider';
 import { findCountry } from '../../../lib/countries';
+import {
+  billedTo,
+  businessCustomerFields,
+  businessMetadata,
+  readBusinessFields,
+} from '../../../lib/payments/business';
 import { getAlbum } from '../../../lib/music/db';
 import {
   albumCurrencyForCountry,
@@ -41,6 +47,8 @@ type Body = {
   last_name?: string;
   email?: string;
   country?: string; // ISO-2
+  company_name?: string; // optional, for a business invoice
+  vat_number?: string; // optional, needs the company name
   consent_terms?: boolean;
   provider?: string; // 'stripe' (default) | 'paypal'
 };
@@ -85,6 +93,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!payload.consent_terms) {
       return json({ error: 'Please agree to the terms to continue.' }, 400);
     }
+    const business = readBusinessFields(payload);
+    if (business.error) return json({ error: business.error }, 400);
 
     // Country → currency → charged amount, the same derivation the sales page
     // renders with.
@@ -99,8 +109,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       country: countryCode,
       phone: null,
       phone_country: null,
-      company_name: null,
-      vat_number: null,
+      company_name: business.companyName,
+      vat_number: business.vatNumber,
       product_slug: slug,
       activate_choice: null,
       language_choice: null,
@@ -129,6 +139,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         items: [
           {
             name: label,
+            description: billedTo(business),
             amountMinor: priceCents,
             category: 'DIGITAL_GOODS',
           },
@@ -162,13 +173,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     // Pre-create the Stripe Customer so name/email/country pre-fill.
     let customerId: string | undefined;
+    const custFields = businessCustomerFields(business, { firstName, lastName });
     try {
       const cust = await createCustomer({
         secretKey: env.STRIPE_SECRET_KEY,
         email,
-        name: `${firstName} ${lastName}`,
+        ...custFields,
         country: countryCode,
-        description: `${firstName} ${lastName} · ${slug} reg ${registrationId}`,
+        description: `${business.companyName ? `${business.companyName} · ` : ''}${firstName} ${lastName} · ${slug} reg ${registrationId}`,
         metadata: {
           course_registration_id: String(registrationId),
           contact_first_name: firstName,
@@ -176,6 +188,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           product_slug: slug,
           payment_plan: 'full',
           tax_class: 'eservice',
+          ...custFields.metadata,
         },
       });
       customerId = cust.id;
@@ -198,6 +211,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       line_items: [
         {
           name: label,
+          description: billedTo(business, label),
           amount_cents: priceCents,
           currency: currency.toLowerCase(),
           quantity: 1,
@@ -214,6 +228,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         country: countryCode,
         currency,
         tax_class: 'eservice',
+        ...businessMetadata(business),
       },
       idempotency_key: `album-${album.id}-reg-${registrationId}`,
     });
