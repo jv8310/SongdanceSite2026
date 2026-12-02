@@ -230,6 +230,14 @@ const metaDescription = `Private Somatic Vocal Healing sessions with Jacob on Zo
                   <input type="hidden" name="country" value={geoMatch?.code ?? ''} data-country />
                 </label>
                 <label class="ss-field ss-field--full">
+                  <span>Company <small>(optional, for a business invoice)</small></span>
+                  <input type="text" name="company_name" autocomplete="organization" maxlength="200" data-company />
+                </label>
+                <label class="ss-field ss-field--full" data-vat hidden>
+                  <span>VAT number <small>(optional, for EU reverse charge)</small></span>
+                  <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" maxlength="20" />
+                </label>
+                <label class="ss-field ss-field--full">
                   <span>What would you like to bring? <small>(optional — only Jacob reads it)</small></span>
                   <textarea name="note" rows="3" maxlength="2000" placeholder="A few words are plenty."></textarea>
                 </label>
@@ -359,6 +367,17 @@ const metaDescription = `Private Somatic Vocal Healing sessions with Jacob on Zo
     buttons.forEach((b) => b.addEventListener('click', () => { provider = b.dataset.provider === 'paypal' ? 'paypal' : 'stripe'; }));
     const showError = (msg: string) => { errEl.textContent = msg; errEl.hidden = false; };
 
+    // The VAT number shows once a company name is typed, as on every checkout.
+    const companyInput = form.querySelector<HTMLInputElement>('[data-company]')!;
+    const vatField = form.querySelector<HTMLElement>('[data-vat]')!;
+    const toggleVat = () => {
+      const show = companyInput.value.trim().length > 0;
+      vatField.hidden = !show;
+      if (!show) vatField.querySelector('input')!.value = '';
+    };
+    companyInput.addEventListener('input', toggleVat);
+    toggleVat();
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errEl.hidden = true;
@@ -380,6 +399,8 @@ const metaDescription = `Private Somatic Vocal Healing sessions with Jacob on Zo
             last_name: String(fd.get('last_name') ?? '').trim(),
             email: String(fd.get('email') ?? '').trim(),
             country: String(fd.get('country') ?? '').trim(),
+            company_name: String(fd.get('company_name') ?? '').trim() || undefined,
+            vat_number: String(fd.get('vat_number') ?? '').trim() || undefined,
             note: String(fd.get('note') ?? '').trim(),
             timezone: picker.tz(),
             consent_terms: fd.get('consent_terms') === 'on',

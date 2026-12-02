@@ -535,6 +535,21 @@ workshop country field). Two rules for anything touching it:
 Currency/VAT need no update per country — `currencyForCountry` falls through to
 EUR and Quaderno returns 0% for anywhere we hold no rate.
 
+## Company and VAT number — on every checkout
+
+Every checkout offers an optional **Company** field, and a **VAT number** field
+that shows once a company is typed (Jacob, 2 Dec 2026: "all checkouts need
+that"). The live pass (one-off and monthly), the album checkout and private
+sessions were the last without it. The newer ones read both fields through
+[`src/lib/payments/business.ts`](src/lib/payments/business.ts)
+(`readBusinessFields`: a VAT number needs the company and starts with its
+two-letter country code; `businessCustomerFields`, `businessMetadata`,
+`billedTo`). Both go on the order row (`company_name`, `vat_number`), on the
+Stripe Customer (the name reads "Company (First Last)", the VAT number as
+`tax_id_data`, from which Quaderno decides reverse charge) and on the line item
+("… · Billed to Company"). **A new checkout carries the box too**, through that
+helper.
+
 ## Typography law — inline italics must be sized UP
 
 The display/lyric font **Cormorant Garamond** (`--font-lyric`) optically reads
