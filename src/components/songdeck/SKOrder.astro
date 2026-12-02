@@ -138,6 +138,7 @@ const start = songdeckQuote(1, country);
             <label class="sk-f sk-f--twothird">Town or city<input name="city" autocomplete="address-level2" required /></label>
             <label class="sk-f" data-sk-region hidden>State / province<input name="region" autocomplete="address-level1" /></label>
             <label class="sk-f sk-f--half"><span>Company <small>optional</small></span><input name="company" autocomplete="organization" /></label>
+            <label class="sk-f sk-f--half" data-sk-vat hidden><span>VAT number <small>optional, for the invoice</small></span><input name="vat_number" placeholder="BE0123456789" autocapitalize="characters" /></label>
             <label class="sk-f sk-f--half"><span>Phone <small>optional, for the courier</small></span><input name="phone" type="tel" autocomplete="tel" placeholder="+32 …" /></label>
           </div>
         </fieldset>
@@ -203,16 +204,24 @@ const start = songdeckQuote(1, country);
       setAll('[data-sk-ship]', q.shippingCents ? eur(q.shippingCents) : 'free');
       setAll('[data-sk-total]', eur(q.totalCents));
       const next = SONGDECK_TIERS.find((t) => t.quantity > q.quantity);
+      // The bundle saving and the free shipping are said apart: one sum read
+      // as if it were all postage.
       setAll(
         '[data-sk-note]',
         q.quantity === 1
           ? 'Two boxes or more ship free, and cost 20% less each.'
-          : next
-            ? `You save ${eur(q.savingCents + q.shippingListCents)} with free shipping. At ${next.quantity} boxes it's ${next.percent}% off each.`
-            : `You save ${eur(q.savingCents + q.shippingListCents)} with free shipping.`,
+          : `${q.percent}% off each box: ${eur(q.savingCents)} less than ${q.quantity} single boxes. Shipping is free.` +
+              (next ? ` At ${next.quantity} boxes it's ${next.percent}% off each.` : ''),
       );
       regionEl.hidden = !['US', 'CA', 'AU'].includes(countryEl.value);
     };
+
+    // The VAT number only for a company, as on the course checkouts.
+    const companyEl = form.querySelector<HTMLInputElement>('[name="company"]')!;
+    const vatEl = form.querySelector<HTMLElement>('[data-sk-vat]')!;
+    const showVat = () => { vatEl.hidden = !companyEl.value.trim(); };
+    companyEl.addEventListener('input', showVat);
+    showVat();
 
     radios.forEach((r) => r.addEventListener('change', () => { qtyInput.value = r.value; paint(); }));
     qtyInput.addEventListener('input', paint);
@@ -239,7 +248,7 @@ const start = songdeckQuote(1, country);
       }
       const fd = new FormData(form);
       const body: Record<string, unknown> = { provider, consent_terms: fd.get('consent_terms') === 'on', quantity: clampQuantity(qtyInput.value) };
-      for (const k of ['first_name', 'last_name', 'email', 'country', 'street', 'house_number', 'addition', 'postal_code', 'city', 'region', 'company', 'phone']) {
+      for (const k of ['first_name', 'last_name', 'email', 'country', 'street', 'house_number', 'addition', 'postal_code', 'city', 'region', 'company', 'vat_number', 'phone']) {
         body[k] = String(fd.get(k) ?? '').trim();
       }
       const buttons = Array.from(form.querySelectorAll<HTMLButtonElement>('button[data-provider]'));

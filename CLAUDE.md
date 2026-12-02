@@ -800,7 +800,9 @@ The Songdeck Shopify store (songdeck.shop) is no longer needed: the deck is sold
   <method>", Quaderno `tax_class: 'standard'`, PayPal `PHYSICAL_GOODS`), so webhooks,
   reconciles, refunds, the orders page, SD-ORDER, Drip (`prod_Songdeck`, the tag Shopify's
   sync gave its buyers; event `Completed Songdeck purchase`) and Meta work unchanged. The
-  address is asked in **PostNL's pieces** (street, number, addition apart) and the parcel is
+  address is asked in **PostNL's pieces** (street, number, addition apart), a company may add
+  its **VAT number** (shown once a company name is typed; on the order and as the Stripe
+  customer's tax id for Quaderno's reverse charge, as on the course checkouts), and the parcel is
   written at checkout as `awaiting_payment`; `notifyCourseOrder` → `songdeckOrderPaid` moves it
   to `to_ship` and sends "Your Songdeck is ordered" (claim `songdeck-order-email-<id>`).
 - **Free decks**: the course gift (`fulfilDeckGift`) joins the list with its checkout
@@ -812,7 +814,8 @@ The Songdeck Shopify store (songdeck.shop) is no longer needed: the deck is sold
   `POST /shipment/v2_2/label?confirm=true` (one call = label + pre-announcement, PostNL makes
   the barcode), one parcel per call, JPG 300 dpi kept in D1 (`songdeck_labels`, never the
   public bucket: a label carries the address) and printed from `/admin/songdeck/labels`
-  (four 10×15 labels on an A4 landscape sheet, or one per page). **Letterbox, untracked**
+  (**A6, one label per page**, by default — Jacob, 2 Dec 2026 — or four on an A4 landscape
+  sheet). **Letterbox, untracked**
   (Jacob: cheaper everywhere): **6440 Boxable Untracked** outside the Netherlands; the
   Netherlands has no untracked product, so **2948** (brievenbuspakje 48 h) or 2928 (24 h).
   Outside the EU the Customs block (type from the settings, default Commercial Sample with

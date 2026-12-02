@@ -8,8 +8,8 @@ import { labelsFor } from '../../../lib/songdeck/postnl';
 export const prerender = false;
 
 // The PostNL labels of the parcels ticked on /admin/songdeck, ready to print:
-// "A4" puts four 10×15 labels on a landscape A4 sheet (cut along the lines),
-// "A6" one label per page for a label printer. Outside the EU a parcel's
+// A6 by default — one label per page (Jacob, December 2026) — or "A4", four
+// 10×15 labels on a landscape A4 sheet (cut along the lines). Outside the EU a parcel's
 // customs form follows its label. The labels are kept in D1
 // (songdeck_labels), so this page prints them again any time.
 const env = Astro.locals.runtime.env;
@@ -18,7 +18,7 @@ if (!authed) return Astro.redirect('/admin/login');
 
 const q = Astro.url.searchParams;
 const ids = q.getAll('id').map((v) => parseInt(v, 10)).filter((n) => n > 0);
-const layout = q.get('layout') === 'a6' ? 'a6' : 'a4';
+const layout = q.get('layout') === 'a4' ? 'a4' : 'a6';
 const rows = await getShipmentsByIds(env.DB, ids).catch(() => []);
 const labels = await labelsFor(env.DB, rows.map((r) => r.id)).catch(() => []);
 const refOf = new Map(rows.map((r) => [r.id, shipmentReference(r)]));
@@ -27,24 +27,24 @@ const flash = q.get('flash');
 const msg = q.get('msg');
 const refused = without.filter((r) => r.label_error).map((r) => `${shipmentReference(r)}: ${r.label_error}`);
 const missingNote = `No label yet: ${without.map((r) => shipmentReference(r)).join(', ')}${refused.length ? ` — ${refused.join(' · ')}` : ''}`;
-const A6_PAGE = '<style>@page { size: 148mm 105mm; margin: 0; }</style>';
+const PAGE_SIZE = `<style>@page { size: ${layout === 'a6' ? '148mm 105mm' : 'A4 landscape'}; margin: 0; }</style>`;
 const pageQs = (l: string) => `?${ids.map((i) => `id=${i}`).join('&')}&layout=${l}`;
 ---
 
 <Layout title="Songdeck labels — Songdance" description="">
   <main class={`lb lb--${layout}`}>
-    {layout === 'a6' && <Fragment set:html={A6_PAGE} />}
+    <Fragment set:html={PAGE_SIZE} />
     <header class="lb-head">
       <p><a href="/admin/songdeck">← Songdeck shipping</a></p>
       {flash && msg && <p class={`lb-flash lb-flash--${flash}`}>{msg}</p>}
       <h1>PostNL labels <small>{labels.length} label{labels.length === 1 ? '' : 's'} for {rows.length - without.length} parcel{rows.length - without.length === 1 ? '' : 's'}</small></h1>
       {without.length > 0 && <p class="lb-warn">{missingNote}</p>}
       <p>
-        Layout: <a href={pageQs('a4')} class={layout === 'a4' ? 'on' : ''}>A4, four to a sheet</a> ·
-        <a href={pageQs('a6')} class={layout === 'a6' ? 'on' : ''}>one per page (label printer)</a>
+        Layout: <a href={pageQs('a6')} class={layout === 'a6' ? 'on' : ''}>A6, one label per page</a> ·
+        <a href={pageQs('a4')} class={layout === 'a4' ? 'on' : ''}>A4, four to a sheet</a>
         <button onclick="window.print()">Print</button>
       </p>
-      <p class="lb-tip">Print at 100% ("actual size"), landscape. Then mark them as shipped on the shipping page.</p>
+      <p class="lb-tip">{layout === 'a6' ? 'Choose A6 paper (10×15 cm) in the print window, at 100% ("actual size").' : 'Choose A4 landscape in the print window, at 100% ("actual size").'} Then mark them as shipped on the shipping page.</p>
     </header>
     <div class="lb-sheet">
       {labels.map((l) => (
@@ -79,5 +79,4 @@ const pageQs = (l: string) => `?${ids.map((i) => `id=${i}`).join('&')}&layout=${
     .lb--a6 .lb-label { outline: 0; break-after: page; }
     .lb--a4 .lb-label:nth-child(4n) { break-after: page; }
   }
-  @page { size: A4 landscape; margin: 0; }
 </style>
