@@ -17,6 +17,7 @@ import { ordersForApp, refundFromApp } from './lib/app-bridge/refund';
 import { unsubscribeFromApp } from './lib/app-bridge/unsubscribe';
 import { grantLivePassFromApp } from './lib/app-bridge/live-pass';
 import { appleOrderFromApp, appleRefundFromApp } from './lib/app-bridge/apple';
+import { cardLinkForApp } from './lib/app-bridge/card-link';
 import {
   broadcastAudienceForApp,
   broadcastForApp,
@@ -195,6 +196,15 @@ export class AppBridge extends WorkerEntrypoint<Env> {
     actor: string;
   }) {
     return refundFromApp(this.env, input);
+  }
+
+  // The durable "update your card" link of a Stripe course installment plan,
+  // the one "Copy card link" on /admin/courses/future-revenue copies
+  // (src/lib/app-bridge/card-link.ts). Read-only: no Stripe object is made
+  // until the buyer clicks. PayPal plans, one-off orders and closed plans are
+  // refused { ok: false, error, message }.
+  cardLink(input: { orderNo: string; actor: string }) {
+    return cardLinkForApp(this.env, input);
   }
 
   // Give a free live pass (1, 3, 6 or 12 months), with or without the
