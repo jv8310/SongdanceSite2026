@@ -163,7 +163,7 @@ const subFlash =
       <div class="adm-actions">
         <a class="adm-btn adm-btn--ghost" href={`/admin/orders?email=${encodeURIComponent(email)}`}>Orders →</a>
         <a class="adm-btn adm-btn--ghost" href={`mailto:${email}`}>Email</a>
-        <a class="adm-btn adm-btn--ghost" href={`/api/admin/drip-profile?email=${encodeURIComponent(email)}`} target="_blank" rel="noopener">Drip profile ↗</a>
+        {env.DRIP_API_TOKEN && (<a class="adm-btn adm-btn--ghost" href={`/api/admin/drip-profile?email=${encodeURIComponent(email)}`} target="_blank" rel="noopener">Drip profile ↗</a>)}
         <a class="adm-btn adm-btn--ghost" href={backHref}>← Back to people</a>
       </div>
     </header>

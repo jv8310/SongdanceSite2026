@@ -3370,9 +3370,20 @@ e.g. a Drip export) and one-off `broadcasts` sent to it. Lives in
   edits reach recipients not yet sent. Stats label broadcasts by their real name
   (`/admin/emails/stats` looks the name up from the id).
 
-## Drip — on its way out, and nothing reads it but this lookup
+## Drip — cancelled (2 December 2026), and nothing reads it but this lookup
 
-Marketing left Drip on 25 Nov 2026 and the course emails on 20 Oct; Jacob wants
+**Drip is cancelled and `DRIP_API_TOKEN` / `DRIP_ACCOUNT_ID` are removed** (Jacob, 2 Dec
+2026, after a full CSV export). Every function in
+[`src/lib/registrations/drip.ts`](src/lib/registrations/drip.ts) starts with
+`dripConnected(cfg)`: without both secrets nothing is sent (writes return, a read answers
+"nobody", a list answers empty), so no purchase, unsubscribe, email change or cron job
+calls Drip, and the scheduled jobs (`drip-sync`, `cert-access-drip`, the legacy roster,
+`drip-takeover`, the order backfill) skip. The "Drip profile" links, the certification
+page's "Push to Drip now" and Drip's line on `/system-check` show only while the secrets
+are set. Put them back and it all talks to Drip again. What follows is how the move off
+Drip was made.
+
+Marketing left Drip on 25 Nov 2026 and the course emails on 20 Oct; Jacob wanted
 the account cancelled (28 Nov 2026). Everything that used to **ask Drip about a
 person** now asks [`src/lib/contacts/subscriber.ts`](src/lib/contacts/subscriber.ts)
 (`lookupSubscriber`): the contact row, its tags and its `custom` JSON, with
