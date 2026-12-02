@@ -134,6 +134,16 @@ of the person, since the app may still know them.
     November 2026): a free live pass, the People page's "Give a free live pass" (see "Live
     pass" below), actor `app:<connection>`; a refusal is `{ ok: false, error, message }`.
 
+  - `cardLink` ([`src/lib/app-bridge/card-link.ts`](src/lib/app-bridge/card-link.ts),
+    2 Dec 2026), behind the app's MCP tool `card_update_link`: the durable card-update link
+    of a Stripe course installment plan (`C-<id>` or a bare id), the very link "⧉ Copy card
+    link" on `/admin/courses/future-revenue` copies (see "Failed installments" below), so
+    Claude can put it in a support reply. Same rule for which plans get one as the page
+    (`offersCardLink` in `installment-forecast.ts`: a live Stripe plan, row `paid`, charges
+    left); PayPal plans, one-off orders, the monthly live pass and closed plans are refused
+    in words. **Read-only**: it signs our URL and makes no Stripe object (the page is minted on
+    the buyer's click). Logged as `app.card_link` with the connection as `actor`.
+
   - `appleOrder` and `appleRefund` ([`src/lib/app-bridge/apple.ts`](src/lib/app-bridge/apple.ts),
     30 Nov 2026): a course or a live pass bought **in the iPhone app through Apple In-App
     Purchase**, recorded here as an ordinary paid order. The app's API verifies the transaction

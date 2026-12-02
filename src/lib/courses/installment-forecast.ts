@@ -490,22 +490,21 @@ const FORECAST_COLS = `id, email, first_name, last_name, currency, country, vat_
             stripe_subscription_id, stripe_payment_intent,
             paypal_subscription_id, paypal_capture_id`;
 
-export async function loadInstallmentForecast(
-  db: D1Database,
-  taxCfg: QuadernoTaxConfig | null | undefined,
-  nowMs: number = Date.now(),
-): Promise<{ forecast: Forecast; rows: InstallmentRow[] }> {
-  let rows: InstallmentRow[];
+// Every installment plan off the local mirror, or the one with this id.
+async function selectPlans(db: D1Database, id?: number): Promise<InstallmentRow[]> {
+  const where = id == null ? '' : ' AND id = ?';
+  const binds = id == null ? [] : [id];
   try {
     const q = await db
       .prepare(
         `SELECT ${FORECAST_COLS}, cancel_after_installment
            FROM course_registrations
-          WHERE installments_total > 1
+          WHERE installments_total > 1${where}
           ORDER BY paid_at DESC`,
       )
+      .bind(...binds)
       .all<InstallmentRow>();
-    rows = q.results ?? [];
+    return q.results ?? [];
   } catch {
     // cancel_after_installment arrives with migration 0054. Until it's applied
     // to this environment's D1 (e.g. a preview that shares production data
@@ -514,12 +513,52 @@ export async function loadInstallmentForecast(
       .prepare(
         `SELECT ${FORECAST_COLS}
            FROM course_registrations
-          WHERE installments_total > 1
+          WHERE installments_total > 1${where}
           ORDER BY paid_at DESC`,
       )
+      .bind(...binds)
       .all<Omit<InstallmentRow, 'cancel_after_installment'>>();
-    rows = (q.results ?? []).map((r) => ({ ...r, cancel_after_installment: null }));
+    return (q.results ?? []).map((r) => ({ ...r, cancel_after_installment: null }));
   }
+}
+
+// One plan as the future-revenue page reads it (no VAT resolved: the money
+// figures are not what this is for), or null when the row is not an
+// installment plan. The member app's `card_update_link` asks through here
+// (src/lib/app-bridge/card-link.ts), so it decides on exactly the row the page
+// does.
+export async function loadForecastPerson(
+  db: D1Database,
+  id: number,
+  nowMs: number = Date.now(),
+): Promise<ForecastPerson | null> {
+  const rows = await selectPlans(db, id);
+  if (!rows.length) return null;
+  return buildForecast(rows, nowMs).people[0] ?? null;
+}
+
+// "Copy card link" on /admin/courses/future-revenue: offered on every live
+// Stripe plan with charges left — a card about to expire is worth replacing
+// before it fails, not only after. The page and the app's card_update_link
+// both decide with this, so they never disagree on which plans have a link.
+export function offersCardLink(
+  p: Pick<ForecastPerson, 'provider' | 'rowStatus' | 'stripeSubscriptionId' | 'remaining' | 'state'>,
+): boolean {
+  return (
+    p.provider !== 'paypal' &&
+    p.rowStatus === 'paid' &&
+    Boolean(p.stripeSubscriptionId) &&
+    p.remaining > 0 &&
+    (p.state === 'at_risk' || p.state === 'on_track')
+  );
+}
+
+export async function loadInstallmentForecast(
+  db: D1Database,
+  taxCfg: QuadernoTaxConfig | null | undefined,
+  nowMs: number = Date.now(),
+): Promise<{ forecast: Forecast; rows: InstallmentRow[] }> {
+  const rows = await selectPlans(db);
 
   // Net of VAT: a VAT number is B2B reverse charge (0%); non-EU / unknown
   // countries come back 0 from Quaderno; no Quaderno config → net = gross.

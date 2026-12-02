@@ -4,6 +4,7 @@ import Layout from '../../../layouts/Layout.astro';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
 import {
   loadInstallmentForecast,
+  offersCardLink,
   type ForecastPerson,
 } from '../../../lib/courses/installment-forecast';
 import { keepLabel } from '../../../lib/courses/installment-cancel';
@@ -60,20 +61,14 @@ const dunningByReg = await loadDunningRunsByRegistration(env.DB);
 
 // "Copy card link": the buyer's durable card-update link, for support to paste
 // into a reply. Our own URL (a fresh Stripe page is minted on each click), so
-// it keeps working however long it sits in an inbox. Offered on every live
-// Stripe plan with charges left — a card about to expire is worth replacing
-// before it fails, not only after. Built on the public origin, since it's the
+// it keeps working however long it sits in an inbox. Which plans get one is
+// offersCardLink (installment-forecast.ts), shared with the app's
+// card_update_link tool. Built on the public origin, since it's the
 // buyer who opens it.
 const publicBase = (env.PUBLIC_BASE_URL || Astro.url.origin).replace(/\/+$/, '');
 const cardLinks = new Map<number, string>();
 for (const p of people) {
-  if (
-    p.provider !== 'paypal' &&
-    p.rowStatus === 'paid' &&
-    p.stripeSubscriptionId &&
-    p.remaining > 0 &&
-    (p.state === 'at_risk' || p.state === 'on_track')
-  ) {
+  if (offersCardLink(p)) {
     cardLinks.set(p.id, cardUpdateUrl(publicBase, await signCardUpdateToken(env.ADMIN_SESSION_SECRET, p.id)));
   }
 }
