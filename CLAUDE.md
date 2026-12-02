@@ -855,6 +855,30 @@ The Songdeck Shopify store (songdeck.shop) is no longer needed: the deck is sold
 - **Before turning off the Shopify store**: gifts already placed there and SVH-BONUS claim
   emails already sent point at it.
 
+## Songdeck app sign-ups — a webhook onto the contact list (December 2026)
+
+The Songdeck app (Benny's PHP) POSTs to **`/api/webhooks/songdeck`** when someone signs up
+with or without "Stay in the loop about Songdance activities and offerings", toggles it in
+their profile, or deletes their account (`unsubscribed`). `Authorization: Bearer
+<SONGDECK_WEBHOOK_SECRET>` (Worker secret; unset → 503), compared in constant time.
+Logic in [`src/lib/songdeck/webhook.ts`](src/lib/songdeck/webhook.ts), tested by
+`npm test` against an in-memory SQLite. **No second list**: the contact list and
+`email_suppressions` are the marketing list.
+
+- **subscribed**: the contact is created or filled (name, country, `custom.language` only
+  when empty), tag `songdeck`, `custom.songdeck_consent_at` = `occurred_at`, and an
+  ordinary unsubscribe (reason `unsubscribe`, any source) is lifted — a fresh, explicit
+  opt-in (Jacob, 2 Dec 2026). Bounces, complaints and invalid addresses stay.
+- **unsubscribed**: `email_suppressions` (reason `unsubscribe`, source `songdeck`) — off
+  **all** marketing, also for someone who signed up on the site (Jacob, 2 Dec 2026: the box
+  is about Songdance as a whole). The contact row stays.
+- **Order and repeats**: the newest `occurred_at` per address is kept on the contact
+  (`custom.songdeck_event_at` / `songdeck_event`); an older message is ignored (`stale`),
+  the same one twice changes nothing (`duplicate`); both answer 200. One D1 batch, every
+  effect guarded on the claim.
+- Logged as `songdeck.webhook` in `events` (email, event, result; never the key); a call
+  with a wrong key only on the console.
+
 ## Course checkout card — one look for the certification and the 12-week form
 
 The priced form on `/courses/certification` (`CCRegister`) and `/courses/12-week`
