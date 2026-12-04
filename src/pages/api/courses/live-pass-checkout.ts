@@ -45,6 +45,7 @@ import {
   livePassMonthlyRenewalCents,
   livePassMonthlyPromo,
   livePassLabel,
+  livePassLinkDiscountPercent,
   livePassOffer,
   livePassSlug,
   parseLivePassMonths,
@@ -68,6 +69,10 @@ export const prerender = false;
 // refused while the address already has one running. Taken while the buyer
 // still has the live sessions, it is agreed now and first charged the day
 // those end (planMonthlyStart).
+//
+// A discount link (`?discount=N` / `?adiscount=N`, 1–99) takes its percent off
+// a pass and its add-on, never off the monthly; with the site sale running the
+// larger of the two percents applies, never both (live-pass-discount.ts).
 type Body = {
   months?: number | string;
   cert_extension?: boolean;
@@ -79,6 +84,11 @@ type Body = {
   vat_number?: string; // optional, needs the company name
   consent_terms?: boolean;
   provider?: string; // 'stripe' (default) | 'paypal'
+  // A discount link's percent, as it stood in the page's URL (?discount=N /
+  // ?adiscount=N). Re-clamped here (livePassLinkDiscountPercent); the price is
+  // always worked out here, never taken from the page. Passes only.
+  discount_percent?: number | string;
+  adiscount_percent?: number | string;
 };
 
 const fmtDay = (day: string) =>
@@ -140,7 +150,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (refusal) return json({ error: refusal }, 400);
 
     const currency = albumCurrencyForCountry(countryCode);
-    const offer = livePassOffer(months, currency);
+    const linkPercent = livePassLinkDiscountPercent({
+      discount: payload.discount_percent,
+      adiscount: payload.adiscount_percent,
+    });
+    const offer = livePassOffer(months, currency, Date.now(), linkPercent);
+    if (offer.price_cents <= 0) return json({ error: 'Could not price this pass. Please try again.' }, 400);
     const slug = livePassSlug(months);
     const label = livePassLabel(months);
     const bumps = withExtension ? [{ slug: CERT_EXTENSION_SLUG, amount_cents: offer.extension_cents }] : [];
@@ -174,7 +189,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const baseUrl = env.PUBLIC_BASE_URL.replace(/\/$/, '');
     const successPath = `${LIVE_PASS_PAGE_PATH}?welcome=1`;
-    const cancelUrl = `${baseUrl}${LIVE_PASS_PAGE_PATH}?email=${encodeURIComponent(email)}#get`;
+    // Back out of the payment page onto the same pass, with the link's discount
+    // kept (under the param it came in on).
+    const linkParam = linkPercent
+      ? livePassLinkDiscountPercent({ adiscount: payload.adiscount_percent }) > 0
+        ? `&adiscount=${linkPercent}`
+        : `&discount=${linkPercent}`
+      : '';
+    const cancelUrl = `${baseUrl}${LIVE_PASS_PAGE_PATH}?email=${encodeURIComponent(email)}&months=${months}${withExtension ? '&extend=1' : ''}${linkParam}#get`;
     const lineItems = [
       { name: label, amountCents: offer.price_cents, slug },
       ...(withExtension
@@ -216,6 +238,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
           cert_extension: withExtension,
           currency,
           amount_cents: totalCents,
+          ...(offer.link_percent ? { discount_percent: offer.link_percent } : {}),
+          ...(offer.promo_percent ? { promo_percent: offer.promo_percent } : {}),
         },
       });
       return json({ checkout_url: order.approveUrl, course_registration_id: registrationId });
@@ -276,6 +300,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         currency,
         tax_class: 'eservice',
         cert_extension: withExtension ? 'yes' : 'no',
+        ...(offer.link_percent ? { discount_percent: String(offer.link_percent) } : {}),
+        ...(offer.promo_percent ? { promo_percent: String(offer.promo_percent) } : {}),
         ...businessMetadata(business),
       },
       idempotency_key: `${slug}-reg-${registrationId}`,
@@ -294,6 +320,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         cert_extension: withExtension,
         currency,
         amount_cents: totalCents,
+        ...(offer.link_percent ? { discount_percent: offer.link_percent } : {}),
+        ...(offer.promo_percent ? { promo_percent: offer.promo_percent } : {}),
         company_name: companyName,
         vat_number: vatNumber,
       },

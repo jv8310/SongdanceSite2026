@@ -1169,7 +1169,17 @@ anyone whose course no longer includes them (or never did). Logic in
   on the server and fills the name and country from the link, else from what
   the site holds for that address (latest order → workshop seat → contacts,
   `loadBuyerDetails` — the way the 12-week and certification pages fill theirs
-  from Drip). `?extend=1` ticks the add-on, `?months=1|3|6` picks the length.
+  from Drip). `?extend=1` ticks the add-on, `?months=1|3|6|12` picks the length.
+  **A discount link** (December 2026): `?discount=N` or the owner's `?adiscount=N` (wins
+  when both are set), the courses' clamp, **1–99** (`?adiscount=100` reads as 99: no free
+  pass here), `livePassLinkDiscountPercent`. The percent comes off each pass as it stands
+  (after its length discount) and the add-on follows (20% of the pass as charged), floored
+  to whole units and never under one unit ([`live-pass-discount.ts`](src/lib/courses/live-pass-discount.ts),
+  `npm test`); **never on the monthly** (its card says so when a link is in use). With the
+  site sale running the larger percent applies, never both. The page strikes the usual
+  price through ("Your discount · N% off"), the form posts the URL's percent, the checkout
+  re-clamps and re-prices it on Stripe and PayPal, records `discount_percent` in the
+  Stripe metadata and the checkout event, and keeps it on the way back (`cancel_url`).
   The name fields sit top-aligned (`align-items` / `align-content: start`): a
   password manager's icon in one of them used to stretch the other down.
   The Grief and journey register forms fill `?email=`, `?first_name=` and
