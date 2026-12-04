@@ -109,6 +109,8 @@ import { businessDayOf, businessWindowUtc } from '../workshops/periods';
 import { albumPriceCents } from '../music/product';
 import { addDays, addMonths } from './cert-access';
 import { parsePurchasedBumps } from './db';
+import { clampCoursePct } from './discount';
+import { LIVE_PASS_LINK_DISCOUNT_MAX, livePassDiscountedCents, livePassExtensionCents, livePassPercentOff } from './live-pass-discount';
 
 export const LIVE_PASS_MONTHS = [1, 3, 6, 12] as const;
 export type LivePassMonths = (typeof LIVE_PASS_MONTHS)[number];
@@ -322,27 +324,45 @@ export function livePassRegularCents(months: LivePassMonths, currency: Supported
   return floorTo((full * (100 - LIVE_PASS_DISCOUNT_PERCENT[months])) / 100, stepCents(currency));
 }
 
+// A discount link on the pass page (December 2026): `?discount=N` or the
+// owner's `?adiscount=N` (which wins when both are set), the courses' own
+// clamp (clampCoursePct): 1–99. `?adiscount=100` — a complimentary course
+// place — has no free checkout here and is read as 99. 0 = no link.
+export function livePassLinkDiscountPercent(raw: {
+  discount?: string | number | null;
+  adiscount?: string | number | null;
+}): number {
+  const secret = clampCoursePct(raw.adiscount, 100);
+  if (secret) return Math.min(secret, LIVE_PASS_LINK_DISCOUNT_MAX);
+  return clampCoursePct(raw.discount, LIVE_PASS_LINK_DISCOUNT_MAX);
+}
+
 // The pass as it is charged at this moment: its usual price, less the site
-// sale's percent while one runs (Black Friday 2026: 20%, promo.ts), floored
-// again so the percent is never under-delivered. The page and the checkout both
-// read this, so the figure shown is the figure charged.
+// sale's percent while one runs (Black Friday 2026: 20%, promo.ts) or a
+// discount link's (`linkPercent`), whichever is larger — never both — floored
+// again so the percent is never under-delivered, and never under one unit.
+// The page and the checkout both read this, so the figure shown is the figure
+// charged.
 export function livePassPriceCents(
   months: LivePassMonths,
   currency: SupportedCurrency,
   nowMs: number = Date.now(),
+  linkPercent = 0,
 ): number {
   const regular = livePassRegularCents(months, currency);
-  const promo = livePassPromoPercent(nowMs);
-  return promo ? floorTo((regular * (100 - promo)) / 100, stepCents(currency)) : regular;
+  const off = livePassPercentOff(livePassPromoPercent(nowMs), linkPercent);
+  return livePassDiscountedCents(regular, off.percent, stepCents(currency));
 }
 
-// The certification-window add-on: 20% of the pass it rides on, floored.
+// The certification-window add-on: 20% of the pass as charged, floored (so it
+// follows the sale or a discount link along with the pass).
 export function certExtensionPriceCents(
   months: LivePassMonths,
   currency: SupportedCurrency,
   nowMs: number = Date.now(),
+  linkPercent = 0,
 ): number {
-  return floorTo((livePassPriceCents(months, currency, nowMs) * CERT_EXTENSION_PERCENT) / 100, stepCents(currency));
+  return livePassExtensionCents(livePassPriceCents(months, currency, nowMs, linkPercent), CERT_EXTENSION_PERCENT, stepCents(currency));
 }
 
 export type LivePassOffer = {
@@ -352,10 +372,13 @@ export type LivePassOffer = {
   full_cents: number; // months × the monthly price, before the discount
   discount_percent: number;
   extension_cents: number;
-  // The site sale, while one runs: its percent (0 outside it) and the price to
-  // strike through beside the charged one — the pass's usual price during the
-  // sale, months × the monthly price otherwise.
+  // The site sale, when it is what lowers the price: its percent (0 otherwise).
   promo_percent: number;
+  // A discount link, when it is what lowers the price (larger than the sale):
+  // its percent (0 otherwise). Never both.
+  link_percent: number;
+  // The price to strike through beside the charged one: the pass's usual price
+  // under a sale or a link, months × the monthly price otherwise.
   was_cents: number;
 };
 
@@ -363,18 +386,20 @@ export function livePassOffer(
   months: LivePassMonths,
   currency: SupportedCurrency,
   nowMs: number = Date.now(),
+  linkPercent = 0,
 ): LivePassOffer {
-  const promo = livePassPromoPercent(nowMs);
+  const off = livePassPercentOff(livePassPromoPercent(nowMs), linkPercent);
   const full = livePassMonthlyCents(currency) * months;
   return {
     months,
     currency,
-    price_cents: livePassPriceCents(months, currency, nowMs),
+    price_cents: livePassPriceCents(months, currency, nowMs, linkPercent),
     full_cents: full,
     discount_percent: LIVE_PASS_DISCOUNT_PERCENT[months],
-    extension_cents: certExtensionPriceCents(months, currency, nowMs),
-    promo_percent: promo,
-    was_cents: promo ? livePassRegularCents(months, currency) : full,
+    extension_cents: certExtensionPriceCents(months, currency, nowMs, linkPercent),
+    promo_percent: off.source === 'sale' ? off.percent : 0,
+    link_percent: off.source === 'link' ? off.percent : 0,
+    was_cents: off.percent ? livePassRegularCents(months, currency) : full,
   };
 }
 

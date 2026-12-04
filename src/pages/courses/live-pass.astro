@@ -37,6 +37,7 @@ import {
   CERT_EXTENSION_PERCENT,
   LIVE_PASS_MONTHS,
   livePassContents,
+  livePassLinkDiscountPercent,
   livePassMonthlyFirstCents,
   livePassMonthlyRenewalCents,
   livePassMonthlyPromo,
@@ -60,6 +61,11 @@ const emailPrefill = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailParam) ? emailParam 
 const wantsExtension = params.get('extend') === '1';
 const chosenMonthly = params.get('months') === 'monthly';
 const chosenMonths: LivePassMonths = parseLivePassMonths(params.get('months')) ?? 3;
+// A discount link (?discount=N, or the owner's ?adiscount=N, which wins): its
+// percent off the passes and their add-on, never the monthly; with the site
+// sale running the larger percent applies (live-pass-discount.ts). The
+// checkout re-reads it from the same params, clamped the same way.
+const linkPercent = livePassLinkDiscountPercent({ discount: params.get('discount'), adiscount: params.get('adiscount') });
 const nameParam = (k: string) => (params.get(k) ?? '').trim().slice(0, 100);
 
 // With the address in the link, the page arrives answered: the same status the
@@ -172,10 +178,10 @@ const paypalOk = paypalConfigured(env) && env.PAYPAL_ENABLED === 'true';
 const prices = Object.fromEntries(
   SUPPORTED_CURRENCIES.map((cur) => [
     cur,
-    Object.fromEntries(LIVE_PASS_MONTHS.map((m) => [m, livePassOffer(m, cur)])),
+    Object.fromEntries(LIVE_PASS_MONTHS.map((m) => [m, livePassOffer(m, cur, Date.now(), linkPercent)])),
   ]),
 );
-const offers = LIVE_PASS_MONTHS.map((m) => livePassOffer(m, currency));
+const offers = LIVE_PASS_MONTHS.map((m) => livePassOffer(m, currency, Date.now(), linkPercent));
 // The monthly: the first month at the full price, every month after it less.
 const monthlyPrices = Object.fromEntries(
   SUPPORTED_CURRENCIES.map((cur) => {
@@ -541,13 +547,15 @@ const faq: { q: string; a: string }[] = [
                       <span class="lp-plan-len">{aboutLabel(o.months)}</span>
                       <span class="lp-plan-price">
                         <strong data-lp-price={o.months}>{money(o.price_cents)}</strong>
-                        {(o.discount_percent > 0 || o.promo_percent > 0) && <s class="lp-was" data-lp-was={o.months}>{money(o.was_cents)}</s>}
+                        {(o.discount_percent > 0 || o.promo_percent > 0 || o.link_percent > 0) && <s class="lp-was" data-lp-was={o.months}>{money(o.was_cents)}</s>}
                       </span>
                       <span class="lp-plan-per">
                         <span><span data-lp-per={o.months}>{money(perMonthCents(o))}</span> a month</span>
                         {o.promo_percent > 0
                           ? <span class="lp-save">Black Friday · {o.promo_percent}% off</span>
-                          : o.discount_percent > 0 && <span class="lp-save">{o.discount_percent}% off</span>}
+                          : o.link_percent > 0
+                            ? <span class="lp-save">Your discount · {o.link_percent}% off</span>
+                            : o.discount_percent > 0 && <span class="lp-save">{o.discount_percent}% off</span>}
                       </span>
                       <span class="lp-plan-holds">
                         <span><i class="ph-light ph-chats-circle" aria-hidden="true"></i> {s.qa} Q&amp;As</span>
@@ -579,6 +587,7 @@ const faq: { q: string; a: string }[] = [
                     <span class="lp-monthly-rate"><strong data-lp-monthly-price>{money(monthlyCents)}</strong> <span class="lp-per">a month</span></span>
                     <span class="lp-monthly-first">First month <span data-lp-monthly-first>{money(monthlyFirstCents)}</span><span data-lp-monthly-second-wrap hidden={monthlySecondCents == null}>, second <span data-lp-monthly-second>{monthlySecondCents != null ? money(monthlySecondCents) : ''}</span></span></span>
                     {monthlySale && <span class="lp-save">Black Friday · the first month for less</span>}
+                    {linkPercent > 0 && !monthlySale && <span class="lp-plan-dates">Your {linkPercent}% discount is on the passes; the monthly keeps its usual price.</span>}
                   </span>
                 </label>
               </div>
@@ -754,6 +763,7 @@ const faq: { q: string; a: string }[] = [
     const statusEl = form.querySelector<HTMLElement>('[data-lp-status]')!;
     const addonLabel = form.querySelector<HTMLElement>('[data-lp-addon]')!;
     const addonInput = form.querySelector<HTMLInputElement>('[name="cert_extension"]')!;
+    const urlParams = new URLSearchParams(location.search);
     const addonNote = form.querySelector<HTMLElement>('[data-lp-addon-note]')!;
     const addonBodies = Array.from(form.querySelectorAll<HTMLElement>('[data-lp-addon-body]'));
     const extPer = form.querySelector<HTMLElement>('[data-lp-ext-per]')!;
@@ -1160,6 +1170,10 @@ const faq: { q: string; a: string }[] = [
           body: JSON.stringify({
             months: isMonthly() ? 'monthly' : months(),
             cert_extension: addonInput.checked,
+            // The discount link as it stands in the address bar; the checkout
+            // clamps it and works out the price itself.
+            discount_percent: urlParams.get('discount') || undefined,
+            adiscount_percent: urlParams.get('adiscount') || undefined,
             first_name: get('first_name'),
             last_name: get('last_name'),
             email: get('email'),
