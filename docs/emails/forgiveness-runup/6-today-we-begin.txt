@@ -1,33 +1,85 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-Today Daniela and I open the Forgiveness Course, and there is still room for you.
+You don't have to forgive anyone today. Not them. Not yourself.
 
-THE FIRST SESSION: two hours, live on Zoom
+Today Daniela and I open the Forgiveness Course. I'm saying this first because I think it is the thing that keeps most people standing at the door: the idea that you have to arrive ready.
+
+  You don't have to be ready.
+  You don't have to tell your story.
+  You don't have to make a sound anyone can hear.
+
+You only have to come, and bring it exactly as it is. Unforgiven. Undecided. Still furious, if that's how it is.
+
+Join us today:
+https://songdance.co/courses/forgiveness?utm_source=broadcast&utm_medium=email&utm_campaign=forgiveness_seq&utm_content=e6_text&{{prefill}}#register
+
+
+THE FIRST SESSION IS TODAY: two hours, live on Zoom
   19:00 Brussels
   18:00 London
   1:00 PM New York
   10:00 AM Los Angeles
 
 
-WHAT TO BRING
+YOU ALREADY KNOW WHO IT'S ABOUT
 
-- A room where you can make a sound. Or one where you can't. A soft tone counts, and so does sounding it silently, fully imagined.
-- Headphones, if others are home. You can stay muted the whole two hours. Nobody will hear you unless you choose it.
-- Nothing forgiven. Nothing decided. No good voice, no experience, no readiness. Whatever you're carrying is the right thing to arrive with.
+When you read the word forgiveness, someone came to mind. A mother. A brother. The person you were married to. Or the face in your own mirror.
 
-How to join today: register, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.
+You've carried them a long time. You decided to forgive, more than once. You gave it time. You told yourself to be the bigger person. If any of that would have worked, it would have worked by now.
 
-Can't make today? Register anyway. The replay is up within a day, and you join us live on Wednesday.
+That isn't a flaw in your character. You did everything a mind can do. The part of you that was actually there when it happened, your body, has never had its turn.
 
-When forgiveness feels impossible... come anyway.
+Today it gets one. Not to forgive. Only to say, in its own language, what it has been holding all this time. And a body doesn't speak in sentences. It speaks in sound.
 
-The Forgiveness Course: four live sessions on Zoom with Daniela Hess and me, 6, 9, 13 and 16 December 2026, 19:00-21:00 Brussels time. Lifetime access to the replays. EUR 147 (the page shows it in your own currency).
+"The somatic dimension changed everything. I had done forgiveness work for years and thought I understood it. This was a different floor of the same house."
+Gwenola Emilia Enciu, psychotherapist, Romania
 
-Join today:
+Come unforgiving. Come unforgiven. Come as you are.
+
+
+WHAT HAPPENS IN THE FIRST SESSION
+
+1. You arrive as you are.
+Camera off if you like. Microphone off for the whole two hours if you like. Nobody is asked to tell their story, and nobody is asked to forgive.
+
+2. We give you the map.
+Daniela has guided forgiveness work for twenty-five years; I bring the voice. Together we look at why "just let it go" never worked, and at the five old wounds under what we can't forgive: rejection, abandonment, betrayal, humiliation, injustice. Notice which one answers when it is named.
+
+3. You make one sound.
+Not singing. One tone: the sound of what you carry, as it is today. As soft as you like, with nobody listening but you. In that moment it stops being a story you tell, and becomes something that has been heard.
+
+
+WHY TODAY
+
+I'll be straight with you: the door doesn't lock when we start. You can join later this week and begin with the replay.
+
+But today is the one day you can begin at the beginning, together with everyone else. About fifty people have joined so far, in more than a dozen countries, each arriving with something of their own. A replay gives you the teaching. It doesn't give you that room.
+
+And there is the calendar. Our last session is on 16 December. After that come the weeks when families gather, or don't. The chair that stays empty. The phone that rings, or doesn't.
+
+I can't promise you an easier December. Nobody honestly can. But you would walk into it with a practice: something to do with what rises in you, other than swallowing it for one more year.
+
+
+HOW TO JOIN TODAY
+
+It takes a few minutes. Register on the course page, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.
+
+Can't make today's hour? Register anyway. The replay is up within a day and yours for life, and you join us live on Wednesday.
+
+A question first? Reply to this email.
+
+
+Whatever you're carrying, you're welcome here.
+
+We begin today, Sunday 6 December, at 19:00 Brussels time. Four live sessions on Zoom with Daniela Hess and me, two hours each (6, 9, 13 and 16 December), and lifetime access to the replays. EUR 147 (the page shows it in your own currency).
+
+Join us today:
 https://songdance.co/courses/forgiveness?utm_source=broadcast&utm_medium=email&utm_campaign=forgiveness_seq&utm_content=e6_text&{{prefill}}#register
 
-See you there, I hope.
+I hope to see you there today.
 Jacob
+
+P.S. If a name came to mind while you were reading this: you don't have to do anything about that name today. Just bring it with you.
 
 --
 Not for you? Unsubscribe: {{ unsubscribe_url }}

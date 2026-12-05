@@ -76,10 +76,35 @@ const signoff = (n, ps, close = 'With love,') =>
     `<p style="${C}font-size:20px;line-height:1.5;color:#4A3848;margin:0 0 28px;">${close}<br>Jacob</p>${ps ? `<p style="${F}font-size:15px;line-height:1.7;color:#4A3848;margin:0;"><strong style="font-weight:600;color:#2A1B2A;">P.S.</strong> ${ps}</p>` : ''}`,
     '36px 44px 42px',
   );
+// A button on the parchment (the offer box has its own, on plum).
+const button = (n, where, t) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0;"><tr><td style="background-color:#A14826;border-radius:32px;"><a href="${link(n, where)}" style="display:inline-block;${F}font-size:15px;font-weight:600;letter-spacing:0.3px;color:#F4ECDF;padding:16px 34px;text-decoration:none;">${t} &rarr;</a></td></tr></table>`;
+// Someone's own words, never reworded, with who said them underneath.
+const quote = (text, who) =>
+  row(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF5EA;border:1px solid #E2D5C1;border-radius:4px;"><tr><td style="padding:28px 28px 24px;"><p style="${C}font-weight:500;font-size:23px;line-height:1.4;color:#2A1B2A;margin:0 0 14px;">&ldquo;${text}&rdquo;</p><p style="margin:0;${F}font-size:11px;letter-spacing:2px;color:#A14826;font-weight:600;text-transform:uppercase;">${who}</p></td></tr></table>`,
+    '30px 44px 0',
+  );
+// A boxed note of several short paragraphs under one label.
+const note = (head, paras) =>
+  row(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF5EA;border:1px solid #E2D5C1;border-radius:4px;"><tr><td style="padding:26px 28px;">${label(head).replace('margin:0 0 6px', 'margin:0 0 12px')}${paras
+      .map((t, i) => `<p style="${F}font-size:15px;line-height:1.7;color:#4A3848;margin:0 0 ${i === paras.length - 1 ? 0 : 12}px;">${t}</p>`)
+      .join('')}</td></tr></table>`,
+    '34px 44px 0',
+  );
+// The hour of a session in four cities, on a night box.
+const clock = (head, cities) =>
+  `<tr><td class="pad" style="padding:30px 44px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#2A1B2A;border-radius:4px;"><tr><td align="center" style="padding:30px 20px 10px;text-align:center;"><p style="margin:0;${F}font-size:11px;line-height:1.9;letter-spacing:2.5px;color:#E7C9B8;font-weight:600;text-transform:uppercase;">${head}</p></td></tr><tr><td align="center" style="padding:6px 14px 30px;text-align:center;font-size:0;">${cities
+    .map(
+      ([t, c]) =>
+        `<span class="clock" style="display:inline-block;width:116px;padding:14px 0 0;vertical-align:top;"><span style="display:block;${S}font-size:25px;line-height:1.2;color:#F4ECDF;">${t}</span><span style="display:block;${F}font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#C9B4C3;padding-top:5px;">${c}</span></span>`,
+    )
+    .join('')}</td></tr></table></td></tr>`;
 const a = (n, where, t, hash) => `<a href="${link(n, where, hash)}" style="color:#A14826;text-decoration:underline;">${t}</a>`;
 const FOOT = `<tr><td class="pad" style="background-color:#EADFCB;padding:32px 44px 34px;"><img src="https://songdance.co/brand/logo-wordmark-dark.png" width="130" alt="Songdance" style="width:130px;height:auto;margin:0 0 18px;"><p style="${C}font-size:16px;line-height:1.5;color:#7A6A78;margin:0 0 18px;">Honoring what the words alone never reached.</p><p style="${F}font-size:11px;line-height:1.7;color:#7A6A78;margin:0 0 6px;">Not for you? <a href="{{ unsubscribe_url }}" style="color:#7A6A78;text-decoration:underline;">Unsubscribe</a> &mdash; you won&rsquo;t hear from this list again.</p><p style="${F}font-size:11px;line-height:1.7;color:#9A8A78;margin:0;">Songdance BV &middot; Beaupréstraat 13, 8310 Bruges, Belgium<br>BE0743575076</p></td></tr>`;
 
-const page = (title, preheader, rows) => `<!DOCTYPE html>
+const page = (title, preheader, rows, css = '') => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -107,7 +132,7 @@ a{color:#A14826;text-decoration:none;}
 .sounded{display:block!important;border-top:0!important;padding-top:6px!important;}
 .when{width:78px!important;}
 .clock{display:block!important;width:auto!important;padding:10px 0!important;}
-}
+}${css}
 </style>
 </head>
 <body style="margin:0;padding:0;background-color:#EADFCB;-webkit-font-smoothing:antialiased;">
@@ -432,89 +457,183 @@ Jacob
 ${TEXT_FOOT}`,
   },
   // ---------------------------------------------------------------- 6
+  // The day it starts. Rewritten on 5 Dec 2026 (Jacob: make it one nobody can
+  // resist). It was the hour and a packing list; now it is one idea, the thing
+  // that keeps people at the door: you don't have to forgive anyone today.
+  // Then who it is about, what the first session holds (the app's own
+  // description of class one), and why today, said honestly: registration stays
+  // open until the last session, so the only thing that ends today is beginning
+  // at the beginning. "About fifty people, more than a dozen countries" was read
+  // from the app on 5 Dec 2026 (48 paid places, 18 countries by timezone).
+  // Never "tonight" or "evening": for half the list 19:00 Brussels is the morning.
   {
     n: 6,
     slug: 'today-we-begin',
-    subject: 'Today we begin',
-    preheader: 'The first session of the Forgiveness Course is today. There&rsquo;s still room for you.',
+    subject: 'You don’t have to forgive anyone today',
+    preheader: 'The Forgiveness Course begins today. Bring what you carry, exactly as it is.',
+    // Two by two on a phone: four stacked hours pushed everything else a screen down.
+    css: `
+@media only screen and (max-width:600px){
+.clock{display:inline-block!important;width:48%!important;padding:12px 0 0!important;}
+}`,
     rows: (n) => [
       hero('https://songdance.co/media/library/forgiveness-course-banner-email.jpeg', 'A woman with her eyes closed and her palms open, facing the morning light', n),
       row(
-        eyebrow('The Forgiveness Course&nbsp;&middot; Sunday 6&nbsp;December') +
-          h1(`Today, ${em('we begin.')}`) +
+        eyebrow('We begin today') +
+          h1(`You don&rsquo;t have to forgive anyone ${em('today.')}`) +
           p(HELLO) +
-          p('Today Daniela and I open the Forgiveness Course, and there is still room for you.', true),
+          p('Not them. Not yourself.') +
+          p('Today Daniela and I open the Forgiveness Course. I&rsquo;m saying this first because I think it is the thing that keeps most people standing at the door: the idea that you have to arrive ready.') +
+          verse(['You don&rsquo;t have to be ready.', 'You don&rsquo;t have to tell your story.', 'You don&rsquo;t have to make a sound anyone can hear.']) +
+          p('You only have to come, and bring it exactly as it is. Unforgiven. Undecided. Still furious, if that&rsquo;s how it is.', true) +
+          button(n, 'top', 'Join us today'),
         '46px 44px 0',
       ),
-      `<tr><td class="pad" style="padding:30px 44px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#2A1B2A;border-radius:4px;"><tr><td align="center" style="padding:30px 20px 10px;text-align:center;"><p style="margin:0;${F}font-size:11px;letter-spacing:2.5px;color:#E7C9B8;font-weight:600;text-transform:uppercase;">The first session &middot; two hours, live on Zoom</p></td></tr><tr><td align="center" style="padding:6px 14px 30px;text-align:center;font-size:0;">${[
+      clock('The first session is today<br>Two hours, live on Zoom', [
         ['19:00', 'Brussels'],
         ['18:00', 'London'],
         ['1:00 PM', 'New York'],
         ['10:00 AM', 'Los Angeles'],
-      ]
-        .map(
-          ([t, c]) =>
-            `<span class="clock" style="display:inline-block;width:116px;padding:14px 0 0;vertical-align:top;"><span style="display:block;${S}font-size:25px;line-height:1.2;color:#F4ECDF;">${t}</span><span style="display:block;${F}font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#C9B4C3;padding-top:5px;">${c}</span></span>`,
-        )
-        .join('')}</td></tr></table></td></tr>`,
+      ]),
       row(
-        h2(`What to ${em('bring.')}`) +
+        h2(`You already know ${em('who it&rsquo;s about.')}`) +
+          p('When you read the word <em>forgiveness</em>, someone came to mind. A mother. A brother. The person you were married to. Or the face in your own mirror.') +
+          p('You&rsquo;ve carried them a long time. You decided to forgive, more than once. You gave it time. You told yourself to be the bigger person. If any of that would have worked, it would have worked by now.') +
+          p('That isn&rsquo;t a flaw in your character. You did everything a mind can do. The part of you that was actually there when it happened, your body, has never had its turn.') +
+          p('Today it gets one. Not to forgive. Only to say, in its own language, what it has been holding all this time. And a body doesn&rsquo;t speak in sentences. It speaks in sound.', true),
+        '44px 44px 0',
+      ),
+      quote(
+        'The somatic dimension changed everything. I had done forgiveness work for years and thought I understood it. This was a different floor of the same house.',
+        'Gwenola Emilia Enciu &middot; Psychotherapist, Romania',
+      ),
+      night(`Come unforgiving.<br>Come unforgiven.<br>${warm('Come as you are.')}`),
+      row(
+        h2(`What happens ${em('in the first session.')}`) +
           marked(
             [
-              ['1', 'A room where you can make a sound.', 'Or one where you can&rsquo;t. A soft tone counts, and so does sounding it silently, fully imagined.'],
-              ['2', 'Headphones, if others are home.', 'You can stay muted the whole two hours. Nobody will hear you unless you choose it.'],
-              ['3', 'Nothing forgiven. Nothing decided.', 'No good voice, no experience, no readiness. Whatever you&rsquo;re carrying is the right thing to arrive with.'],
+              ['1', 'You arrive as you are.', 'Camera off if you like. Microphone off for the whole two hours if you like. Nobody is asked to tell their story, and nobody is asked to forgive.'],
+              ['2', 'We give you the map.', 'Daniela has guided forgiveness work for twenty-five years; I bring the voice. Together we look at why &ldquo;just let it go&rdquo; never worked, and at the five old wounds under what we can&rsquo;t forgive: rejection, abandonment, betrayal, humiliation, injustice. Notice which one answers when it is named.'],
+              ['3', 'You make one sound.', 'Not singing. One tone: the sound of what you carry, as it is today. As soft as you like, with nobody listening but you. In that moment it stops being a story you tell, and becomes something that has been heard.'],
             ],
             44,
           ),
         '40px 44px 0',
       ),
       row(
-        p(`${b('How to join today:')} register, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.`) +
-          p(`${b('Can&rsquo;t make today?')} Register anyway. The replay is up within a day, and you join us live on Wednesday.`, true),
-        '30px 44px 0',
+        h2(`Why ${em('today.')}`) +
+          p('I&rsquo;ll be straight with you: the door doesn&rsquo;t lock when we start. You can join later this week and begin with the replay.') +
+          p(`But today is the one day you can begin ${b('at the beginning')}, together with everyone else. About fifty people have joined so far, in more than a dozen countries, each arriving with something of their own. A replay gives you the teaching. It doesn&rsquo;t give you that room.`) +
+          p('And there is the calendar. Our last session is on 16&nbsp;December. After that come the weeks when families gather, or don&rsquo;t. The chair that stays empty. The phone that rings, or doesn&rsquo;t.') +
+          p('I can&rsquo;t promise you an easier December. Nobody honestly can. But you would walk into it with a practice: something to do with what rises in you, other than swallowing it for one more year.', true),
+        '40px 44px 0',
       ),
-      night(`When forgiveness feels impossible&hellip;<br>${warm('come anyway.')}`),
-      offer(n, `The door is ${paleEm('still open.')}`, FACTS, 'Join today'),
-      signoff(n, null, 'See you there, I hope.'),
+      note('How to join today', [
+        `${b('It takes a few minutes.')} Register on the course page, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.`,
+        `${b('Can&rsquo;t make today&rsquo;s hour?')} Register anyway. The replay is up within a day and yours for life, and you join us live on Wednesday.`,
+        `${b('A question first?')} Reply to this email.`,
+      ]),
+      offer(
+        n,
+        `Whatever you&rsquo;re carrying, ${paleEm('you&rsquo;re welcome here.')}`,
+        'We begin today, Sunday&nbsp;6&nbsp;December, at 19:00 Brussels time. Four live sessions on Zoom with Daniela Hess and me, two hours each (6, 9, 13 and 16&nbsp;December), and lifetime access to the replays. &euro;147.',
+        'Join us today',
+      ),
+      signoff(
+        n,
+        `If a name came to mind while you were reading this: you don&rsquo;t have to do anything about that name today. Just bring it with you. ${a(n, 'ps', 'Join us today')}.`,
+        'I hope to see you there today.',
+      ),
     ],
     text: (n) => `${HELLO}
 
-Today Daniela and I open the Forgiveness Course, and there is still room for you.
+You don't have to forgive anyone today. Not them. Not yourself.
 
-THE FIRST SESSION: two hours, live on Zoom
+Today Daniela and I open the Forgiveness Course. I'm saying this first because I think it is the thing that keeps most people standing at the door: the idea that you have to arrive ready.
+
+  You don't have to be ready.
+  You don't have to tell your story.
+  You don't have to make a sound anyone can hear.
+
+You only have to come, and bring it exactly as it is. Unforgiven. Undecided. Still furious, if that's how it is.
+
+Join us today:
+${textLink(n)}
+
+
+THE FIRST SESSION IS TODAY: two hours, live on Zoom
   19:00 Brussels
   18:00 London
   1:00 PM New York
   10:00 AM Los Angeles
 
 
-WHAT TO BRING
+YOU ALREADY KNOW WHO IT'S ABOUT
 
-- A room where you can make a sound. Or one where you can't. A soft tone counts, and so does sounding it silently, fully imagined.
-- Headphones, if others are home. You can stay muted the whole two hours. Nobody will hear you unless you choose it.
-- Nothing forgiven. Nothing decided. No good voice, no experience, no readiness. Whatever you're carrying is the right thing to arrive with.
+When you read the word forgiveness, someone came to mind. A mother. A brother. The person you were married to. Or the face in your own mirror.
 
-How to join today: register, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.
+You've carried them a long time. You decided to forgive, more than once. You gave it time. You told yourself to be the bigger person. If any of that would have worked, it would have worked by now.
 
-Can't make today? Register anyway. The replay is up within a day, and you join us live on Wednesday.
+That isn't a flaw in your character. You did everything a mind can do. The part of you that was actually there when it happened, your body, has never had its turn.
 
-When forgiveness feels impossible... come anyway.
+Today it gets one. Not to forgive. Only to say, in its own language, what it has been holding all this time. And a body doesn't speak in sentences. It speaks in sound.
 
-${TEXT_FACTS}
+"The somatic dimension changed everything. I had done forgiveness work for years and thought I understood it. This was a different floor of the same house."
+Gwenola Emilia Enciu, psychotherapist, Romania
 
-Join today:
+Come unforgiving. Come unforgiven. Come as you are.
+
+
+WHAT HAPPENS IN THE FIRST SESSION
+
+1. You arrive as you are.
+Camera off if you like. Microphone off for the whole two hours if you like. Nobody is asked to tell their story, and nobody is asked to forgive.
+
+2. We give you the map.
+Daniela has guided forgiveness work for twenty-five years; I bring the voice. Together we look at why "just let it go" never worked, and at the five old wounds under what we can't forgive: rejection, abandonment, betrayal, humiliation, injustice. Notice which one answers when it is named.
+
+3. You make one sound.
+Not singing. One tone: the sound of what you carry, as it is today. As soft as you like, with nobody listening but you. In that moment it stops being a story you tell, and becomes something that has been heard.
+
+
+WHY TODAY
+
+I'll be straight with you: the door doesn't lock when we start. You can join later this week and begin with the replay.
+
+But today is the one day you can begin at the beginning, together with everyone else. About fifty people have joined so far, in more than a dozen countries, each arriving with something of their own. A replay gives you the teaching. It doesn't give you that room.
+
+And there is the calendar. Our last session is on 16 December. After that come the weeks when families gather, or don't. The chair that stays empty. The phone that rings, or doesn't.
+
+I can't promise you an easier December. Nobody honestly can. But you would walk into it with a practice: something to do with what rises in you, other than swallowing it for one more year.
+
+
+HOW TO JOIN TODAY
+
+It takes a few minutes. Register on the course page, then sign in to the Songdance app with the same email address. The session waits for you there, with its Zoom link.
+
+Can't make today's hour? Register anyway. The replay is up within a day and yours for life, and you join us live on Wednesday.
+
+A question first? Reply to this email.
+
+
+Whatever you're carrying, you're welcome here.
+
+We begin today, Sunday 6 December, at 19:00 Brussels time. Four live sessions on Zoom with Daniela Hess and me, two hours each (6, 9, 13 and 16 December), and lifetime access to the replays. EUR 147 (the page shows it in your own currency).
+
+Join us today:
 ${textLink(n)}
 
-See you there, I hope.
+I hope to see you there today.
 Jacob
+
+P.S. If a name came to mind while you were reading this: you don't have to do anything about that name today. Just bring it with you.
 
 ${TEXT_FOOT}`,
   },
 ];
 
 for (const e of emails) {
-  const html = page(e.subject, e.preheader, e.rows(e.n));
+  const html = page(e.subject, e.preheader, e.rows(e.n), e.css || '');
   writeFileSync(join(here, `${e.n}-${e.slug}.html`), html);
   writeFileSync(join(here, `${e.n}-${e.slug}.txt`), e.text(e.n));
   console.log(`${e.n}  ${e.subject}  html ${html.length}  txt ${e.text(e.n).length}`);

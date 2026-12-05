@@ -433,8 +433,11 @@ announcement follow.
   look** (hero, Spectral headline with one Cormorant word in ember, a night band, a plum
   offer box), each on one idea: the conversation you never had ("no rebuttals in a tone") ·
   the one you can't forgive is you (the inner court) · four sentences your body already
-  knows (ho'oponopono said → sounded, the schedule) · five good reasons not to come · today
-  we begin (the hour in four cities, what to bring). Their source is
+  knows (ho'oponopono said → sounded, the schedule) · five good reasons not to come · you
+  don't have to forgive anyone today (the start-day email, rewritten 5 Dec 2026: nobody has to
+  arrive ready; who it is about; the first session in three steps; why today, said honestly,
+  since registration stays open until the last session; the hour in four cities; a button near
+  the top as well as in the offer box). Their source is
   [`docs/emails/forgiveness-runup/build.mjs`](docs/emails/forgiveness-runup/build.mjs): edit
   the words there, run it, and save the generated `.html` + `.txt` into the draft
   (`broadcast_save`, format html, with `bodyText`: the automatic text part of an html
