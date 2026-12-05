@@ -453,6 +453,13 @@ announcement follow.
   arrived, and does nothing with "reduce motion" on or without JavaScript. A new section
   joins by adding its selector to `TARGETS`; a one-off sequence takes `data-fc-on` and
   styles on `.is-on`.
+- **No testimonials on the page** (5 Dec 2026). Its "What others have said" section
+  (`FCTestimonials`, eight five-star cards) came in with the first design import as written
+  copy under real people's names; they never said those words (Jacob). The section, its
+  styles and its motion selectors are gone, and the start-day email runs without a quote.
+  Run-up email 5 (#21, sent 5 Dec) had already quoted one of them. A testimonial goes on a
+  page or in an email only when its words can be traced to the person (their own review or
+  message) and they agreed; a quote found on another page is not proof.
 - Registrants: `/admin/courses/forgiveness-course`.
 - **Its ads, and the Forgiveness box** (17 Nov 2026): a Meta campaign with **"Forgiveness"** in
   its name (`isForgivenessCampaign` in [`campaigns.ts`](src/lib/ads/campaigns.ts)) is the course's.

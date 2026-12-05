@@ -17,7 +17,6 @@ import FCDoors from '../../components/forgiveness/FCDoors.astro';
 import FCMotion from '../../components/forgiveness/FCMotion.astro';
 import FCGlance from '../../components/forgiveness/FCGlance.astro';
 import FCClasses from '../../components/forgiveness/FCClasses.astro';
-import FCTestimonials from '../../components/forgiveness/FCTestimonials.astro';
 import FCGuides from '../../components/forgiveness/FCGuides.astro';
 import FCRegister from '../../components/forgiveness/FCRegister.astro';
 import FCFaq from '../../components/forgiveness/FCFaq.astro';
@@ -79,7 +78,6 @@ const sessionHours = FORGIVENESS_SESSION_MINUTES / 60;
     <FCGlance open={open} priceLabel={priceLabel} datesLabel={FORGIVENESS_DATES_LABEL} sessionHours={sessionHours} />
     <FCSchedule sessions={sessions} brusselsNote={brusselsNote} />
     <FCClasses />
-    <FCTestimonials />
     <FCGuides />
     <FCRegister open={open} currency={currency} country={country} firstSession={sessions[0].short} />
     <FCFaq sessionLines={sessions.map((s) => `${s.weekday} ${s.date}, ${s.time}`)} sessionHours={sessionHours} />

@@ -386,6 +386,10 @@ P.S. You don't need a good voice for any of this, or any experience with soundin
 ${TEXT_FOOT}`,
   },
   // ---------------------------------------------------------------- 5
+  // Sent on 5 Dec 2026 as it stands here. Its night band quotes "Simone Pugh" from the
+  // course page's old testimonials section, which turned out to be design copy under real
+  // names, never those people's words (Jacob, 5 Dec 2026). Kept as the record of what went
+  // out; never reuse that quote or any other from that section.
   {
     n: 5,
     slug: 'five-good-reasons-not-to-come',
