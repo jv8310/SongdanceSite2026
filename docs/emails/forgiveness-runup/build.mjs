@@ -79,12 +79,6 @@ const signoff = (n, ps, close = 'With love,') =>
 // A button on the parchment (the offer box has its own, on plum).
 const button = (n, where, t) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 0;"><tr><td style="background-color:#A14826;border-radius:32px;"><a href="${link(n, where)}" style="display:inline-block;${F}font-size:15px;font-weight:600;letter-spacing:0.3px;color:#F4ECDF;padding:16px 34px;text-decoration:none;">${t} &rarr;</a></td></tr></table>`;
-// Someone's own words, never reworded, with who said them underneath.
-const quote = (text, who) =>
-  row(
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF5EA;border:1px solid #E2D5C1;border-radius:4px;"><tr><td style="padding:28px 28px 24px;"><p style="${C}font-weight:500;font-size:23px;line-height:1.4;color:#2A1B2A;margin:0 0 14px;">&ldquo;${text}&rdquo;</p><p style="margin:0;${F}font-size:11px;letter-spacing:2px;color:#A14826;font-weight:600;text-transform:uppercase;">${who}</p></td></tr></table>`,
-    '30px 44px 0',
-  );
 // A boxed note of several short paragraphs under one label.
 const note = (head, paras) =>
   row(
@@ -466,6 +460,8 @@ ${TEXT_FOOT}`,
   // at the beginning. "About fifty people, more than a dozen countries" was read
   // from the app on 5 Dec 2026 (48 paid places, 18 countries by timezone).
   // Never "tonight" or "evening": for half the list 19:00 Brussels is the morning.
+  // No participant quote: the ones on the course page (FCTestimonials) could not be
+  // traced to their authors (5 Dec 2026), so none is used until Jacob confirms one.
   {
     n: 6,
     slug: 'today-we-begin',
@@ -502,10 +498,6 @@ ${TEXT_FOOT}`,
           p('That isn&rsquo;t a flaw in your character. You did everything a mind can do. The part of you that was actually there when it happened, your body, has never had its turn.') +
           p('Today it gets one. Not to forgive. Only to say, in its own language, what it has been holding all this time. And a body doesn&rsquo;t speak in sentences. It speaks in sound.', true),
         '44px 44px 0',
-      ),
-      quote(
-        'The somatic dimension changed everything. I had done forgiveness work for years and thought I understood it. This was a different floor of the same house.',
-        'Gwenola Emilia Enciu &middot; Psychotherapist, Romania',
       ),
       night(`Come unforgiving.<br>Come unforgiven.<br>${warm('Come as you are.')}`),
       row(
@@ -577,9 +569,6 @@ You've carried them a long time. You decided to forgive, more than once. You gav
 That isn't a flaw in your character. You did everything a mind can do. The part of you that was actually there when it happened, your body, has never had its turn.
 
 Today it gets one. Not to forgive. Only to say, in its own language, what it has been holding all this time. And a body doesn't speak in sentences. It speaks in sound.
-
-"The somatic dimension changed everything. I had done forgiveness work for years and thought I understood it. This was a different floor of the same house."
-Gwenola Emilia Enciu, psychotherapist, Romania
 
 Come unforgiving. Come unforgiven. Come as you are.
 
