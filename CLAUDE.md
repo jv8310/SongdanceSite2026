@@ -144,6 +144,13 @@ of the person, since the app may still know them.
     in words. **Read-only**: it signs our URL and makes no Stripe object (the page is minted on
     the buyer's click). Logged as `app.card_link` with the connection as `actor`.
 
+  - `courseBuyers` ([`src/lib/app-bridge/buyers.ts`](src/lib/app-bridge/buyers.ts), 6 Dec
+    2026), behind the app's MCP tool `list_course_buyers`: who bought a course (a product slug),
+    by first and last name as typed at checkout (`tidyName`), with address and order number,
+    one line per address, earliest first. Orders of the product itself, not bumps; an order
+    refunded in full is left out unless `includeRefunded`. **Read-only**; logged as
+    `app.course_buyers` with the connection as `actor`.
+
   - `appleOrder` and `appleRefund` ([`src/lib/app-bridge/apple.ts`](src/lib/app-bridge/apple.ts),
     30 Nov 2026): a course or a live pass bought **in the iPhone app through Apple In-App
     Purchase**, recorded here as an ordinary paid order. The app's API verifies the transaction
