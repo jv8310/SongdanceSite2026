@@ -18,6 +18,8 @@ import { unsubscribeFromApp } from './lib/app-bridge/unsubscribe';
 import { grantLivePassFromApp } from './lib/app-bridge/live-pass';
 import { appleOrderFromApp, appleRefundFromApp } from './lib/app-bridge/apple';
 import { cardLinkForApp } from './lib/app-bridge/card-link';
+import { buyersForApp } from './lib/app-bridge/buyers';
+import { logEventSafe } from './lib/registrations/db';
 import {
   broadcastAudienceForApp,
   broadcastForApp,
@@ -205,6 +207,15 @@ export class AppBridge extends WorkerEntrypoint<Env> {
   // refused { ok: false, error, message }.
   cardLink(input: { orderNo: string; actor: string }) {
     return cardLinkForApp(this.env, input);
+  }
+
+  // Who bought a course, by first and last name, one line per address
+  // (src/lib/app-bridge/buyers.ts), for the app's MCP tool list_course_buyers.
+  // Read-only; an order refunded in full is left out unless includeRefunded.
+  courseBuyers(input: { slug: string; includeRefunded?: boolean; actor: string }) {
+    return buyersForApp(this.env, input, (payload) =>
+      logEventSafe(this.env.DB, { registration_id: null, kind: 'app.course_buyers', source: 'app', payload }),
+    );
   }
 
   // Give a free live pass (1, 3, 6 or 12 months), with or without the
