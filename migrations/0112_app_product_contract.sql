@@ -1,0 +1,70 @@
+-- Product contract for the member app: open-ended subscriptions, the paid
+-- period end, and the day a stopped installment plan starts its grace.
+--
+-- WHY. The member app (app.songdance.co) materialises access from these order
+-- rows, and three things it needs have never been on them:
+--
+--   1. paid_through — the end of the period a subscription has paid for.
+--      "Subscription cancelled: access runs to the end of the paid period" is
+--      only computable with that date. Mirrored by the payment webhooks:
+--      Stripe `customer.subscription.updated` / `.deleted` (current_period_end)
+--      and `invoice.paid` (the billed line's period end); PayPal
+--      BILLING.SUBSCRIPTION.* (billing_info.next_billing_time — passed in by the
+--      webhook; until it does, each recorded cycle extends it one month). Stored
+--      as 'YYYY-MM-DD HH:MM:SS' UTC like every other timestamp here.
+--
+--   2. installment_lapse_at — day 0 of a stopped installment plan. Until now a
+--      failed installment only wrote an events row and subscription_status
+--      mirrored past_due/unpaid/canceled with no since-date, so "warn on day 0
+--      and day 10, close on day 14" had nothing to count from. The webhooks
+--      set it (only when NULL) on the first failure or the cancellation of a
+--      plan that still owed charges, and clear it the moment a payment lands or
+--      the subscription is active again. A plan that took everything it owed —
+--      including an admin-forgiven one (cancel_after_installment) — never gets
+--      it. The column is written for open-ended subscriptions too (a
+--      past_due since-date for the admin); the app ignores it there and reads
+--      paid_through instead.
+--
+--   3. Open-ended plans. Every subscription row so far is a fixed-count
+--      installment plan (3×/6×/12×): installments_total, installments_paid,
+--      cancel_after_installment and effectiveTotal() decide whether a
+--      subscription ending means "plan completed, stay paid" or "cancelled".
+--      The new plan products are real subscriptions with no end, so:
+--
+--        payment_plan       = 'subscription'
+--        installments_total = 0        ← "open-ended": count only what was paid,
+--                                        never complete, never forecast
+--        amount_cents       = the price of ONE billing period (not a plan total;
+--                                        collected = amount_cents × installments_paid)
+--        installments_paid  = periods settled so far
+--        paid_through       = end of the current paid period
+--
+--      installments_total = 1 stays "one-off", > 1 stays "N installments".
+--      effectiveTotal() returns installments_paid for an open-ended row, which
+--      is what makes every "did the plan complete?" test read false for it and
+--      every "remaining charges" figure read 0.
+--
+-- SLUG CONTRACT for the products the app sells access to (created on
+-- songdance.co, never in the app), following the existing `album-<id>` pattern
+-- (src/lib/music/product.ts). CourseRegistrationSlug in src/lib/courses/db.ts
+-- carries the same list as template literal types:
+--
+--   qa-plan                 extended weekly Q&A plan (open-ended subscription)
+--   qa-plan-deepening       the same plan including the monthly deepening sessions
+--   deepening-year-<yyyy>   year pass: every deepening session of that calendar
+--                           year, and its replays for good (e.g. deepening-year-2026)
+--   deepening-<eventId>     one deepening session, by the app's event id
+--                           (e.g. deepening-ev_8f3k2). The app resolves the id.
+--
+-- There is no CHECK on payment_plan or product_slug (there never was), so this
+-- is a convention the code enforces, not the schema.
+--
+-- paid_through itself is not added here: the site's own
+-- migrations/0090_course_paid_through.sql added it (merged 2026-10-19).
+ALTER TABLE course_registrations ADD COLUMN installment_lapse_at TEXT;
+
+-- (The app repo's copy of this migration also put finished PayPal plans that
+-- applyPaypalSubscriptionStatus had filed as 'cancelled' back to 'paid'. That
+-- repair is left out here: the handler still files them that way, so the next
+-- finished plan would undo it, and the app already treats such a row as fully
+-- active. It goes in with the handler's own fix.)
