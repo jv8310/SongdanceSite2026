@@ -2064,6 +2064,46 @@ A retreat booked with a 50% deposit owes the rest before the retreat. The
   refuses a row that is not paid, already settled, or owes nothing, so a
   double-click can't log twice.
 
+## One intake for courses and retreats (December 2026)
+
+Jacob, 7 Dec 2026: **one intake system across courses and retreats, the retreat's more
+extensive**, and **three classifications only: SAFE, KEEP AN EYE, RED FLAG** ("needs a call"
+and "further investigation" are gone). Migration 0114.
+
+- **A program is a course or a retreat**: `intake_retreats.kind` (the table keeps its name),
+  chosen on `/admin/intakes/retreats`. `stepsForKind` ([`steps.ts`](src/lib/intake/steps.ts))
+  gives a course the **shared core** (who you are, what brings you, therapy and whether it was
+  discussed, a recent event, medication yes/no, dissociation, diagnoses, suicidality, support,
+  the three agreements) and a retreat **everything**: the steps marked `scope: 'retreat'`
+  (experience, sleep, energy, self-regulation, which medication, substances, trauma history,
+  physical notes) come on top. A course's words are `COURSE_NL` / `COURSE_EN` over the retreat
+  copy (`stepCopyForKind` in [`copy.ts`](src/lib/intake/copy.ts)); the assessor's message opens
+  with `Soort intake: CURSUS` or `RETREAT` and its prompt weighs the two differently.
+- **One record per person** ([`record.ts`](src/lib/intake/record.ts)): `intake_people`, keyed by
+  the lower-cased address, holds name, phone and language, **never health**. Every intake is a
+  new row in `intake_submissions` with `person_id`, `kind` and `previous_id` (the one before), so
+  the submission page lists all of a person's intakes and **what changed** since the last. A
+  returning person who opens **their own invitation link** finds their earlier answers filled in
+  (`earlierAnswersForInvitee`, the form's `seed`) with a line saying so; the agreements are
+  ticked anew. Never without a valid token.
+- **The emails go exactly once, from wherever the assessment finishes**
+  ([`notify.ts`](src/lib/intake/notify.ts)). Until this change the hourly catch-up
+  (`sweep.ts`) finished an assessment the submit's `waitUntil` lost and **sent nothing**, so a
+  RED FLAG could sit unseen. Now `sendIntakeEmails` claims Jacob's email per classified state
+  (`assessor_emailed_at` / `assessor_emailed_class`: an intake mailed without a class is mailed
+  again once the catch-up classifies it) and the person's "Arrived" once
+  (`confirmation_emailed_at`); a failed send gives its claim back for the next hourly run. The
+  migration marks every older row as already mailed. **The email's content is unchanged**
+  (the full answers): whether it keeps them is Jacob's open decision.
+- **Old classifications**: the migration maps the column (VEILIG → SAFE; NEEDS A CALL and
+  FURTHER INVESTIGATION NEEDED → KEEP AN EYE; the old value kept in `classification_original`)
+  and `normalizeClassification` reads an old heading in an assessment's text. The assessor runs
+  on Claude Opus 5.5, like the travel-questions tool.
+- **Not built yet**: the course gate in the member app (the app keeps one word per course,
+  waiting / open / held, and opens the site's form), a "My intake" page, the checkout
+  acknowledgment, and invitation emails worded for a course (`send.ts` still speaks of a
+  retreat). Tested by `npm test` (`tests/intake.test.mjs`, the migration on an in-memory SQLite).
+
 ## Retreat intake — invited from the retreat page, with a transport section per retreat
 
 The intake (`/intake`, the screening form Claude assesses — `src/lib/intake/`)

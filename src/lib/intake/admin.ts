@@ -3,8 +3,9 @@
 // from the deelnemer) — every string is HTML-escaped before being woven into
 // rendered output.
 
-import { STEPS, type StepDef } from './steps';
+import { stepsForKind, type StepDef } from './steps';
 import { STEP_COPY } from './copy';
+import { normalizeClassification } from './system-prompt';
 
 export interface IntakeRow {
   id: string;
@@ -22,10 +23,10 @@ export interface IntakeRow {
 }
 
 export function pillClassFor(classification: string | null | undefined): string {
-  switch ((classification ?? '').toUpperCase()) {
-    case 'VEILIG': return 'adm-pill--class-veilig';
-    case 'NEEDS A CALL': return 'adm-pill--class-call';
-    case 'FURTHER INVESTIGATION NEEDED': return 'adm-pill--class-investigate';
+  // Three classes (SAFE / KEEP AN EYE / RED FLAG); an old value reads as its new one.
+  switch (normalizeClassification(classification)) {
+    case 'SAFE': return 'adm-pill--class-veilig';
+    case 'KEEP AN EYE': return 'adm-pill--class-investigate';
     case 'RED FLAG': return 'adm-pill--class-red';
     default: return 'adm-pill--class-none';
   }
@@ -33,7 +34,7 @@ export function pillClassFor(classification: string | null | undefined): string 
 
 export function classificationLabel(classification: string | null | undefined): string {
   if (!classification) return 'No assessment';
-  return classification;
+  return normalizeClassification(classification) ?? classification;
 }
 
 export function escapeHtml(s: string): string {
@@ -193,9 +194,13 @@ export interface QAItem {
 
 // Build the same ordered Q→A list the assessor email uses, for the
 // admin detail page.
-export function buildQAList(payload: Record<string, unknown>): QAItem[] {
+// A course intake lists the shared core only (steps.ts `scope`).
+export function buildQAList(
+  payload: Record<string, unknown>,
+  kind: 'retreat' | 'course' = 'retreat',
+): QAItem[] {
   const out: QAItem[] = [];
-  for (const step of STEPS) {
+  for (const step of stepsForKind(kind)) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nl = STEP_COPY.nl[step.key];
     const heading = nl?.title ?? step.key;

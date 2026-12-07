@@ -34,14 +34,11 @@ if (!id) {
 
 const row = await env.DB
   .prepare(
-    `SELECT id, event_code, locale, email, full_name,
-            payload_json, assessment_md, classification,
-            assessment_error, ip, user_agent, created_at
-       FROM intake_submissions
-       WHERE id = ?`,
+    // SELECT * so a database before migration 0114 (kind, person_id, previous_id) still answers.
+    `SELECT * FROM intake_submissions WHERE id = ?`,
   )
   .bind(id)
-  .first<IntakeRow>();
+  .first<IntakeRow & { kind?: string | null; person_id?: string | null; previous_id?: string | null }>();
 
 if (!row) {
   return new Response('Intake not found', { status: 404 });
@@ -55,7 +52,47 @@ try {
   payload = {};
 }
 
-const qaList = buildQAList(payload);
+const kind: 'retreat' | 'course' = row.kind === 'course' ? 'course' : 'retreat';
+const qaList = buildQAList(payload, kind);
+
+// One record per person (migration 0114): every intake they sent, newest
+// first, and what changed since the one before this.
+type Version = { id: string; event_code: string; kind: string | null; classification: string | null; created_at: string };
+const versions: Version[] = row.person_id
+  ? ((
+      await env.DB
+        .prepare(
+          `SELECT id, event_code, kind, classification, created_at
+             FROM intake_submissions WHERE person_id = ?
+            ORDER BY created_at DESC, id DESC`,
+        )
+        .bind(row.person_id)
+        .all<Version>()
+        .catch(() => ({ results: [] as Version[] }))
+    ).results ?? [])
+  : [];
+const versionLabels = new Map<string, string>();
+for (const v of versions) {
+  if (!versionLabels.has(v.event_code)) {
+    versionLabels.set(v.event_code, (await resolveEventWithDb(env.DB, v.event_code)).label.nl);
+  }
+}
+let changed: { question: string; before: string; after: string }[] = [];
+if (row.previous_id) {
+  const prev = await env.DB
+    .prepare(`SELECT payload_json FROM intake_submissions WHERE id = ?`)
+    .bind(row.previous_id)
+    .first<{ payload_json: string }>()
+    .catch(() => null);
+  if (prev) {
+    let prevPayload: Record<string, unknown> = {};
+    try { prevPayload = JSON.parse(prev.payload_json) as Record<string, unknown>; } catch { /* empty */ }
+    const before = new Map(buildQAList(prevPayload, kind).map((qa) => [qa.question, qa.answer]));
+    changed = qaList
+      .filter((qa) => before.has(qa.question) && before.get(qa.question) !== qa.answer)
+      .map((qa) => ({ question: qa.question, before: before.get(qa.question) ?? '—', after: qa.answer }));
+  }
+}
 
 // The retreat's travel questions, when it has any. The newest answer wins —
 // the travel-only form may have replaced what came with this intake — so the
@@ -150,7 +187,7 @@ const pageTitle = `Intake — ${row.full_name ?? row.email} — Songdance`;
           </div>
         )}
         <div>
-          <dt>Retreat</dt>
+          <dt>{kind === 'course' ? 'Course' : 'Retreat'}</dt>
           <dd>{event.label.nl}</dd>
         </div>
         <div>
@@ -211,6 +248,42 @@ const pageTitle = `Intake — ${row.full_name ?? row.email} — Songdance`;
             </dl>
           ))}
         </div>
+      </section>
+    )}
+
+    {versions.length > 1 && (
+      <section class="adm-section">
+        <h2>All intakes from this person</h2>
+        <div class="adm-intake-answers">
+          {versions.map((v) => (
+            <dl class="adm-intake-qa">
+              <dt>
+                {v.id === row.id ? <strong>{v.created_at.slice(0, 16)} (this one)</strong> : <a href={`/admin/intakes/${v.id}`}>{v.created_at.slice(0, 16)}</a>}
+              </dt>
+              <dd>
+                {versionLabels.get(v.event_code)} · {v.kind === 'course' ? 'course' : 'retreat'} ·{' '}
+                <span class={`adm-pill ${pillClassFor(v.classification)}`}>{classificationLabel(v.classification)}</span>
+              </dd>
+            </dl>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {row.previous_id && (
+      <section class="adm-section">
+        <h2>Changed since the intake before</h2>
+        {changed.length === 0 && <p class="adm-empty">The answers they share with the intake before are the same.</p>}
+        {changed.length > 0 && (
+          <div class="adm-intake-answers">
+            {changed.map((c) => (
+              <dl class="adm-intake-qa">
+                <dt set:html={escapeHtml(c.question)} />
+                <dd><span set:html={escapeHtml(c.before)} style="text-decoration:line-through;opacity:0.6" /> → <span set:html={escapeHtml(c.after)} /></dd>
+              </dl>
+            ))}
+          </div>
+        )}
       </section>
     )}
 

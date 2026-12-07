@@ -5,6 +5,7 @@ import { readCookie, verifySession } from '../../../lib/registrations/auth';
 import { resolveEvent } from '../../../lib/intake/events';
 import { listRetreats } from '../../../lib/intake/retreats-db';
 import { pillClassFor, classificationLabel } from '../../../lib/intake/admin';
+import { VALID_CLASSES as CLASSES, normalizeClassification } from '../../../lib/intake/system-prompt';
 
 export const prerender = false;
 
@@ -18,15 +19,16 @@ const url = new URL(Astro.request.url);
 const eventFilter = url.searchParams.get('event') ?? '';
 const classFilter = url.searchParams.get('class') ?? '';
 
-const VALID_CLASSES = ['VEILIG', 'NEEDS A CALL', 'FURTHER INVESTIGATION NEEDED', 'RED FLAG'];
+// SAFE / KEEP AN EYE / RED FLAG (7 Dec 2026; migration 0114 mapped the old four).
+const VALID_CLASSES: string[] = [...CLASSES];
 
-// Retreats come from the DB. Past submissions may reference slugs
+// Courses and retreats come from the DB. Past submissions may reference slugs
 // that have since been deleted from the catalogue; those still resolve
 // via the resolveEvent fallback (generic label) so the admin row keeps
 // rendering.
 const dbRetreats = await listRetreats(env.DB);
 const retreatLabelBySlug = new Map<string, string>();
-for (const r of dbRetreats) retreatLabelBySlug.set(r.slug, r.name);
+for (const r of dbRetreats) retreatLabelBySlug.set(r.slug, r.kind === 'course' ? `${r.name} (course)` : r.name);
 const knownSlugs = new Set(retreatLabelBySlug.keys());
 
 const where: string[] = [];
@@ -82,7 +84,8 @@ const tally = new Map<string, number>();
 let total = 0;
 for (const r of tallyRows) {
   total += r.c;
-  tally.set(r.classification ?? 'none', r.c);
+  const key = r.classification ? (normalizeClassification(r.classification) ?? r.classification) : 'none';
+  tally.set(key, (tally.get(key) ?? 0) + r.c);
 }
 
 // Every submission that has never been classified (NULL = "No assessment",
@@ -119,7 +122,7 @@ const eventOptions = Array.from(retreatLabelBySlug.entries()).map(([code, name])
 }));
 const activeEventLabel = eventFilter
   ? (retreatLabelBySlug.get(eventFilter) ?? resolveEvent(eventFilter).label.nl)
-  : 'All retreats';
+  : 'All courses and retreats';
 ---
 
 <Layout title="Admin — Intakes — Songdance" description="">
@@ -152,7 +155,7 @@ const activeEventLabel = eventFilter
             Assessments PDF
           </a>
         )}
-        <a class="adm-btn" href="/admin/intakes/retreats">Manage retreats</a>
+        <a class="adm-btn" href="/admin/intakes/retreats">Manage courses and retreats</a>
         <a class="adm-btn adm-btn--ghost" href="/admin">← Admin</a>
       </div>
     </header>
@@ -164,7 +167,7 @@ const activeEventLabel = eventFilter
 
     <section class="adm-section">
       <h2>
-        Retreat
+        Course or retreat
         <span class="adm-filters">
           <a class={!eventFilter ? 'is-on' : ''} href={buildFilterUrl({ event: '' })}>All</a>
           {eventOptions.map((e) => (

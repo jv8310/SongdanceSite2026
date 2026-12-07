@@ -28,9 +28,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const row = await env.DB
     .prepare(
-      `SELECT id, event_code, locale, payload_json
-         FROM intake_submissions
-         WHERE id = ?`,
+      `SELECT * FROM intake_submissions WHERE id = ?`,
     )
     .bind(id)
     .first<{
@@ -38,6 +36,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       event_code: string;
       locale: string;
       payload_json: string;
+      kind?: string | null;
     }>();
   if (!row) {
     return wantsJson
@@ -53,7 +52,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const locale: Locale = row.locale === 'en' ? 'en' : 'nl';
-  const event = await resolveEventWithDb(env.DB, row.event_code);
+  // The intake as it was sent: a course asks the core only (migration 0114).
+  const event = {
+    ...(await resolveEventWithDb(env.DB, row.event_code)),
+    kind: row.kind === 'course' ? ('course' as const) : ('retreat' as const),
+  };
   const userMessage = buildAssessorUserMessage({ event, locale, answers });
 
   const result = await runAssessment({

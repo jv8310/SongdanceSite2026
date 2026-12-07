@@ -8,8 +8,13 @@
 
 export type EventCode = string;
 
+// A course asks the shared core of the intake; a retreat asks the core plus
+// its own, longer part (steps.ts `scope`). Migration 0114.
+export type IntakeKind = 'retreat' | 'course';
+
 export interface EventDefinition {
   code: EventCode;
+  kind: IntakeKind;
   label: { nl: string; en: string };
   // 1–2 lines that ground the assessor about THIS specific container.
   flavour: string;
@@ -32,6 +37,7 @@ export function resolveEvent(code: string | null | undefined): EventDefinition {
   }
   return {
     code: trimmed || 'unknown',
+    kind: 'retreat',
     label: FALLBACK_LABEL,
     flavour:
       'Onbekend event-code. Beoordeel met algemene SVH-zorgvuldigheid; flag de onbekende route in de samenvatting.',
@@ -54,15 +60,15 @@ export async function resolveEventWithDb(
   if (!trimmed) return resolveEvent(trimmed);
   if (db) {
     try {
+      // SELECT * so a database before migration 0114 (no `kind`) still answers.
       const row = await db
-        .prepare(
-          `SELECT slug, name, flavour FROM intake_retreats WHERE slug = ? AND active = 1`,
-        )
+        .prepare(`SELECT * FROM intake_retreats WHERE slug = ? AND active = 1`)
         .bind(trimmed)
-        .first<{ slug: string; name: string; flavour: string | null }>();
+        .first<{ slug: string; name: string; flavour: string | null; kind?: string | null }>();
       if (row) {
         return {
           code: row.slug,
+          kind: row.kind === 'course' ? 'course' : 'retreat',
           label: { nl: row.name, en: row.name },
           flavour:
             row.flavour && row.flavour.trim()

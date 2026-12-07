@@ -593,3 +593,100 @@ export const STEP_COPY: Record<Locale, Record<string, StepCopy>> = {
 export function stepCopy(locale: Locale, key: string): StepCopy {
   return STEP_COPY[locale][key] ?? {};
 }
+
+// ---------- Course intake (migration 0114) ----------
+// A course asks the shared core of the questions (steps.ts `scope`). Where
+// the retreat wording names the retreat or its days, the course says its own.
+// Keys not listed here read as the retreat copy.
+const COURSE_NL: Record<string, StepCopy> = {
+  welcome: {
+    title: 'Voor je cursus begint.',
+    body:
+      'Een paar vragen, zodat we weten wat je meebrengt en of je de steun hebt die je nodig hebt.\n\nNeem je tijd. Er is geen goed of fout.\n\nReken op ongeveer vijf minuten.',
+  },
+  why_attracted: { title: 'Wat trekt je aan in deze cursus?' },
+  what_hope: {
+    title: 'Wat wil je leren in deze cursus?',
+    placeholder: 'Een voorzichtig antwoord is ook welkom.',
+  },
+  current_therapy_discussed: {
+    title: 'Heb je deze cursus met je begeleider besproken?',
+    options: { yes: 'Ja', no: 'Nee', not_yet: 'Nog niet' },
+  },
+  support_network: {
+    title:
+      'Heb je iemand in je leven bij wie je terechtkan, mocht de cursus veel in beweging brengen?',
+    options: { yes: 'Ja', not_really: 'Niet echt', unsure: 'Weet ik niet' },
+  },
+  consent: {
+    title: 'Tot slot, drie afspraken.',
+    body: 'Vink elk vakje aan om te bevestigen. Daarna mag je verzenden.',
+    consents: {
+      consent_not_therapy:
+        'Ik begrijp dat deze cursus educatie is, geen therapie, en geen vervanging voor therapie of medische zorg.',
+      consent_facilitator_right:
+        'Ik begrijp dat Jacob eerst met mij kan willen praten, of een ander moment kan voorstellen, wanneer dat zorgzamer is.',
+      consent_data:
+        'Ik geef toestemming dat deze informatie vertrouwelijk verwerkt wordt door Jacob en het facilitatieteam.',
+    },
+  },
+  done: {
+    title: 'Aangekomen.',
+    body: 'Je antwoorden zijn bij ons. Dank je wel.',
+  },
+};
+
+const COURSE_EN: Record<string, StepCopy> = {
+  welcome: {
+    title: 'Before your course begins.',
+    body:
+      'A few questions, so we know what you bring and whether you have the support you need.\n\nTake your time. There’s no right or wrong.\n\nExpect about five minutes.',
+  },
+  why_attracted: { title: 'What draws you to this course?' },
+  what_hope: {
+    title: 'What would you like to learn in this course?',
+    placeholder: 'A tentative answer is welcome.',
+  },
+  current_therapy_discussed: {
+    title: 'Have you discussed this course with them?',
+    options: { yes: 'Yes', no: 'No', not_yet: 'Not yet' },
+  },
+  support_network: {
+    title:
+      'Do you have someone in your life you can turn to, if the course sets a lot in motion?',
+    options: { yes: 'Yes', not_really: 'Not really', unsure: 'Unsure' },
+  },
+  consent: {
+    title: 'Finally, three agreements.',
+    body: 'Tick each box to confirm. Then you can send.',
+    consents: {
+      consent_not_therapy:
+        'I understand that this course is education, not therapy, and not a substitute for therapy or medical care.',
+      consent_facilitator_right:
+        'I understand that Jacob may ask to talk with me first, or suggest another moment, when that is more caring.',
+      consent_data:
+        'I consent to this information being processed confidentially by Jacob and the facilitation team.',
+    },
+  },
+  done: {
+    title: 'Arrived.',
+    body: 'Your answers are with us. Thank you.',
+  },
+};
+
+const COURSE_COPY: Record<Locale, Record<string, StepCopy>> = { nl: COURSE_NL, en: COURSE_EN };
+
+// One line on the welcome screen when the form opens with what the person
+// answered last time (a returning guest, an earlier course or retreat).
+export const REVIEW_NOTE: Record<Locale, string> = {
+  nl: 'Je antwoorden van de vorige keer staan al ingevuld. Kijk ze na en pas aan wat nu anders is.',
+  en: 'Your answers from last time are already filled in. Look them over and change what is different now.',
+};
+
+// The copy of one intake: the retreat's, with the course's own words over it.
+export function stepCopyForKind(
+  locale: Locale,
+  kind: 'retreat' | 'course',
+): Record<string, StepCopy> {
+  return kind === 'course' ? { ...STEP_COPY[locale], ...COURSE_COPY[locale] } : STEP_COPY[locale];
+}

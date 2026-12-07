@@ -2,7 +2,7 @@
 // /api/intake/submit endpoint and the admin /api/admin/reassess-intake
 // endpoint can share the same wire format.
 
-import { STEPS, type StepDef } from './steps';
+import { stepsForKind, type StepDef } from './steps';
 import { STEP_COPY, type Locale } from './copy';
 import {
   ASSESSMENT_SYSTEM_PROMPT,
@@ -11,7 +11,8 @@ import {
 } from './system-prompt';
 import type { EventDefinition } from './events';
 
-const ASSESSMENT_MODEL = 'claude-opus-4-7';
+// The same model as the travel-questions tool beside it (transport-ai.ts).
+const ASSESSMENT_MODEL = 'claude-opus-5-5';
 const CLAUDE_TIMEOUT_MS = 90_000;
 
 function labelForValue(step: StepDef, value: string): string {
@@ -62,13 +63,16 @@ export function buildAssessorUserMessage(args: {
 }): string {
   const { event, locale, answers } = args;
   const lines: string[] = [];
-  lines.push(`Retreat: ${event.label.nl}`);
-  lines.push(`Context retreat: ${event.flavour}`);
+  // Course or retreat: the assessor's prompt reads this first line.
+  const isCourse = event.kind === 'course';
+  lines.push(`Soort intake: ${isCourse ? 'CURSUS' : 'RETREAT'}`);
+  lines.push(`${isCourse ? 'Cursus' : 'Retreat'}: ${event.label.nl}`);
+  lines.push(`Context: ${event.flavour}`);
   lines.push(`Taal intake-formulier: ${locale === 'nl' ? 'Nederlands' : 'Engels'}`);
   lines.push('');
   lines.push('--- INTAKE-ANTWOORDEN ---');
 
-  for (const step of STEPS) {
+  for (const step of stepsForKind(event.kind)) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nlCopy = STEP_COPY.nl[step.key];
     const heading = nlCopy?.title ?? step.key;

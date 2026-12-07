@@ -422,10 +422,12 @@ export function createExports(manifest: unknown) {
       assessPendingSubmissions({
         db: env.DB,
         apiKey: env.ANTHROPIC_API_KEY,
+        resendKey: env.RESEND_API_KEY,
+        from: env.RESEND_FROM,
       })
         .then((r) => {
           console.log(
-            `[intake/sweep] cron run — found ${r.found}, assessed ${r.assessed}, failed ${r.failed}, skipped ${r.skipped}`,
+            `[intake/sweep] cron run — found ${r.found}, assessed ${r.assessed}, failed ${r.failed}, skipped ${r.skipped}, emailed ${r.emailed}`,
           );
         })
         .catch((err) => {

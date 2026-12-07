@@ -3,9 +3,9 @@ import {
   resolveEventWithDb,
   isKnownEventWithDb,
 } from '../../../lib/intake/events';
-import { STEPS } from '../../../lib/intake/steps';
+import { stepsForKind } from '../../../lib/intake/steps';
 import type { Locale } from '../../../lib/intake/copy';
-import { buildAssessorUserMessage, runAssessment } from '../../../lib/intake/assess';
+import { runAssessment, buildAssessorUserMessage } from '../../../lib/intake/assess';
 import {
   findInvitationForSubmission,
   getInvitationByToken,
@@ -19,12 +19,20 @@ import {
 } from '../../../lib/intake/transport';
 import { transportSectionForIntake } from '../../../lib/intake/send';
 import { syncTransportSheet } from '../../../lib/intake/transport-sheet';
+import { latestSubmissionOf, upsertIntakePerson } from '../../../lib/intake/record';
+import {
+  ASSESSOR_RECIPIENT,
+  DEFAULT_INTAKE_FROM,
+  renderAssessorEmailHtml,
+  renderAssessorEmailText,
+  renderConfirmationEmail,
+  sendIntakeEmail,
+  sendIntakeEmails,
+} from '../../../lib/intake/notify';
 
 export const prerender = false;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ASSESSOR_RECIPIENT = 'jacob@songdance.co';
-const DEFAULT_FROM = 'Songdance <prayer@mail.songdance.co>';
 
 interface SubmitBody {
   eventCode?: string;
@@ -41,192 +49,6 @@ const json = (status: number, body: Record<string, unknown>) =>
     status,
     headers: { 'Content-Type': 'application/json' },
   });
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function renderAssessorEmailHtml(args: {
-  classification: string;
-  eventLabel: string;
-  participantName: string;
-  participantEmail: string;
-  assessmentMd: string;
-  rawAnswersText: string;
-}): string {
-  const colour = (() => {
-    switch (args.classification) {
-      case 'RED FLAG': return '#A14826';
-      case 'FURTHER INVESTIGATION NEEDED': return '#C9603A';
-      case 'NEEDS A CALL': return '#5C6A4A';
-      case 'VEILIG': return '#3F4A30';
-      default: return '#4A3848';
-    }
-  })();
-  const subject = `Intake assessment — ${args.eventLabel} — ${args.participantName}`;
-  void subject;
-  return `<!DOCTYPE html>
-<html><head><meta charset="UTF-8" /><title>Intake assessment</title></head>
-<body style="margin:0;padding:0;background:#F4ECDF;font-family:Georgia,serif;color:#2A1B2A;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F4ECDF;">
-  <tr><td align="center" style="padding:32px 16px;">
-    <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="background:#FAF5EA;border-radius:14px;">
-      <tr><td style="padding:28px 32px 8px;">
-        <div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7A6A78;">
-          Intake assessment
-        </div>
-        <h1 style="margin:8px 0 0;font-family:Georgia,serif;font-weight:400;font-size:24px;line-height:1.2;color:#2A1B2A;">
-          ${escapeHtml(args.eventLabel)}
-        </h1>
-        <div style="margin-top:14px;display:inline-block;padding:6px 14px;border-radius:999px;background:${colour};color:#F4ECDF;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;">
-          ${escapeHtml(args.classification)}
-        </div>
-        <p style="margin:14px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#4A3848;">
-          <strong>${escapeHtml(args.participantName)}</strong> &nbsp;·&nbsp; <a href="mailto:${escapeHtml(args.participantEmail)}" style="color:#A14826;">${escapeHtml(args.participantEmail)}</a>
-        </p>
-      </td></tr>
-      <tr><td style="padding:8px 32px 24px;">
-        <hr style="border:none;border-top:1px solid rgba(42,27,42,0.14);margin:18px 0;" />
-        <div style="font-family:Georgia,serif;font-size:15px;line-height:1.65;color:#2A1B2A;white-space:pre-wrap;">${escapeHtml(args.assessmentMd)}</div>
-      </td></tr>
-      <tr><td style="padding:8px 32px 32px;">
-        <details>
-          <summary style="cursor:pointer;font-family:Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7A6A78;">
-            Volledige antwoorden
-          </summary>
-          <pre style="margin:14px 0 0;font-family:ui-monospace,monospace;font-size:12px;line-height:1.55;color:#2A1B2A;white-space:pre-wrap;background:#F4ECDF;padding:14px 16px;border-radius:8px;">${escapeHtml(args.rawAnswersText)}</pre>
-        </details>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
-}
-
-function renderAssessorEmailText(args: {
-  classification: string;
-  eventLabel: string;
-  participantName: string;
-  participantEmail: string;
-  assessmentMd: string;
-  rawAnswersText: string;
-}): string {
-  return [
-    `Intake assessment — ${args.eventLabel}`,
-    `Classificatie: ${args.classification}`,
-    `Deelnemer: ${args.participantName} <${args.participantEmail}>`,
-    '',
-    '---',
-    '',
-    args.assessmentMd,
-    '',
-    '---',
-    'Volledige antwoorden:',
-    '',
-    args.rawAnswersText,
-  ].join('\n');
-}
-
-function renderConfirmationEmail(args: {
-  locale: Locale;
-  participantName: string;
-  eventLabel: string;
-}): { subject: string; html: string; text: string } {
-  const isNl = args.locale === 'nl';
-  const subject = isNl
-    ? `Aangekomen — intake ${args.eventLabel}`
-    : `Arrived — intake ${args.eventLabel}`;
-
-  const greeting = isNl
-    ? `Beste ${args.participantName},`
-    : `Dear ${args.participantName},`;
-
-  const body = isNl
-    ? `Dank je voor het invullen van de intake voor ${args.eventLabel}.
-
-Ik kijk ernaar uit je te ontmoeten tijdens de retreat.
-
-Met warme groet,
-Jacob`
-    : `Thank you for completing the intake for ${args.eventLabel}.
-
-I'm looking forward to meeting you during the retreat.
-
-With warmth,
-Jacob`;
-
-  const text = `${greeting}\n\n${body}`;
-
-  const html = `<!DOCTYPE html>
-<html><head><meta charset="UTF-8" /><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#F4ECDF;font-family:Georgia,serif;color:#2A1B2A;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-  <tr><td align="center" style="padding:48px 16px;">
-    <table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0">
-      <tr><td style="padding:24px 8px;">
-        <p style="margin:0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#2A1B2A;">${escapeHtml(greeting)}</p>
-        <p style="margin:18px 0 0;font-family:Georgia,serif;font-size:16px;line-height:1.7;color:#2A1B2A;white-space:pre-line;">${escapeHtml(body)}</p>
-      </td></tr>
-      <tr><td align="center" style="padding:32px 8px 0;">
-        <p style="margin:0;font-family:Georgia,serif;font-size:11px;color:#B6A8B4;">Songdance · songdance.co</p>
-      </td></tr>
-    </table>
-  </td></tr>
-</table>
-</body></html>`;
-
-  return { subject, html, text };
-}
-
-async function sendEmail(args: {
-  apiKey: string;
-  from: string;
-  to: string;
-  replyTo?: string;
-  subject: string;
-  html: string;
-  text: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12_000);
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${args.apiKey}`,
-      },
-      body: JSON.stringify({
-        from: args.from,
-        to: [args.to],
-        reply_to: args.replyTo,
-        subject: args.subject,
-        html: args.html,
-        text: args.text,
-        headers: {
-          'Auto-Submitted': 'auto-generated',
-          'X-Entity-Ref-ID': `intake-${Date.now()}`,
-        },
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      return { ok: false, error: `resend-${res.status}: ${errText.slice(0, 200)}` };
-    }
-    return { ok: true };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: msg.includes('abort') ? 'timeout' : msg.slice(0, 200) };
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function genUuid(): string {
   try {
@@ -264,9 +86,27 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
   if (!fullName) return json(400, { ok: false, error: 'missing-name' });
   if (!EMAIL_RE.test(email)) return json(400, { ok: false, error: 'bad-email' });
 
-  // Required steps must be present (the screening only — the travel-only
-  // form asks none of them).
-  for (const step of mode === 'full' ? STEPS : []) {
+  const runtime = (locals as {
+    runtime?: {
+      env?: Record<string, string | undefined>;
+      ctx?: { waitUntil?: (p: Promise<unknown>) => void };
+    };
+  }).runtime;
+  const cfEnv = runtime?.env;
+
+  const db = (cfEnv as unknown as { DB?: D1Database } | undefined)?.DB
+    ?? (locals as unknown as { runtime?: { env?: { DB?: D1Database } } }).runtime?.env?.DB;
+
+  if (!(await isKnownEventWithDb(db, eventCode))) {
+    return json(400, { ok: false, error: 'unknown-event' });
+  }
+
+  const event = await resolveEventWithDb(db, eventCode);
+  const eventLabel = event.label[locale];
+
+  // Required steps must be present: the screening this intake asks (a course
+  // the shared core, a retreat everything). The travel-only form asks none.
+  for (const step of mode === 'full' ? stepsForKind(event.kind) : []) {
     if (!step.required) continue;
     const v = answers[step.key];
     if (step.type === 'consent') {
@@ -285,24 +125,6 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
       return json(400, { ok: false, error: `missing-${step.key}` });
     }
   }
-
-  const runtime = (locals as {
-    runtime?: {
-      env?: Record<string, string | undefined>;
-      ctx?: { waitUntil?: (p: Promise<unknown>) => void };
-    };
-  }).runtime;
-  const cfEnv = runtime?.env;
-
-  const db = (cfEnv as unknown as { DB?: D1Database } | undefined)?.DB
-    ?? (locals as unknown as { runtime?: { env?: { DB?: D1Database } } }).runtime?.env?.DB;
-
-  if (!(await isKnownEventWithDb(db, eventCode))) {
-    return json(400, { ok: false, error: 'unknown-event' });
-  }
-
-  const event = await resolveEventWithDb(db, eventCode);
-  const eventLabel = event.label[locale];
 
   // The retreat's travel questions, when it has any (transport.ts). Checked
   // server-side like every other required answer.
@@ -356,21 +178,27 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
 
   const anthropicKey = cfEnv?.ANTHROPIC_API_KEY ?? import.meta.env.ANTHROPIC_API_KEY;
   const resendKey = cfEnv?.RESEND_API_KEY ?? import.meta.env.RESEND_API_KEY;
-  const from = cfEnv?.RESEND_FROM ?? import.meta.env.RESEND_FROM ?? DEFAULT_FROM;
+  const from = cfEnv?.RESEND_FROM ?? import.meta.env.RESEND_FROM ?? DEFAULT_INTAKE_FROM;
 
   const id = genUuid();
   const userAgent = request.headers.get('user-agent') ?? '';
   const ip = clientAddress ?? '';
 
   // Persist the raw submission first — even if Claude or Resend later
-  // fail, we don't lose the deelnemer's answers.
+  // fail, we don't lose the deelnemer's answers. Each intake is a new version
+  // on the person's record (migration 0114); the one they sent before stays.
+  let persisted = false;
   if (db) {
     try {
+      const phone = (answers.phone ?? '').toString().trim().slice(0, 40) || null;
+      const personId = await upsertIntakePerson(db, { email, fullName, phone, locale });
+      const previous = await latestSubmissionOf(db, personId);
       await db
         .prepare(
           `INSERT INTO intake_submissions
-           (id, event_code, locale, email, full_name, payload_json, ip, user_agent)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, event_code, locale, email, full_name, payload_json, ip, user_agent,
+            person_id, kind, previous_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           id,
@@ -381,11 +209,30 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
           JSON.stringify(answers),
           ip,
           userAgent,
+          personId,
+          event.kind,
+          previous?.id ?? null,
         )
         .run();
+      persisted = true;
     } catch (err) {
-      console.error('[intake/submit] D1 insert failed', err);
-      // Don't bail — we still want Jacob to receive the email.
+      // Before migration 0114 (a preview shares the live D1): the row as it
+      // always was.
+      console.warn('[intake/submit] versioned insert failed, plain insert', err);
+      try {
+        await db
+          .prepare(
+            `INSERT INTO intake_submissions
+             (id, event_code, locale, email, full_name, payload_json, ip, user_agent)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, eventCode, locale, email, fullName, JSON.stringify(answers), ip, userAgent)
+          .run();
+        persisted = true;
+      } catch (err2) {
+        console.error('[intake/submit] D1 insert failed', err2);
+        // Don't bail — we still want Jacob to receive the email.
+      }
     }
 
     // Mark the invitation row (if any) as submitted so the admin stops
@@ -410,6 +257,8 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
   // The deelnemer doesn't need to wait for any of this. We acknowledge
   // the submission as soon as the row is persisted; Claude (which can
   // take 30–90s) and Resend run in the background via ctx.waitUntil.
+  // When Cloudflare cuts this short, the hourly catch-up (sweep.ts) finishes
+  // the assessment and sends the emails still owed (notify.ts).
   const rawAnswersText = buildAssessorUserMessage({ event, locale, answers });
 
   const finishInBackground = async () => {
@@ -417,14 +266,12 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
       apiKey: anthropicKey,
       userMessage: rawAnswersText,
     });
-    const assessmentMd = assessmentResult.markdown;
-    const classification = assessmentResult.classification;
-    const assessmentError = assessmentResult.error;
+    const { markdown: assessmentMd, classification, error: assessmentError } = assessmentResult;
     if (assessmentError) {
       console.warn('[intake/submit] claude error:', assessmentError);
     }
 
-    if (db) {
+    if (db && persisted) {
       try {
         await db
           .prepare(
@@ -437,48 +284,43 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
       } catch (err) {
         console.error('[intake/submit] D1 update failed', err);
       }
+      try {
+        await sendIntakeEmails({ db, submissionId: id, resendKey, from });
+        return;
+      } catch (err) {
+        // Before migration 0114 the claim columns don't exist: send as before.
+        console.warn('[intake/submit] claimed send failed, sending directly', err);
+      }
     }
 
+    // No row to claim on (no database, or the insert failed): send directly.
     if (!resendKey) {
       console.warn('[intake/submit] RESEND_API_KEY missing — skipping emails');
       return;
     }
-
     const displayClass = classification ?? (assessmentError ? 'GEEN ASSESSMENT' : 'ONBEKEND');
-    const assessmentForEmail =
-      assessmentMd ||
-      `Geen automatisch assessment beschikbaar (reden: ${assessmentError ?? 'onbekend'}).\nLees onderaan de antwoorden zelf.`;
-    const subject = `Intake [${displayClass}] — ${eventLabel} — ${fullName}`;
-    const assessorHtml = renderAssessorEmailHtml({
+    const emailArgs = {
       classification: displayClass,
       eventLabel,
       participantName: fullName,
       participantEmail: email,
-      assessmentMd: assessmentForEmail,
+      assessmentMd:
+        assessmentMd ||
+        `Geen automatisch assessment beschikbaar (reden: ${assessmentError ?? 'onbekend'}).\nLees onderaan de antwoorden zelf.`,
       rawAnswersText,
-    });
-    const assessorText = renderAssessorEmailText({
-      classification: displayClass,
-      eventLabel,
-      participantName: fullName,
-      participantEmail: email,
-      assessmentMd: assessmentForEmail,
-      rawAnswersText,
-    });
-
-    const conf = renderConfirmationEmail({ locale, participantName: fullName, eventLabel });
-
-    const [assessorResult, participantResult] = await Promise.allSettled([
-      sendEmail({
+    };
+    const conf = renderConfirmationEmail({ locale, participantName: fullName, eventLabel, kind: event.kind });
+    await Promise.allSettled([
+      sendIntakeEmail({
         apiKey: resendKey,
         from,
         to: ASSESSOR_RECIPIENT,
         replyTo: email,
-        subject,
-        html: assessorHtml,
-        text: assessorText,
+        subject: `Intake [${displayClass}] — ${eventLabel} — ${fullName}`,
+        html: renderAssessorEmailHtml(emailArgs),
+        text: renderAssessorEmailText(emailArgs),
       }),
-      sendEmail({
+      sendIntakeEmail({
         apiKey: resendKey,
         from,
         to: email,
@@ -488,12 +330,6 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
         text: conf.text,
       }),
     ]);
-    if (assessorResult.status === 'fulfilled' && !assessorResult.value.ok) {
-      console.warn('[intake/submit] assessor email failed:', assessorResult.value.error);
-    }
-    if (participantResult.status === 'fulfilled' && !participantResult.value.ok) {
-      console.warn('[intake/submit] confirmation email failed:', participantResult.value.error);
-    }
   };
 
   if (runtime?.ctx?.waitUntil) {

@@ -7,6 +7,8 @@
 // All user-facing copy lives in copy.ts, indexed by `key`. This keeps
 // the structure (step order, types, validation) language-agnostic.
 
+import type { IntakeKind } from './events';
+
 export type StepType =
   | 'intro'        // narrative screen with optional cta only
   | 'pause'        // breathing pause between sections
@@ -42,6 +44,11 @@ export interface StepDef {
   max?: string;
   // For consent: the list of consent keys that must all be checked.
   consentKeys?: string[];
+  // Which intakes ask it (migration 0114, Jacob 7 Dec 2026: one intake system,
+  // retreats more extensive). 'core' (default): every intake, course and
+  // retreat alike. 'retreat': only the retreat intake, which meets the person
+  // in a room for days and so asks more.
+  scope?: 'core' | 'retreat';
 }
 
 export const STEPS: StepDef[] = [
@@ -80,6 +87,7 @@ export const STEPS: StepDef[] = [
   // --- Section 3: experiential work
   {
     key: 'experiential_modalities',
+    scope: 'retreat',
     type: 'checkboxes',
     options: [
       { value: 'breathwork' },
@@ -93,7 +101,7 @@ export const STEPS: StepDef[] = [
       { value: 'none' },
     ],
   },
-  { key: 'experiential_how_was_it', type: 'textarea', maxLength: 1500 },
+  { key: 'experiential_how_was_it', scope: 'retreat', type: 'textarea', maxLength: 1500 },
   {
     key: 'current_therapy',
     type: 'radio',
@@ -119,6 +127,7 @@ export const STEPS: StepDef[] = [
   // --- Section 4: how are you now
   {
     key: 'sleep',
+    scope: 'retreat',
     type: 'radio',
     required: true,
     options: [
@@ -130,6 +139,7 @@ export const STEPS: StepDef[] = [
   },
   {
     key: 'energy',
+    scope: 'retreat',
     type: 'radio',
     required: true,
     options: [
@@ -151,7 +161,7 @@ export const STEPS: StepDef[] = [
     maxLength: 1500,
     showIf: { stepKey: 'life_event', valueIn: ['yes'] },
   },
-  { key: 'self_regulation', type: 'textarea', required: true, maxLength: 1500 },
+  { key: 'self_regulation', scope: 'retreat', type: 'textarea', required: true, maxLength: 1500 },
   {
     key: 'medication',
     type: 'radio',
@@ -160,6 +170,7 @@ export const STEPS: StepDef[] = [
   },
   {
     key: 'medication_category',
+    scope: 'retreat',
     type: 'checkboxes',
     options: [
       { value: 'antidepressant' },
@@ -172,6 +183,7 @@ export const STEPS: StepDef[] = [
   },
   {
     key: 'substances',
+    scope: 'retreat',
     type: 'radio',
     required: true,
     options: [
@@ -184,6 +196,7 @@ export const STEPS: StepDef[] = [
   // --- Section 5: history
   {
     key: 'trauma_history',
+    scope: 'retreat',
     type: 'radio',
     required: true,
     options: [
@@ -243,7 +256,7 @@ export const STEPS: StepDef[] = [
       { value: 'unsure' },
     ],
   },
-  { key: 'physical_notes', type: 'textarea', maxLength: 1500 },
+  { key: 'physical_notes', scope: 'retreat', type: 'textarea', maxLength: 1500 },
   { key: 'anything_else', type: 'textarea', maxLength: 2000 },
 
   // --- Section 7: consent (submit happens from this step)
@@ -254,3 +267,10 @@ export const STEPS: StepDef[] = [
     consentKeys: ['consent_not_therapy', 'consent_facilitator_right', 'consent_data'],
   },
 ];
+
+
+// The steps one intake asks: a course the shared core, a retreat everything.
+// A returning person's answers to the core carry from one intake to the next.
+export function stepsForKind(kind: IntakeKind): StepDef[] {
+  return kind === 'course' ? STEPS.filter((s) => (s.scope ?? 'core') === 'core') : STEPS;
+}
