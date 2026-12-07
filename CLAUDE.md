@@ -55,6 +55,19 @@ of the person, since the app may still know them.
   `site:<the admin's sign-in email>`. Helper: [`src/lib/admin/app-access.ts`](src/lib/admin/app-access.ts);
   every change posts to [`/api/admin/app-access`](src/pages/api/admin/app-access.ts) with an
   `action` and comes back to the section with a flash.
+- **Orders reach the app within minutes: the entitlement outbox** (migrations 0111–0113,
+  7 Dec 2026). Triggers on `course_registrations` (insert; a change to status, payment,
+  refund, activation, product, email, installments, `paid_through`,
+  `installment_lapse_at`; delete) and `workshop_registrations` (payment status, email,
+  delete) write one row each to **`app_entitlement_events`** (source, id, lowercased
+  email; no payload). The app drains it every 5 minutes and re-reads those orders. It is
+  the one `app_` table the site's database writes, and it is the database doing it, never
+  site code. Before it existed a new order only reached a member already signed in to the
+  app at their next sign-in or the app's 04:00 Brussels reconcile, so buyers on the day of
+  the Forgiveness Course's first class could not open it (6 Dec 2026). The same
+  migrations add `activated_at` and `installment_lapse_at` (the app's contract; no site
+  code writes them yet). A trigger fires inside the statement that fired it, so keep its
+  insert unable to fail: both source tables' `email` is NOT NULL.
 - **Deploy order: the app first.** Until the app is deployed with its `SiteAdmin`
   entrypoint, and in local `astro dev` (no binding), the section says the app does not
   answer; the rest of the page is untouched. A preview version talks to the **production**
