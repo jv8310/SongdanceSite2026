@@ -178,6 +178,30 @@ const NL: Record<string, StepCopy> = {
     title: 'Hoe was dat voor jou — wat ging makkelijk, wat was uitdagend?',
     placeholder: 'Schrijf in een paar zinnen wat naar boven komt.',
   },
+  gender: {
+    title: 'Hoe omschrijf je je gender?',
+    options: { woman: 'Vrouw', man: 'Man', other: 'Anders', prefer_not: 'Zeg ik liever niet' },
+  },
+  therapist: {
+    title: 'Ben je momenteel in begeleiding bij een therapeut of psycholoog?',
+    options: { yes: 'Ja', no: 'Nee' },
+  },
+  therapist_kind: {
+    title: 'Wat voor begeleiding ongeveer?',
+    placeholder: 'Bv. psycholoog, traumatherapeut, somatisch therapeut, coach, ander…',
+  },
+  therapist_discussed: {
+    title: 'Heb je deze retreat met hen besproken?',
+    options: { yes: 'Ja', no: 'Nee', not_yet: 'Nog niet' },
+  },
+  psychiatric_care: {
+    title: 'Ben je momenteel onder psychiatrische zorg (bij een psychiater of in een psychiatrische setting)?',
+    options: { yes: 'Ja', no: 'Nee' },
+  },
+  psychiatric_care_discussed: {
+    title: 'Heb je deze retreat met je psychiater besproken?',
+    options: { yes: 'Ja', no: 'Nee', not_yet: 'Nog niet' },
+  },
   current_therapy: {
     title: 'Ben je momenteel in therapeutische of psychiatrische begeleiding?',
     options: { yes: 'Ja', no: 'Nee' },
@@ -420,6 +444,30 @@ const EN: Record<string, StepCopy> = {
     title: 'How was that for you — what came easily, what was challenging?',
     placeholder: 'A few sentences. Whatever comes.',
   },
+  gender: {
+    title: 'How do you describe your gender?',
+    options: { woman: 'Woman', man: 'Man', other: 'Other', prefer_not: 'I’d rather not say' },
+  },
+  therapist: {
+    title: 'Are you currently seeing a therapist or psychologist?',
+    options: { yes: 'Yes', no: 'No' },
+  },
+  therapist_kind: {
+    title: 'Roughly what kind of practitioner?',
+    placeholder: 'E.g. psychologist, trauma therapist, somatic therapist, coach, other…',
+  },
+  therapist_discussed: {
+    title: 'Have you discussed this retreat with them?',
+    options: { yes: 'Yes', no: 'No', not_yet: 'Not yet' },
+  },
+  psychiatric_care: {
+    title: 'Are you currently in psychiatric care (with a psychiatrist or in a psychiatric setting)?',
+    options: { yes: 'Yes', no: 'No' },
+  },
+  psychiatric_care_discussed: {
+    title: 'Have you discussed this retreat with your psychiatrist?',
+    options: { yes: 'Yes', no: 'No', not_yet: 'Not yet' },
+  },
   current_therapy: {
     title: 'Are you currently in therapeutic or psychiatric care?',
     options: { yes: 'Yes', no: 'No' },
@@ -609,8 +657,12 @@ const COURSE_NL: Record<string, StepCopy> = {
     title: 'Wat wil je leren in deze cursus?',
     placeholder: 'Een voorzichtig antwoord is ook welkom.',
   },
-  current_therapy_discussed: {
-    title: 'Heb je deze cursus met je begeleider besproken?',
+  therapist_discussed: {
+    title: 'Heb je deze cursus met hen besproken?',
+    options: { yes: 'Ja', no: 'Nee', not_yet: 'Nog niet' },
+  },
+  psychiatric_care_discussed: {
+    title: 'Heb je deze cursus met je psychiater besproken?',
     options: { yes: 'Ja', no: 'Nee', not_yet: 'Nog niet' },
   },
   support_network: {
@@ -647,8 +699,12 @@ const COURSE_EN: Record<string, StepCopy> = {
     title: 'What would you like to learn in this course?',
     placeholder: 'A tentative answer is welcome.',
   },
-  current_therapy_discussed: {
+  therapist_discussed: {
     title: 'Have you discussed this course with them?',
+    options: { yes: 'Yes', no: 'No', not_yet: 'Not yet' },
+  },
+  psychiatric_care_discussed: {
+    title: 'Have you discussed this course with your psychiatrist?',
     options: { yes: 'Yes', no: 'No', not_yet: 'Not yet' },
   },
   support_network: {
@@ -681,6 +737,24 @@ const COURSE_COPY: Record<Locale, Record<string, StepCopy>> = { nl: COURSE_NL, e
 export const REVIEW_NOTE: Record<Locale, string> = {
   nl: 'Je antwoorden van de vorige keer staan al ingevuld. Kijk ze na en pas aan wat nu anders is.',
   en: 'Your answers from last time are already filled in. Look them over and change what is different now.',
+};
+
+// When an intake carries answers over from one sent in the last year (a flow
+// with onlyNew): the welcome says so, and "anything else" asks what changed.
+export const CARRIED_NOTE: Record<Locale, string> = {
+  nl: 'Je vulde onlangs al een intake in. Die antwoorden nemen we mee, dus je krijgt hier alleen de vragen die nieuw zijn.',
+  en: 'You sent an intake recently. We keep those answers, so here you only get the questions that are new.',
+};
+
+export const CHANGED_SINCE: Record<Locale, { title: string; placeholder: string }> = {
+  nl: {
+    title: 'Is er sinds je vorige intake iets veranderd, of wil je ons nog iets laten weten?',
+    placeholder: 'Schrijf wat het ook is, of laat leeg.',
+  },
+  en: {
+    title: 'Has anything changed since your last intake, or is there anything else you want us to know?',
+    placeholder: 'Write whatever it is, or leave blank.',
+  },
 };
 
 // The copy of one intake: the retreat's, with the course's own words over it.

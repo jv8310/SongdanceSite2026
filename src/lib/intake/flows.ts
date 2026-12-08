@@ -5,7 +5,8 @@
 // A flow is stored on the program (`intake_retreats.flow_json`, migration
 // 0115) as:
 //   { "steps": ["full_name", "email", …],   // the built-in questions it asks
-//     "extra": { title?, why?, questions: [...] } }   // its own questions
+//     "extra": { title?, why?, questions: [...] },   // its own questions
+//     "onlyNew": true }   // a returning person answers only what is new
 // No flow = the default for its kind: a course the shared core, a retreat
 // every question (steps.ts `stepsForKind`). `extra` has the shape of a
 // retreat's travel section (transport.ts) and is checked by the same
@@ -17,7 +18,7 @@
 // intake"; Claude reads and changes flows through the app's connector
 // (AppBridge `intakeFlows` / `saveIntakeFlow`), never the answers.
 
-import { STEPS, stepsForKind, type StepDef } from './steps';
+import { ASKABLE_STEPS, STEPS, stepsForKind, type StepDef } from './steps';
 import type { IntakeKind } from './events';
 import type { Locale, StepCopy } from './copy';
 import {
@@ -30,7 +31,16 @@ import {
 export interface IntakeFlow {
   steps: string[];
   extra: TransportSection | null;
+  // Someone who sent an intake in the last year, opening this one from their
+  // own invitation, is asked only the questions they have not answered yet;
+  // the rest is carried over (the upgrade from the 12 weeks to the
+  // certification course: Jacob, 8 Dec 2026, "a small additional intake").
+  onlyNew?: boolean;
 }
+
+// How recent an earlier intake must be for its answers to be carried over
+// rather than shown again for review.
+export const CARRY_OVER_DAYS = 365;
 
 // Asked by every flow: who it is, and the agreements (the submit step).
 export const ALWAYS_ASKED = ['welcome', 'full_name', 'email', 'consent'] as const;
@@ -40,6 +50,7 @@ export const extraStepKey = (q: TransportQuestion | string): string =>
   `${EXTRA_PREFIX}${typeof q === 'string' ? q : q.key}`;
 
 const BUILT_IN_KEYS = new Set(STEPS.map((s) => s.key));
+const ASKABLE_KEYS = new Set(ASKABLE_STEPS.map((s) => s.key));
 
 export type FlowCheck = { ok: true; flow: IntakeFlow } | { ok: false; errors: string[] };
 
@@ -50,7 +61,7 @@ export function validateFlow(raw: unknown): FlowCheck {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     return { ok: false, errors: ['A flow is an object with "steps" and optionally "extra".'] };
   }
-  const r = raw as { steps?: unknown; extra?: unknown };
+  const r = raw as { steps?: unknown; extra?: unknown; onlyNew?: unknown };
   if (!Array.isArray(r.steps)) {
     return { ok: false, errors: ['"steps" must be a list of question keys.'] };
   }
@@ -58,6 +69,10 @@ export function validateFlow(raw: unknown): FlowCheck {
   for (const k of r.steps) {
     if (typeof k !== 'string' || !BUILT_IN_KEYS.has(k)) {
       errors.push(`Unknown question key: ${JSON.stringify(k)}.`);
+      continue;
+    }
+    if (!ASKABLE_KEYS.has(k)) {
+      errors.push(`"${k}" is no longer asked (therapy and psychiatric care are now two questions: therapist, psychiatric_care).`);
       continue;
     }
     chosen.add(k);
@@ -81,8 +96,18 @@ export function validateFlow(raw: unknown): FlowCheck {
       errors.push(...check.errors.map((e) => `Own questions: ${e}`));
     }
   }
+  if (r.onlyNew !== undefined && r.onlyNew !== null && typeof r.onlyNew !== 'boolean') {
+    errors.push('"onlyNew" is true or false.');
+  }
   if (errors.length) return { ok: false, errors };
-  return { ok: true, flow: { steps: STEPS.filter((s) => chosen.has(s.key)).map((s) => s.key), extra } };
+  return {
+    ok: true,
+    flow: {
+      steps: STEPS.filter((s) => chosen.has(s.key)).map((s) => s.key),
+      extra,
+      ...(r.onlyNew === true ? { onlyNew: true } : {}),
+    },
+  };
 }
 
 export function flowFromJson(json: string | null | undefined): IntakeFlow | null {
@@ -162,12 +187,18 @@ export function describeFlow(
   kind: IntakeKind,
   flow: IntakeFlow | null | undefined,
   copy: Record<string, StepCopy>,
-): { isDefault: boolean; steps: { key: string; title: string; scope: 'core' | 'retreat' }[]; extra: TransportSection | null } {
+): {
+  isDefault: boolean;
+  steps: { key: string; title: string; scope: 'core' | 'retreat' }[];
+  extra: TransportSection | null;
+  onlyNew: boolean;
+} {
   return {
     isDefault: !flow,
+    onlyNew: !!flow?.onlyNew,
     steps: builtInStepsFor(kind, flow)
       .filter((s) => s.type !== 'intro' && s.type !== 'pause')
-      .map((s) => ({ key: s.key, title: copy[s.key]?.title ?? s.key, scope: s.scope ?? 'core' })),
+      .map((s) => ({ key: s.key, title: copy[s.key]?.title ?? s.key, scope: s.scope === 'retreat' ? ('retreat' as const) : ('core' as const) })),
     extra: flow?.extra ?? null,
   };
 }

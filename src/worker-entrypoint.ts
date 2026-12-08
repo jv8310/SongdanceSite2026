@@ -11,6 +11,7 @@
 // astro.config.mjs. The adapter calls `createExports(manifest)` at
 // worker init and uses the `default` export as the worker object.
 
+import { intakeCardsFor } from './lib/intake/course-card';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { createExports as baseCreateExports } from '@astrojs/cloudflare/entrypoints/server.js';
 import { ordersForApp, refundFromApp } from './lib/app-bridge/refund';
@@ -235,6 +236,18 @@ export class AppBridge extends WorkerEntrypoint<Env> {
     return saveIntakeFlowForApp(this.env, input, (payload) =>
       logEventSafe(this.env.DB, { registration_id: null, kind: 'app.intake_flow', source: 'app', payload }),
     );
+  }
+
+  // The intake card in the member app (src/lib/intake/course-card.ts): which
+  // course intakes a member still owes, each with their own link. Only "due"
+  // and the link cross: never an answer or an outcome.
+  async intakeCards(input: { emails: string[] }) {
+    try {
+      const emails = Array.isArray(input?.emails) ? input.emails.filter((e) => typeof e === 'string') : [];
+      return { ok: true as const, cards: await intakeCardsFor(this.env.DB, emails) };
+    } catch (err) {
+      return { ok: false as const, error: 'failed', message: String((err as Error)?.message ?? err) };
+    }
   }
 
   // Who bought a course, by first and last name, one line per address

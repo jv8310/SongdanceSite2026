@@ -23,6 +23,7 @@ export interface FlowOverviewRow {
     isDefault: boolean;
     steps: { key: string; title: string; scope: 'core' | 'retreat' }[];
     extra: TransportSection | null;
+    onlyNew: boolean;
   } | null;
 }
 
@@ -84,7 +85,9 @@ export async function listFlowOverview(db: D1Database): Promise<FlowOverviewRow[
     rows.push({
       product,
       program: view,
-      flow: view.active ? describeFlow(kind, flow, stepCopyForKind('en', kind)) : null,
+      // Shown while off too, so a course's questions can be made ready
+      // before its intake is switched on.
+      flow: describeFlow(kind, flow, stepCopyForKind('en', kind)),
     });
   };
   for (const p of products) add(p, byProduct.get(p.id));
@@ -125,8 +128,10 @@ export async function saveIntakeFlow(
 }
 
 // Gives a product an intake: a program keyed by the product's slug, of the
-// product's kind, with the default questions. A program that exists is
-// switched on again.
+// product's kind, with the default questions. A retreat's is on at once (its
+// guests are invited by hand from the retreat page); a course's is made
+// switched off, so its questions can be set before new students see the card
+// in the app. A program that exists is left as it is.
 export async function createIntakeForProduct(
   db: D1Database,
   productId: number,
@@ -142,27 +147,46 @@ export async function createIntakeForProduct(
     .first<{ slug: string }>();
   if (existing) {
     await db
-      .prepare(`UPDATE intake_retreats SET active = 1, product_id = ?, updated_at = datetime('now') WHERE slug = ?`)
+      .prepare(`UPDATE intake_retreats SET product_id = ?, updated_at = datetime('now') WHERE slug = ?`)
       .bind(product.id, existing.slug)
       .run();
     return { ok: true, slug: existing.slug };
   }
+  const on = product.type === 'retreat' ? 1 : 0;
   await db
     .prepare(
       `INSERT INTO intake_retreats (slug, name, active, invite_locale, kind, product_id)
-       VALUES (?, ?, 1, 'en', ?, ?)`,
+       VALUES (?, ?, ?, 'en', ?, ?)`,
     )
-    .bind(product.slug, product.name, product.type, product.id)
+    .bind(product.slug, product.name, on, product.type, product.id)
     .run();
+  if (on) await setIntakeActive(db, product.slug, true);
   return { ok: true, slug: product.slug };
 }
 
 // "No intake" for a program: switched off, nothing deleted (its intakes and
 // invitations stay).
+// Switching on records when (active_since, migration 0116): the app's card
+// asks only students who got the course from then on.
 export async function setIntakeActive(db: D1Database, slug: string, active: boolean): Promise<boolean> {
-  const r = await db
-    .prepare(`UPDATE intake_retreats SET active = ?, updated_at = datetime('now') WHERE slug = ?`)
-    .bind(active ? 1 : 0, slug)
-    .run();
-  return (r.meta?.changes ?? 0) > 0;
+  try {
+    const r = await db
+      .prepare(
+        `UPDATE intake_retreats
+            SET active = ?,
+                active_since = CASE WHEN ? = 1 THEN COALESCE(CASE WHEN active = 1 THEN active_since END, datetime('now')) ELSE NULL END,
+                updated_at = datetime('now')
+          WHERE slug = ?`,
+      )
+      .bind(active ? 1 : 0, active ? 1 : 0, slug)
+      .run();
+    return (r.meta?.changes ?? 0) > 0;
+  } catch {
+    // Before migration 0116.
+    const r = await db
+      .prepare(`UPDATE intake_retreats SET active = ?, updated_at = datetime('now') WHERE slug = ?`)
+      .bind(active ? 1 : 0, slug)
+      .run();
+    return (r.meta?.changes ?? 0) > 0;
+  }
 }

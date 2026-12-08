@@ -75,8 +75,9 @@ export async function buildWeeklyReport(db: D1Database, now: Date): Promise<Week
           `SELECT COALESCE(r.name, i.retreat_slug) AS program, COUNT(*) AS count
              FROM intake_invitations i
              JOIN intake_retreats r ON r.slug = i.retreat_slug AND r.active = 1
-            WHERE i.submitted_at IS NULL AND i.invitation_sent_at IS NOT NULL
-              AND i.invitation_sent_at <= ?
+            WHERE i.submitted_at IS NULL
+              AND (i.invitation_sent_at IS NOT NULL OR r.kind = 'course')
+              AND COALESCE(i.invitation_sent_at, i.created_at) <= ?
             GROUP BY program ORDER BY program`,
         )
         .bind(since)
@@ -125,8 +126,8 @@ export function renderWeeklyReport(report: WeeklyReport): { subject: string; tex
   const older = report.unassessed.filter((u) => !report.intakes.some((i) => i.id === u.id));
   section('Older intakes still without an assessment', older);
   if (report.waiting.length) {
-    text.push('Invited a week ago or more, no intake yet');
-    html.push('<h3 style="font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Invited a week ago or more, no intake yet</h3><ul>');
+    text.push('Asked a week ago or more (by email or the card in the app), no intake yet');
+    html.push('<h3 style="font-family:Helvetica,Arial,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase">Asked a week ago or more (by email or the card in the app), no intake yet</h3><ul>');
     for (const w of report.waiting) {
       text.push(`- ${w.program}: ${w.count}`);
       html.push(`<li>${escapeHtml(w.program)}: ${w.count}</li>`);

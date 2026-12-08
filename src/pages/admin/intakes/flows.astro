@@ -3,7 +3,7 @@ import '../../../styles/admin.css';
 import Layout from '../../../layouts/Layout.astro';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
 import { listFlowOverview } from '../../../lib/intake/flows-db';
-import { STEPS } from '../../../lib/intake/steps';
+import { ASKABLE_STEPS } from '../../../lib/intake/steps';
 import { STEP_COPY } from '../../../lib/intake/copy';
 import { ALWAYS_ASKED } from '../../../lib/intake/flows';
 
@@ -25,7 +25,7 @@ try {
 const flash = Astro.url.searchParams.get('flash');
 const tone = Astro.url.searchParams.get('tone') === 'warn' ? 'warn' : 'ok';
 
-const questions = STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause');
+const questions = ASKABLE_STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause');
 const always = new Set<string>(ALWAYS_ASKED);
 const title = (key: string) => STEP_COPY.en[key]?.title ?? key;
 const withIntake = rows.filter((r) => r.flow).length;
@@ -63,9 +63,11 @@ const withIntake = rows.filter((r) => r.flow).length;
               <strong>{r.product?.name ?? r.program?.name}</strong>
               {' · '}{r.product?.type ?? r.program?.kind}
               {' · '}
-              {r.flow
-                ? <span class="adm-pill adm-pill--class-veilig">{r.flow.isDefault ? 'Default questions' : 'Own choice'} · {r.flow.steps.length + (r.flow.extra?.questions.length ?? 0)} questions</span>
-                : <span class="adm-pill adm-pill--class-none">No intake</span>}
+              {r.flow && r.program?.active
+                ? <span class="adm-pill adm-pill--class-veilig">On · {r.flow.isDefault ? 'Default questions' : 'Own choice'} · {r.flow.steps.length + (r.flow.extra?.questions.length ?? 0)} questions</span>
+                : r.flow
+                  ? <span class="adm-pill adm-pill--class-none">Off · {r.flow.steps.length + (r.flow.extra?.questions.length ?? 0)} questions ready</span>
+                  : <span class="adm-pill adm-pill--class-none">No intake</span>}
             </summary>
 
             {!r.program && r.product && (
@@ -80,11 +82,12 @@ const withIntake = rows.filter((r) => r.flow).length;
               <form method="POST" action="/api/admin/intake-flow">
                 <input type="hidden" name="action" value="on" />
                 <input type="hidden" name="slug" value={r.program.slug} />
+                <p class="adm-sub">Off. Set the questions below, then switch it on.{r.program.kind === 'course' ? ' From then on, new students of this course see a card in the app asking for their intake; students who already have the course never do.' : ''}</p>
                 <button class="adm-btn adm-btn--solid" type="submit">Switch the intake on</button>
               </form>
             )}
 
-            {r.program && r.program.active && r.flow && (
+            {r.program && r.flow && (
               <div>
                 <p class="adm-sub">
                   Link: <a href={r.program.link} target="_blank" rel="noopener">{r.program.link}</a>
@@ -110,6 +113,10 @@ const withIntake = rows.filter((r) => r.flow).length;
                     <span>Own questions (JSON, the travel questions' shape: why + questions; leave empty for none)</span>
                     <textarea name="extra" rows="6" style="width:100%;font-family:ui-monospace,monospace">{r.flow.extra ? JSON.stringify(r.flow.extra, null, 2) : ''}</textarea>
                   </label>
+                  <label style="display:block;margin-top:12px">
+                    <input type="checkbox" name="onlyNew" value="1" checked={r.flow.onlyNew} />
+                    {' '}Ask only what is new: someone who sent an intake in the last year answers only the questions they haven't answered yet (the upgrade from the 12 weeks to the certification course)
+                  </label>
                   <button class="adm-btn adm-btn--solid" type="submit">Save the questions</button>
                 </form>
                 <form method="POST" action="/api/admin/intake-flow" style="display:inline">
@@ -118,10 +125,10 @@ const withIntake = rows.filter((r) => r.flow).length;
                   <button class="adm-btn" type="submit" disabled={r.flow.isDefault}>Back to the default</button>
                 </form>
                 <form method="POST" action="/api/admin/intake-flow" style="display:inline"
-                  onsubmit="return confirm('No intake for this one? Its intakes and invitations are kept.')">
+                  onsubmit="return confirm('Switch this intake off? Its intakes are kept, and the app stops showing the card.')">
                   <input type="hidden" name="action" value="off" />
                   <input type="hidden" name="slug" value={r.program.slug} />
-                  <button class="adm-btn adm-btn--danger" type="submit">No intake</button>
+                  <button class="adm-btn adm-btn--danger" type="submit" disabled={!r.program.active}>Switch off</button>
                 </form>
               </div>
             )}

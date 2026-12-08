@@ -49,12 +49,17 @@ test('three classifications; the old four read as their new one', () => {
   assert.equal(parseClassification('no heading'), null);
 });
 
-test('a course asks the shared core; a retreat asks everything', () => {
+test('a course asks the shared core; a retreat asks everything still asked', () => {
   const course = stepsForKind('course').map((s) => s.key);
   const retreat = stepsForKind('retreat').map((s) => s.key);
-  assert.deepEqual(retreat, STEPS.map((s) => s.key));
-  for (const key of ['full_name', 'email', 'phone', 'current_therapy', 'current_therapy_discussed',
-    'medication', 'dissociation', 'diagnoses', 'suicidality', 'support_network', 'consent']) {
+  assert.deepEqual(retreat, STEPS.filter((s) => s.scope !== 'retired').map((s) => s.key));
+  // Therapy and psychiatric care are two questions (8 Dec 2026); the old one is asked by none.
+  for (const key of ['current_therapy', 'current_therapy_discipline', 'current_therapy_discussed']) {
+    assert.ok(!course.includes(key) && !retreat.includes(key), `${key} is retired`);
+  }
+  assert.ok(!course.includes('prior_with_jacob') && retreat.includes('prior_with_jacob'));
+  for (const key of ['full_name', 'email', 'phone', 'age', 'gender', 'therapist', 'therapist_discussed',
+    'psychiatric_care', 'psychiatric_care_discussed', 'medication', 'dissociation', 'diagnoses', 'suicidality', 'support_network', 'consent']) {
     assert.ok(course.includes(key), `course asks ${key}`);
   }
   for (const key of ['sleep', 'energy', 'substances', 'trauma_history', 'medication_category',
@@ -255,6 +260,7 @@ test('the assessor reads the own questions', () => {
 function flowsDb() {
   const db = fakeD1();
   db.sql.exec(migration('0115_intake_unified.sql'));
+  db.sql.exec(migration('0116_intake_active_since.sql'));
   db.sql.exec(`ALTER TABLE intake_retreats ADD COLUMN product_id INTEGER;
     ALTER TABLE intake_retreats ADD COLUMN invite_locale TEXT NOT NULL DEFAULT 'nl';
     CREATE TABLE products (id INTEGER PRIMARY KEY, slug TEXT, name TEXT, type TEXT, active INTEGER DEFAULT 1);
@@ -263,7 +269,11 @@ function flowsDb() {
     CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, registration_id INTEGER, kind TEXT, source TEXT,
       external_id TEXT, payload_json TEXT, created_at TEXT DEFAULT (datetime('now')));
     CREATE UNIQUE INDEX idx_events_external_id ON events(external_id) WHERE external_id IS NOT NULL;
-    CREATE TABLE intake_invitations (id TEXT, retreat_slug TEXT, email TEXT, invitation_sent_at TEXT, submitted_at TEXT);`);
+    CREATE TABLE intake_invitations (id TEXT, token TEXT UNIQUE, retreat_slug TEXT, first_name TEXT, email TEXT,
+      full_name TEXT, invitation_sent_at TEXT, submitted_at TEXT, created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE (retreat_slug, email));
+    CREATE TABLE course_registrations (id INTEGER PRIMARY KEY, email TEXT, first_name TEXT, last_name TEXT,
+      product_slug TEXT, status TEXT, created_at TEXT, paid_at TEXT);`);
   return db;
 }
 
@@ -290,11 +300,19 @@ test("Claude's tools: every course and retreat, create, choose questions, no int
   assert.deepEqual(course.flow.steps.map((s) => s.key), ['full_name', 'email', 'phone', 'suicidality', 'consent']);
   assert.equal(course.program.kind, 'course');
 
+  // A course's intake is made switched off, its questions ready to set.
+  assert.equal(course.program.active, false);
+  r = await saveIntakeFlowForApp({ DB: db }, { actor: 't', action: 'on', slug: 'svh-12week' }, log);
+  assert.ok(r.ok);
+  all = await intakeFlowsForApp({ DB: db });
+  assert.equal(all.programs.find((p) => p.program?.slug === 'svh-12week').program.active, true);
   r = await saveIntakeFlowForApp({ DB: db }, { actor: 't', action: 'off', slug: 'svh-12week' }, log);
   assert.ok(r.ok);
   all = await intakeFlowsForApp({ DB: db });
-  assert.equal(all.programs.find((p) => p.program?.slug === 'svh-12week').flow, null);
-  assert.equal(logs.length, 3); // create, save, off; the refused save is not logged
+  const off = all.programs.find((p) => p.program?.slug === 'svh-12week');
+  assert.equal(off.program.active, false);
+  assert.ok(off.flow); // its questions stay, ready for switching on again
+  assert.equal(logs.length, 4); // create, save, on, off; the refused save is not logged
   assert.equal(JSON.stringify(all).includes('payload'), false); // never an answer
 });
 
@@ -314,7 +332,9 @@ test('the weekly report: Mondays from 08:00 Brussels, once a week, no answers', 
   ins.run('b', 'b@x.test', 'Bo', 'SAFE', '2026-12-13 10:00:00');
   ins.run('c', 'c@x.test', 'Cy', null, '2026-11-01 10:00:00'); // old, never assessed
   ins.run('z', 'z@x.test', 'Zed', 'KEEP AN EYE', '2026-11-20 10:00:00'); // before the week
-  db.sql.exec(`INSERT INTO intake_invitations VALUES ('i1', 'd', 'w@x.test', '2026-12-01 09:00:00', NULL)`);
+  db.sql.exec(`INSERT INTO intake_invitations (id, token, retreat_slug, email, invitation_sent_at, created_at)
+    VALUES ('i1', 't1', 'd', 'w@x.test', '2026-12-01 09:00:00', '2026-12-01 09:00:00'),
+           ('i2', 't2', 'd', 'v@x.test', NULL, '2026-12-01 09:00:00')`); // i2: pasted, never sent: not counted
 
   const sent = [];
   const send = async (m) => (sent.push(m), { ok: true });
@@ -330,4 +350,62 @@ test('the weekly report: Mondays from 08:00 Brussels, once a week, no answers', 
   assert.match(m.text, /Dolphin & Sound: 1/);
   assert.doesNotMatch(m.text, /Zed/);
   assert.doesNotMatch(m.text + m.html, /DO-NOT-MAIL|regular/);
+});
+
+const { carriedKeys } = await import('../src/lib/intake/record.ts');
+const { intakeCardsFor } = await import('../src/lib/intake/course-card.ts');
+const { setIntakeActive, createIntakeForProduct } = await import('../src/lib/intake/flows-db.ts');
+
+test('the upgrade asks only what is new: answers of the last year carried over', () => {
+  const ok = validateFlow({ steps: ['phone'], onlyNew: true });
+  assert.ok(ok.ok && ok.flow.onlyNew === true);
+  assert.equal(validateFlow({ steps: ['phone'], onlyNew: 'yes' }).ok, false);
+  assert.equal('onlyNew' in validateFlow({ steps: ['phone'] }).flow, false);
+
+  const seed = { phone: '1', medication: 'no', anything_else: 'x' };
+  const now = new Date('2026-12-08T10:00:00Z');
+  assert.deepEqual(carriedKeys(seed, '2026-09-01 10:00:00', true, 365, now), ['phone', 'medication']);
+  assert.deepEqual(carriedKeys(seed, '2025-11-01 10:00:00', true, 365, now), []); // more than a year
+  assert.deepEqual(carriedKeys(seed, '2026-09-01 10:00:00', false, 365, now), []); // the flow asks it all
+  assert.deepEqual(carriedKeys(seed, null, true, 365, now), []);
+
+  const msg = buildAssessorUserMessage({
+    event: { kind: 'course', label: { nl: 'Cert', en: 'Cert' }, flavour: 'x', flow: { steps: ['phone'], extra: null, onlyNew: true } },
+    locale: 'en',
+    answers: { full_name: 'A', email: 'a@x.test', phone: '1', _carried: ['phone'] },
+  });
+  assert.match(msg, /\(eerdere intake\)\nA: 1/);
+});
+
+test('the card in the app: only new students, one invitation, gone once sent', async () => {
+  const db = flowsDb();
+  db.sql.exec(`INSERT INTO products (id, slug, name, type) VALUES (4, 'cc-cert', 'Certification course', 'course')`);
+  assert.deepEqual(await createIntakeForProduct(db, 4), { ok: true, slug: 'cc-cert' });
+  const cr = db.sql.prepare(`INSERT INTO course_registrations (email, first_name, last_name, product_slug, status, created_at, paid_at) VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  cr.run('Old@x.test', 'Old', 'One', 'cc-cert', 'paid', '2026-01-01 10:00:00', '2026-01-01 10:00:00');
+  assert.deepEqual(await intakeCardsFor(db, ['old@x.test']), []); // off: nobody
+
+  assert.ok(await setIntakeActive(db, 'cc-cert', true));
+  const since = db.sql.prepare(`SELECT active_since FROM intake_retreats WHERE slug = 'cc-cert'`).get().active_since;
+  assert.ok(since);
+  cr.run('New@x.test', 'New', 'Student', 'cc-cert', 'paid', '2099-01-01 10:00:00', '2099-01-01 10:00:00');
+  cr.run('pend@x.test', 'P', null, 'cc-cert', 'pending', '2099-01-01 10:00:00', null);
+
+  assert.deepEqual(await intakeCardsFor(db, ['old@x.test']), []); // had the course before: never a card
+  assert.deepEqual(await intakeCardsFor(db, ['pend@x.test']), []); // not paid
+  const [card] = await intakeCardsFor(db, ['new@x.test', 'other@x.test']);
+  assert.equal(card.productSlug, 'cc-cert');
+  assert.match(card.link, /^https:\/\/songdance\.co\/intake\?inv=[^&]+&taal=en$/);
+  const again = await intakeCardsFor(db, ['new@x.test']);
+  assert.equal(again[0].link, card.link); // the same invitation, never a second
+  const inv = db.sql.prepare(`SELECT full_name, invitation_sent_at FROM intake_invitations`).all();
+  assert.deepEqual(inv.map((r) => [r.full_name, r.invitation_sent_at]), [['New Student', null]]); // never emailed
+
+  assert.ok(await setIntakeActive(db, 'cc-cert', true)); // switching on again keeps the first moment
+  assert.equal(db.sql.prepare(`SELECT active_since FROM intake_retreats WHERE slug = 'cc-cert'`).get().active_since, since);
+
+  db.sql.exec(`INSERT INTO intake_submissions (id, event_code, locale, email, full_name, payload_json) VALUES ('s1', 'cc-cert', 'en', 'new@x.test', 'New', '{}')`);
+  assert.deepEqual(await intakeCardsFor(db, ['new@x.test']), []); // sent: the card goes
+  assert.ok(await setIntakeActive(db, 'cc-cert', false));
+  assert.equal(db.sql.prepare(`SELECT active_since FROM intake_retreats WHERE slug = 'cc-cert'`).get().active_since, null);
 });

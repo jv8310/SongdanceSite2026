@@ -134,6 +134,19 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
     }
   }
 
+  // Which answers were carried over from an earlier intake (a flow that asks
+  // only what is new): only behind an invitation, only keys this intake asks.
+  {
+    const askedKeys = new Set(asked.map((st) => st.key));
+    const raw = (answers as Record<string, unknown>)._carried;
+    const kept =
+      inviteToken && event.flow?.onlyNew && Array.isArray(raw)
+        ? raw.filter((k): k is string => typeof k === 'string' && askedKeys.has(k)).slice(0, 80)
+        : [];
+    if (kept.length > 0) (answers as Record<string, unknown>)._carried = kept;
+    else delete (answers as Record<string, unknown>)._carried;
+  }
+
   // The retreat's travel questions, when it has any (transport.ts). Checked
   // server-side like every other required answer.
   const transport: TransportSection | null = db

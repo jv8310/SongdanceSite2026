@@ -5,9 +5,10 @@ import Layout from '../layouts/Layout.astro';
 import '../styles/intake.css';
 
 import { resolveEventWithDb } from '../lib/intake/events';
-import { resolveLocale, SHARED, REVIEW_NOTE, stepCopyForKind } from '../lib/intake/copy';
+import { resolveLocale, SHARED, REVIEW_NOTE, CARRIED_NOTE, CHANGED_SINCE, stepCopyForKind } from '../lib/intake/copy';
 import { flowSteps } from '../lib/intake/flows';
-import { earlierAnswersForInvitee } from '../lib/intake/record';
+import { carriedKeys, earlierIntakeForInvitee } from '../lib/intake/record';
+import { CARRY_OVER_DAYS } from '../lib/intake/flows';
 import { getInvitationByToken } from '../lib/intake/invitations';
 import { getRetreat } from '../lib/intake/retreats-db';
 import {
@@ -94,11 +95,24 @@ let copy = built.copy;
 // answered last time (any course or retreat) instead of starting again.
 // Never without a valid token: health answers are not shown to whoever
 // types an address.
-const seed: Record<string, unknown> =
+const earlier =
   mode === 'full' && inviteToken && prefill.email && db && !previewDraft
-    ? await earlierAnswersForInvitee(db, prefill.email, kindSteps)
-    : {};
-if (Object.keys(seed).length > 0 && copy.welcome) {
+    ? await earlierIntakeForInvitee(db, prefill.email, kindSteps)
+    : { seed: {} as Record<string, unknown>, at: null };
+const seed: Record<string, unknown> = earlier.seed;
+// A flow that asks only what is new (the upgrade from the 12 weeks to the
+// certification course): answers from an intake of the last year are carried
+// over and their screens skipped; the rest is asked as usual.
+const carried = carriedKeys(seed, earlier.at, event.flow?.onlyNew, CARRY_OVER_DAYS);
+if (carried.length > 0) {
+  copy = {
+    ...copy,
+    ...(copy.welcome
+      ? { welcome: { ...copy.welcome, body: `${copy.welcome.body ?? ''}\n\n${CARRIED_NOTE[locale]}` } }
+      : {}),
+    ...(copy.anything_else ? { anything_else: { ...copy.anything_else, ...CHANGED_SINCE[locale] } } : {}),
+  };
+} else if (Object.keys(seed).length > 0 && copy.welcome) {
   copy = {
     ...copy,
     welcome: { ...copy.welcome, body: `${copy.welcome.body ?? ''}\n\n${REVIEW_NOTE[locale]}` },
@@ -116,9 +130,12 @@ if (previewDraft) langSwitchParams.set('preview', 'draft');
 langSwitchParams.set('taal', otherLocale);
 const langSwitchUrl = `/intake?${langSwitchParams.toString()}`;
 
-const prefilledKeys = Object.entries(prefill)
-  .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
-  .map(([k]) => k);
+const prefilledKeys = [
+  ...Object.entries(prefill)
+    .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+    .map(([k]) => k),
+  ...carried,
+];
 
 // Config blob the client script will read on boot.
 const config = {
@@ -131,6 +148,7 @@ const config = {
   prefill,
   prefilledKeys,
   seed,
+  carried,
   shared: {
     // progressOf is recreated client-side — JSON can't carry functions.
     brand: shared.brand,

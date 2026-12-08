@@ -2140,10 +2140,38 @@ and "further investigation" are gone). Migration 0115.
   invitations a week old with nothing back, each linked to the admin. **Names, programs and
   outcomes only**, never an answer or an assessment's text. Claimed once a week in `events`
   (`intake-weekly-<Monday's date>`), released on a failed send.
-- **Not built yet**: the course gate in the member app (the app keeps one word per course,
-  waiting / open / held, and opens the site's form), a "My intake" page, the checkout
-  acknowledgment, and invitation emails worded for a course (`send.ts` still speaks of a
-  retreat). Tested by `npm test` (`tests/intake.test.mjs`, the migration on an in-memory SQLite).
+- **The 12 weeks and the certification course** (8 Dec 2026, Jacob): each course has its own
+  intake (`svh-12week`; `cc-cert` and `cc-bundle` with the same questions: the core plus the
+  certification's own). **A flow may ask only what is new** (`onlyNew`, the admin's "Ask only
+  what is new" tick): someone who sent an intake within `CARRY_OVER_DAYS` (365), opening this
+  one from their own invitation, is asked only the questions they have not answered; the rest
+  is carried over (`carriedKeys` in `record.ts`, those screens hidden like a prefilled name),
+  the welcome says so and "anything else" asks what has changed. The form sends the carried
+  keys as `_carried`, which the submit keeps only behind an invitation and only for keys this
+  intake asks; the assessor and the submission page mark them "(eerdere intake)". So the
+  bundle is one combined form, and the upgrade from the 12 weeks is a small one.
+- **The questions, 8 Dec 2026** (Jacob): gender beside age; therapy and psychiatric care are
+  two questions (`therapist` + kind + discussed, `psychiatric_care` + discussed); the old
+  combined `current_therapy*` steps are `scope: 'retired'` (asked by none, refused in a flow,
+  still shown on older intakes with their own question); "worked with Jacob before" is a
+  retreat question only.
+- **A course's intake is made switched off** (`createIntakeForProduct`; a retreat's is on at
+  once) and its questions show while off, so they can be set first. **Switching on records
+  `active_since`** (migration 0116, `setIntakeActive`; switching on again keeps it, off clears
+  it).
+- **No email to course students: a card in the member app, for new students only** (Jacob,
+  8 Dec 2026). `AppBridge.intakeCards({ emails })` ([`course-card.ts`](src/lib/intake/course-card.ts))
+  answers which course intakes a member owes: a paid `course_registrations` row on the
+  program's product, paid at or after `active_since`, and no submission to that program from
+  that address. Each card carries the student's own invitation link (made on the first ask,
+  `invitation_sent_at` left empty: never emailed), so the carry-over above works from the app.
+  Only "due" and the link cross; never an answer or an outcome. The weekly report counts a
+  course card open a week or more with the unanswered invitations. **Deploy order: this site
+  first.**
+- **Not built yet**: a lock on the course until the intake is in (asked, not decided), a "My
+  intake" page, the checkout acknowledgment, and invitation emails worded for a course
+  (`send.ts` still speaks of a retreat). Tested by `npm test` (`tests/intake.test.mjs`, the
+  migrations on an in-memory SQLite).
 
 ## Retreat intake — invited from the retreat page, with a transport section per retreat
 

@@ -13,7 +13,7 @@ import {
   setIntakeActive,
   type FlowOverviewRow,
 } from '../intake/flows-db';
-import { STEPS } from '../intake/steps';
+import { ASKABLE_STEPS } from '../intake/steps';
 import { STEP_COPY } from '../intake/copy';
 import { ALWAYS_ASKED } from '../intake/flows';
 
@@ -34,10 +34,10 @@ export async function intakeFlowsForApp(env: FlowsEnv): Promise<IntakeFlowsAnswe
   try {
     const programs = await listFlowOverview(env.DB);
     const always = new Set<string>(ALWAYS_ASKED);
-    const questions = STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause').map((s) => ({
+    const questions = ASKABLE_STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause').map((s) => ({
       key: s.key,
       title: STEP_COPY.en[s.key]?.title ?? s.key,
-      scope: s.scope ?? ('core' as const),
+      scope: (s.scope === 'retreat' ? 'retreat' : 'core') as 'core' | 'retreat',
       ...(s.showIf ? { follows: s.showIf.stepKey } : {}),
       always: always.has(s.key),
     }));
@@ -72,7 +72,7 @@ export async function saveIntakeFlowForApp(
       : null;
     if (!product) return { ok: false, error: 'not-found', message: `No course or retreat with slug ${input.productSlug ?? '(none)'}.` };
     const r = await createIntakeForProduct(env.DB, product.id);
-    return r.ok ? done(r.slug, 'Intake created with the default questions.') : { ok: false, error: r.error, message: 'Not a course or retreat.' };
+    return r.ok ? done(r.slug, 'Intake created with the default questions. A course\'s intake starts switched off: switch it on (action "on") once its questions are right; from then on new students see the card in the app.') : { ok: false, error: r.error, message: 'Not a course or retreat.' };
   }
   const slug = (input.slug ?? '').trim();
   if (!slug) return { ok: false, error: 'missing-slug', message: 'Name the intake by its slug.' };

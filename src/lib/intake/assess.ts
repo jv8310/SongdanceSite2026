@@ -71,13 +71,19 @@ export function buildAssessorUserMessage(args: {
   lines.push(`${isCourse ? 'Cursus' : 'Retreat'}: ${event.label.nl}`);
   lines.push(`Context: ${event.flavour}`);
   lines.push(`Taal intake-formulier: ${locale === 'nl' ? 'Nederlands' : 'Engels'}`);
+  const carried = new Set(
+    Array.isArray(answers._carried) ? (answers._carried as unknown[]).filter((k): k is string => typeof k === 'string') : [],
+  );
+  if (carried.size > 0) {
+    lines.push('Antwoorden gemarkeerd met (eerdere intake) zijn overgenomen uit een intake van het afgelopen jaar en nu niet opnieuw gevraagd.');
+  }
   lines.push('');
   lines.push('--- INTAKE-ANTWOORDEN ---');
 
   for (const step of builtInStepsFor(event.kind, event.flow)) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nlCopy = STEP_COPY.nl[step.key];
-    const heading = nlCopy?.title ?? step.key;
+    const heading = `${nlCopy?.title ?? step.key}${carried.has(step.key) ? ' (eerdere intake)' : ''}`;
     const value = renderAnswerForAssessor(step, answers[step.key]);
     lines.push('');
     lines.push(`Q: ${heading}`);
