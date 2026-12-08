@@ -3,7 +3,7 @@ import {
   resolveEventWithDb,
   isKnownEventWithDb,
 } from '../../../lib/intake/events';
-import { stepsForKind } from '../../../lib/intake/steps';
+import { builtInStepsFor, extraSteps } from '../../../lib/intake/flows';
 import type { Locale } from '../../../lib/intake/copy';
 import { runAssessment, buildAssessorUserMessage } from '../../../lib/intake/assess';
 import {
@@ -104,10 +104,18 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
   const event = await resolveEventWithDb(db, eventCode);
   const eventLabel = event.label[locale];
 
-  // Required steps must be present: the screening this intake asks (a course
-  // the shared core, a retreat everything). The travel-only form asks none.
-  for (const step of mode === 'full' ? stepsForKind(event.kind) : []) {
+  // Required steps must be present: the screening this program asks (its flow,
+  // else a course the shared core and a retreat everything, plus its own
+  // questions when shown). The travel-only form asks none.
+  const asked = mode === 'full'
+    ? [...builtInStepsFor(event.kind, event.flow), ...extraSteps(event.flow?.extra, locale).steps]
+    : [];
+  for (const step of asked) {
     if (!step.required) continue;
+    if (step.showIf) {
+      const dep = answers[step.showIf.stepKey];
+      if (typeof dep !== 'string' || !step.showIf.valueIn.includes(dep)) continue;
+    }
     const v = answers[step.key];
     if (step.type === 'consent') {
       if (typeof v !== 'object' || v === null || Array.isArray(v)) {
@@ -186,7 +194,7 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
 
   // Persist the raw submission first — even if Claude or Resend later
   // fail, we don't lose the deelnemer's answers. Each intake is a new version
-  // on the person's record (migration 0114); the one they sent before stays.
+  // on the person's record (migration 0115); the one they sent before stays.
   let persisted = false;
   if (db) {
     try {
@@ -216,7 +224,7 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
         .run();
       persisted = true;
     } catch (err) {
-      // Before migration 0114 (a preview shares the live D1): the row as it
+      // Before migration 0115 (a preview shares the live D1): the row as it
       // always was.
       console.warn('[intake/submit] versioned insert failed, plain insert', err);
       try {
@@ -288,7 +296,7 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
         await sendIntakeEmails({ db, submissionId: id, resendKey, from });
         return;
       } catch (err) {
-        // Before migration 0114 the claim columns don't exist: send as before.
+        // Before migration 0115 the claim columns don't exist: send as before.
         console.warn('[intake/submit] claimed send failed, sending directly', err);
       }
     }

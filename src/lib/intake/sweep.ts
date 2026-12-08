@@ -14,7 +14,7 @@
 // Since 7 Dec 2026 it also sends the emails still owed (notify.ts): until
 // then an intake finished here was filed with no email to Jacob, so a RED
 // FLAG could sit unseen. Each email is claimed once, so nothing is sent twice.
-// Rows from before migration 0114 are marked as already mailed.
+// Rows from before migration 0115 are marked as already mailed.
 
 import { resolveEventWithDb } from './events';
 import { buildAssessorUserMessage, runAssessment } from './assess';
@@ -88,7 +88,7 @@ export async function assessPendingSubmissions(args: {
     }
 
     const locale: Locale = row.locale === 'en' ? 'en' : 'nl';
-    // The intake as it was sent: a course asks the core only (migration 0114).
+    // The intake as it was sent: a course asks the core only (migration 0115).
     const event = {
       ...(await resolveEventWithDb(db, row.event_code)),
       kind: row.kind === 'course' ? ('course' as const) : ('retreat' as const),
@@ -139,7 +139,7 @@ export async function assessPendingSubmissions(args: {
             .all<{ id: string }>()
         ).results ?? [];
     } catch {
-      owed = []; // before migration 0114
+      owed = []; // before migration 0115
     }
     for (const o of owed) {
       if (Date.now() - startedAt > budgetMs) break;

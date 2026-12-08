@@ -1,0 +1,133 @@
+---
+import '../../../styles/admin.css';
+import Layout from '../../../layouts/Layout.astro';
+import { readCookie, verifySession } from '../../../lib/registrations/auth';
+import { listFlowOverview } from '../../../lib/intake/flows-db';
+import { STEPS } from '../../../lib/intake/steps';
+import { STEP_COPY } from '../../../lib/intake/copy';
+import { ALWAYS_ASKED } from '../../../lib/intake/flows';
+
+export const prerender = false;
+
+// Which course or retreat asks which questions, and which has no intake
+// (Jacob, 8 Dec 2026). Questions only: answers stay on /admin/intakes.
+const env = Astro.locals.runtime.env;
+const authed = await verifySession(env.ADMIN_SESSION_SECRET, readCookie(Astro.request));
+if (!authed) return Astro.redirect('/admin/login');
+
+let rows: Awaited<ReturnType<typeof listFlowOverview>> = [];
+let missing = false;
+try {
+  rows = await listFlowOverview(env.DB);
+} catch {
+  missing = true; // before migration 0115
+}
+const flash = Astro.url.searchParams.get('flash');
+const tone = Astro.url.searchParams.get('tone') === 'warn' ? 'warn' : 'ok';
+
+const questions = STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause');
+const always = new Set<string>(ALWAYS_ASKED);
+const title = (key: string) => STEP_COPY.en[key]?.title ?? key;
+const withIntake = rows.filter((r) => r.flow).length;
+---
+
+<Layout title="Admin — Intake questions — Songdance" description="">
+  <main class="adm">
+    <header class="adm-header">
+      <div>
+        <p class="adm-breadcrumbs">
+          <a href="/admin">Admin</a><span class="sep">/</span>
+          <a href="/admin/intakes">Intakes</a><span class="sep">/</span>
+          Questions
+        </p>
+        <h1>Intake questions</h1>
+        <p class="adm-sub">
+          {withIntake} of {rows.length} courses and retreats ask an intake. A course asks the
+          core questions by default, a retreat every question; untick to leave one out, or add the
+          program's own.
+        </p>
+      </div>
+      <div class="adm-actions">
+        <a class="adm-btn adm-btn--ghost" href="/admin/intakes">← Intakes</a>
+      </div>
+    </header>
+
+    {flash && <p class={`adm-flash adm-flash--${tone}`}>{flash}</p>}
+    {missing && <p class="adm-flash adm-flash--warn">This page needs migration 0115.</p>}
+
+    <section class="adm-section">
+      <div class="adm-regs">
+        {rows.map((r) => (
+          <details class="adm-flow" id={r.program ? `flow-${r.program.slug}` : undefined}>
+            <summary>
+              <strong>{r.product?.name ?? r.program?.name}</strong>
+              {' · '}{r.product?.type ?? r.program?.kind}
+              {' · '}
+              {r.flow
+                ? <span class="adm-pill adm-pill--class-veilig">{r.flow.isDefault ? 'Default questions' : 'Own choice'} · {r.flow.steps.length + (r.flow.extra?.questions.length ?? 0)} questions</span>
+                : <span class="adm-pill adm-pill--class-none">No intake</span>}
+            </summary>
+
+            {!r.program && r.product && (
+              <form method="POST" action="/api/admin/intake-flow">
+                <input type="hidden" name="action" value="create" />
+                <input type="hidden" name="product_id" value={r.product.id} />
+                <button class="adm-btn adm-btn--solid" type="submit">Give it an intake</button>
+              </form>
+            )}
+
+            {r.program && !r.program.active && (
+              <form method="POST" action="/api/admin/intake-flow">
+                <input type="hidden" name="action" value="on" />
+                <input type="hidden" name="slug" value={r.program.slug} />
+                <button class="adm-btn adm-btn--solid" type="submit">Switch the intake on</button>
+              </form>
+            )}
+
+            {r.program && r.program.active && r.flow && (
+              <div>
+                <p class="adm-sub">
+                  Link: <a href={r.program.link} target="_blank" rel="noopener">{r.program.link}</a>
+                  {r.program.updatedAt && <> · questions changed {r.program.updatedAt.slice(0, 16)} UTC</>}
+                </p>
+                <form method="POST" action="/api/admin/intake-flow">
+                  <input type="hidden" name="action" value="save" />
+                  <input type="hidden" name="slug" value={r.program.slug} />
+                  <fieldset>
+                    <legend>Questions it asks</legend>
+                    {questions.map((s) => {
+                      const on = r.flow!.steps.some((x) => x.key === s.key);
+                      return (
+                        <label style="display:block">
+                          <input type="checkbox" name="steps" value={s.key} checked={on || always.has(s.key)} disabled={always.has(s.key)} />
+                          {' '}{title(s.key)}
+                          <small style="opacity:0.6"> · {s.key}{s.scope === 'retreat' ? ' · retreat part' : ''}{s.showIf ? ` · follows ${s.showIf.stepKey}` : ''}{always.has(s.key) ? ' · always' : ''}</small>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                  <label style="display:block;margin-top:12px">
+                    <span>Own questions (JSON, the travel questions' shape: why + questions; leave empty for none)</span>
+                    <textarea name="extra" rows="6" style="width:100%;font-family:ui-monospace,monospace">{r.flow.extra ? JSON.stringify(r.flow.extra, null, 2) : ''}</textarea>
+                  </label>
+                  <button class="adm-btn adm-btn--solid" type="submit">Save the questions</button>
+                </form>
+                <form method="POST" action="/api/admin/intake-flow" style="display:inline">
+                  <input type="hidden" name="action" value="default" />
+                  <input type="hidden" name="slug" value={r.program.slug} />
+                  <button class="adm-btn" type="submit" disabled={r.flow.isDefault}>Back to the default</button>
+                </form>
+                <form method="POST" action="/api/admin/intake-flow" style="display:inline"
+                  onsubmit="return confirm('No intake for this one? Its intakes and invitations are kept.')">
+                  <input type="hidden" name="action" value="off" />
+                  <input type="hidden" name="slug" value={r.program.slug} />
+                  <button class="adm-btn adm-btn--danger" type="submit">No intake</button>
+                </form>
+              </div>
+            )}
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+</Layout>

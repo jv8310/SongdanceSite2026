@@ -27,7 +27,7 @@ interface Config {
   inviteToken?: string | null;
   prefill?: Record<string, string>;
   prefilledKeys?: string[];
-  // A returning person's earlier answers (migration 0114): filled in, but
+  // A returning person's earlier answers (migration 0115): filled in, but
   // every screen is still shown so they can review and change them.
   seed?: Record<string, unknown>;
 }

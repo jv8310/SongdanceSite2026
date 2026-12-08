@@ -34,7 +34,7 @@ if (!id) {
 
 const row = await env.DB
   .prepare(
-    // SELECT * so a database before migration 0114 (kind, person_id, previous_id) still answers.
+    // SELECT * so a database before migration 0115 (kind, person_id, previous_id) still answers.
     `SELECT * FROM intake_submissions WHERE id = ?`,
   )
   .bind(id)
@@ -53,9 +53,9 @@ try {
 }
 
 const kind: 'retreat' | 'course' = row.kind === 'course' ? 'course' : 'retreat';
-const qaList = buildQAList(payload, kind);
+const qaList = buildQAList(payload, kind, event.flow ?? null);
 
-// One record per person (migration 0114): every intake they sent, newest
+// One record per person (migration 0115): every intake they sent, newest
 // first, and what changed since the one before this.
 type Version = { id: string; event_code: string; kind: string | null; classification: string | null; created_at: string };
 const versions: Version[] = row.person_id
@@ -87,7 +87,7 @@ if (row.previous_id) {
   if (prev) {
     let prevPayload: Record<string, unknown> = {};
     try { prevPayload = JSON.parse(prev.payload_json) as Record<string, unknown>; } catch { /* empty */ }
-    const before = new Map(buildQAList(prevPayload, kind).map((qa) => [qa.question, qa.answer]));
+    const before = new Map(buildQAList(prevPayload, kind, event.flow ?? null).map((qa) => [qa.question, qa.answer]));
     changed = qaList
       .filter((qa) => before.has(qa.question) && before.get(qa.question) !== qa.answer)
       .map((qa) => ({ question: qa.question, before: before.get(qa.question) ?? '—', after: qa.answer }));

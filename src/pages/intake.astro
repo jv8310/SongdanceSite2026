@@ -6,7 +6,7 @@ import '../styles/intake.css';
 
 import { resolveEventWithDb } from '../lib/intake/events';
 import { resolveLocale, SHARED, REVIEW_NOTE, stepCopyForKind } from '../lib/intake/copy';
-import { stepsForKind } from '../lib/intake/steps';
+import { flowSteps } from '../lib/intake/flows';
 import { earlierAnswersForInvitee } from '../lib/intake/record';
 import { getInvitationByToken } from '../lib/intake/invitations';
 import { getRetreat } from '../lib/intake/retreats-db';
@@ -77,10 +77,12 @@ const transport = db
   ? await transportSectionForIntake(db, event.code, { draft: !!previewDraft })
   : null;
 const mode: 'full' | 'transport' = rawOnly === 'transport' && transport ? 'transport' : 'full';
-// One intake system (migration 0114): a course asks the shared core, a
+// One intake system (migration 0115): a course asks the shared core, a
 // retreat the core plus its own part, each in its own words.
-const kindSteps = stepsForKind(event.kind);
-const kindCopy = stepCopyForKind(locale, event.kind);
+// A program's own flow (flows.ts) chooses the questions and adds its own.
+const programFlow = flowSteps(event.kind, event.flow, stepCopyForKind(locale, event.kind), locale);
+const kindSteps = programFlow.steps;
+const kindCopy = programFlow.copy;
 const built =
   mode === 'transport' && transport
     ? transportOnlySteps(kindSteps, kindCopy, transport, locale)
@@ -94,7 +96,7 @@ let copy = built.copy;
 // types an address.
 const seed: Record<string, unknown> =
   mode === 'full' && inviteToken && prefill.email && db && !previewDraft
-    ? await earlierAnswersForInvitee(db, prefill.email, event.kind)
+    ? await earlierAnswersForInvitee(db, prefill.email, kindSteps)
     : {};
 if (Object.keys(seed).length > 0 && copy.welcome) {
   copy = {

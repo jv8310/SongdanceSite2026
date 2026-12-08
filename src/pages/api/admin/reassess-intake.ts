@@ -52,7 +52,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const locale: Locale = row.locale === 'en' ? 'en' : 'nl';
-  // The intake as it was sent: a course asks the core only (migration 0114).
+  // The intake as it was sent: a course asks the core only (migration 0115).
   const event = {
     ...(await resolveEventWithDb(env.DB, row.event_code)),
     kind: row.kind === 'course' ? ('course' as const) : ('retreat' as const),

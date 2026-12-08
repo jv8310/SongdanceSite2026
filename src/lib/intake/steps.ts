@@ -44,7 +44,7 @@ export interface StepDef {
   max?: string;
   // For consent: the list of consent keys that must all be checked.
   consentKeys?: string[];
-  // Which intakes ask it (migration 0114, Jacob 7 Dec 2026: one intake system,
+  // Which intakes ask it (migration 0115, Jacob 7 Dec 2026: one intake system,
   // retreats more extensive). 'core' (default): every intake, course and
   // retreat alike. 'retreat': only the retreat intake, which meets the person
   // in a room for days and so asks more.

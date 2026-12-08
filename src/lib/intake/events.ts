@@ -8,13 +8,17 @@
 
 export type EventCode = string;
 
+import { flowFromJson, type IntakeFlow } from './flows';
+
 // A course asks the shared core of the intake; a retreat asks the core plus
-// its own, longer part (steps.ts `scope`). Migration 0114.
+// its own, longer part (steps.ts `scope`). Migration 0115.
 export type IntakeKind = 'retreat' | 'course';
 
 export interface EventDefinition {
   code: EventCode;
   kind: IntakeKind;
+  // The program's own choice of questions (flows.ts); none = the kind's default.
+  flow?: IntakeFlow | null;
   label: { nl: string; en: string };
   // 1–2 lines that ground the assessor about THIS specific container.
   flavour: string;
@@ -60,15 +64,16 @@ export async function resolveEventWithDb(
   if (!trimmed) return resolveEvent(trimmed);
   if (db) {
     try {
-      // SELECT * so a database before migration 0114 (no `kind`) still answers.
+      // SELECT * so a database before migration 0115 (no `kind`) still answers.
       const row = await db
         .prepare(`SELECT * FROM intake_retreats WHERE slug = ? AND active = 1`)
         .bind(trimmed)
-        .first<{ slug: string; name: string; flavour: string | null; kind?: string | null }>();
+        .first<{ slug: string; name: string; flavour: string | null; kind?: string | null; flow_json?: string | null }>();
       if (row) {
         return {
           code: row.slug,
           kind: row.kind === 'course' ? 'course' : 'retreat',
+          flow: flowFromJson(row.flow_json),
           label: { nl: row.name, en: row.name },
           flavour:
             row.flavour && row.flavour.trim()

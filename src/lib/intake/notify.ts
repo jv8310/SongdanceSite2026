@@ -1,7 +1,7 @@
 // The two emails after an intake: the assessment to Jacob and "Arrived" to
 // the person. Sent from wherever the assessment finishes (the submit's
 // background step, or the hourly catch-up in sweep.ts when that step was cut
-// short), and each exactly once, claimed on its own column (migration 0114):
+// short), and each exactly once, claimed on its own column (migration 0115):
 //
 // - `confirmation_emailed_at`: the person's "Arrived", once ever.
 // - `assessor_emailed_at` + `assessor_emailed_class`: Jacob's email, once per

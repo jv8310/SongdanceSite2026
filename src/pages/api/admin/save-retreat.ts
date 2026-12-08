@@ -30,7 +30,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const active = form.get('active') === 'on' || form.get('active') === '1' ? 1 : 0;
   const rawLocale = String(form.get('invite_locale') ?? '').trim().toLowerCase();
   const invite_locale = rawLocale === 'en' ? 'en' : 'nl';
-  // Migration 0114: a course asks the shared core, a retreat the core plus its own part.
+  // Migration 0115: a course asks the shared core, a retreat the core plus its own part.
   const kind = String(form.get('kind') ?? '').trim() === 'course' ? 'course' : 'retreat';
 
   const slug = normaliseSlug(rawSlug);

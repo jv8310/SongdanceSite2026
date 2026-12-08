@@ -594,7 +594,7 @@ export function stepCopy(locale: Locale, key: string): StepCopy {
   return STEP_COPY[locale][key] ?? {};
 }
 
-// ---------- Course intake (migration 0114) ----------
+// ---------- Course intake (migration 0115) ----------
 // A course asks the shared core of the questions (steps.ts `scope`). Where
 // the retreat wording names the retreat or its days, the course says its own.
 // Keys not listed here read as the retreat copy.

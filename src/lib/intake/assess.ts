@@ -2,7 +2,9 @@
 // /api/intake/submit endpoint and the admin /api/admin/reassess-intake
 // endpoint can share the same wire format.
 
-import { stepsForKind, type StepDef } from './steps';
+import { type StepDef } from './steps';
+import { builtInStepsFor, extraStepKey } from './flows';
+import { tr } from './transport';
 import { STEP_COPY, type Locale } from './copy';
 import {
   ASSESSMENT_SYSTEM_PROMPT,
@@ -72,13 +74,26 @@ export function buildAssessorUserMessage(args: {
   lines.push('');
   lines.push('--- INTAKE-ANTWOORDEN ---');
 
-  for (const step of stepsForKind(event.kind)) {
+  for (const step of builtInStepsFor(event.kind, event.flow)) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nlCopy = STEP_COPY.nl[step.key];
     const heading = nlCopy?.title ?? step.key;
     const value = renderAnswerForAssessor(step, answers[step.key]);
     lines.push('');
     lines.push(`Q: ${heading}`);
+    lines.push(`A: ${value}`);
+  }
+  // The program's own questions (flows.ts), in the language they were asked.
+  for (const q of event.flow?.extra?.questions ?? []) {
+    const raw = answers[extraStepKey(q)];
+    const labels = new Map((q.options ?? []).map((o) => [o.value, tr(o.label, 'nl') ?? o.value]));
+    const value = Array.isArray(raw)
+      ? raw.map((v) => labels.get(String(v)) ?? String(v)).join(', ') || '—'
+      : typeof raw === 'string' && raw.trim()
+        ? labels.get(raw) ?? raw.trim()
+        : '—';
+    lines.push('');
+    lines.push(`Q: ${tr(q.title, 'nl') ?? q.key}`);
     lines.push(`A: ${value}`);
   }
   return lines.join('\n');

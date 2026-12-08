@@ -15,11 +15,19 @@
 --    assessment finishes (the submit or the hourly catch-up). Existing rows
 --    are marked as already sent so nobody is mailed again.
 --
+-- 5. Each program can choose its questions and add its own (`flow_json`).
+--
 -- Health answers stay in `intake_submissions.payload_json` only. The person
 -- record holds name, phone and language, nothing about health.
 
 ALTER TABLE intake_retreats
   ADD COLUMN kind TEXT NOT NULL DEFAULT 'retreat' CHECK (kind IN ('retreat', 'course'));
+
+-- The program's own choice of questions (flows.ts, 8 Dec 2026): JSON
+-- { steps: [built-in keys], extra: { why, questions } }. NULL = the kind's
+-- default (a course the shared core, a retreat every question).
+ALTER TABLE intake_retreats ADD COLUMN flow_json TEXT;
+ALTER TABLE intake_retreats ADD COLUMN flow_updated_at TEXT;
 
 CREATE TABLE intake_people (
   id          TEXT PRIMARY KEY,

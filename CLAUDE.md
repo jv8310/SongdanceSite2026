@@ -2068,7 +2068,7 @@ A retreat booked with a 50% deposit owes the rest before the retreat. The
 
 Jacob, 7 Dec 2026: **one intake system across courses and retreats, the retreat's more
 extensive**, and **three classifications only: SAFE, KEEP AN EYE, RED FLAG** ("needs a call"
-and "further investigation" are gone). Migration 0114.
+and "further investigation" are gone). Migration 0115.
 
 - **A program is a course or a retreat**: `intake_retreats.kind` (the table keeps its name),
   chosen on `/admin/intakes/retreats`. `stepsForKind` ([`steps.ts`](src/lib/intake/steps.ts))
@@ -2099,6 +2099,28 @@ and "further investigation" are gone). Migration 0114.
   FURTHER INVESTIGATION NEEDED → KEEP AN EYE; the old value kept in `classification_original`)
   and `normalizeClassification` reads an old heading in an assessment's text. The assessor runs
   on Claude Opus 5.5, like the travel-questions tool.
+- **Questions per course or retreat, and which have none** (8 Dec 2026,
+  [`flows.ts`](src/lib/intake/flows.ts), [`flows-db.ts`](src/lib/intake/flows-db.ts)):
+  `intake_retreats.flow_json` = `{ steps: [built-in keys], extra?: { why, questions } }`, NULL
+  = the kind's default. `validateFlow` refuses unknown keys and a follow-up without its
+  question, and always keeps `welcome`, `full_name`, `email`, `consent`. `extra` is the travel
+  section's shape and validator; its answers are `extra_<key>`, spliced before "anything
+  else", and **the assessor reads them** (the travel answers it never does). Every reader goes
+  through `event.flow` (`resolveEventWithDb`): the form, the submit's required check, the
+  assessor, the submission page. **`/admin/intakes/flows`** lists every active course and
+  retreat (`products`) with its questions or **No intake**: give a product an intake (a program
+  keyed by its slug, linked by `product_id`), tick questions, paste own questions, back to the
+  default, or switch it off (nothing deleted). A product with no program has no intake.
+- **Claude changes the questions, never reads the answers**: `AppBridge.intakeFlows` and
+  `AppBridge.saveIntakeFlow` ([`app-bridge/intake-flows.ts`](src/lib/app-bridge/intake-flows.ts);
+  actions `create` by product slug, `save`, `default`, `off`, `on`; logged `app.intake_flow`)
+  for the app's MCP tools. **Deploy order: this site first.**
+- **The weekly report** ([`weekly-report.ts`](src/lib/intake/weekly-report.ts)): Mondays from
+  08:00 Brussels, from the hourly cron, to Jacob: the past seven days' intakes by outcome (RED
+  FLAG, KEEP AN EYE, SAFE, not assessed), older intakes still without an assessment, and
+  invitations a week old with nothing back, each linked to the admin. **Names, programs and
+  outcomes only**, never an answer or an assessment's text. Claimed once a week in `events`
+  (`intake-weekly-<Monday's date>`), released on a failed send.
 - **Not built yet**: the course gate in the member app (the app keeps one word per course,
   waiting / open / held, and opens the site's form), a "My intake" page, the checkout
   acknowledgment, and invitation emails worded for a course (`send.ts` still speaks of a

@@ -104,7 +104,7 @@ OPMAAK
 
 // Three classifications since 7 December 2026 (Jacob): SAFE, KEEP AN EYE,
 // RED FLAG. Assessments written before then carry one of the old four in their
-// text (and migration 0114 mapped the stored column); LEGACY_CLASSES reads them.
+// text (and migration 0115 mapped the stored column); LEGACY_CLASSES reads them.
 export const VALID_CLASSES = ['SAFE', 'KEEP AN EYE', 'RED FLAG'] as const;
 
 export type Classification = (typeof VALID_CLASSES)[number];

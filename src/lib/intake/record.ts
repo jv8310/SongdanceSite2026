@@ -1,4 +1,4 @@
-// One intake record per person, across courses and retreats (migration 0114,
+// One intake record per person, across courses and retreats (migration 0115,
 // Jacob 7 Dec 2026).
 //
 // `intake_people` holds who someone is (address, name, phone, language) and
@@ -8,8 +8,7 @@
 // changed, and a returning person reviews their earlier answers instead of
 // starting from nothing.
 
-import { stepsForKind } from './steps';
-import type { IntakeKind } from './events';
+import type { StepDef } from './steps';
 
 export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -75,7 +74,7 @@ export async function latestSubmissionOf(
 // time) and never the address and name (the invitation fills those).
 export function seedFromEarlier(
   payloadJson: string,
-  kind: IntakeKind,
+  steps: StepDef[],
 ): Record<string, unknown> {
   let earlier: Record<string, unknown> = {};
   try {
@@ -84,7 +83,7 @@ export function seedFromEarlier(
     return {};
   }
   const seed: Record<string, unknown> = {};
-  for (const step of stepsForKind(kind)) {
+  for (const step of steps) {
     if (step.type === 'intro' || step.type === 'pause' || step.type === 'consent') continue;
     if (step.key === 'email' || step.key === 'full_name') continue;
     const v = earlier[step.key];
@@ -100,7 +99,7 @@ export function seedFromEarlier(
 export async function earlierAnswersForInvitee(
   db: D1Database,
   email: string,
-  kind: IntakeKind,
+  steps: StepDef[],
 ): Promise<Record<string, unknown>> {
   try {
     const person = await db
@@ -109,9 +108,9 @@ export async function earlierAnswersForInvitee(
       .first<{ id: string }>();
     if (!person) return {};
     const latest = await latestSubmissionOf(db, person.id);
-    return latest ? seedFromEarlier(latest.payload_json, kind) : {};
+    return latest ? seedFromEarlier(latest.payload_json, steps) : {};
   } catch {
-    // Before migration 0114 there is no person record: nothing to review.
+    // Before migration 0115 there is no person record: nothing to review.
     return {};
   }
 }

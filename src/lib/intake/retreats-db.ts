@@ -31,7 +31,7 @@ export interface RetreatRow {
   transport_draft_summary?: string | null;
   transport_brief?: string | null;
   transport_updated_at?: string | null;
-  // Migration 0114 — 'course' asks the shared core, 'retreat' the core plus its own part.
+  // Migration 0115 — 'course' asks the shared core, 'retreat' the core plus its own part.
   kind?: 'retreat' | 'course' | null;
 }
 
