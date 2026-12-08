@@ -635,6 +635,8 @@ async function runAbandonedCheckouts(env: CronEnv, now: number, result: CronResu
 // and never paid. Course rows carry no live date and no updated_at re-arm, so
 // timing anchors on created_at; a pending row is swept to 'expired' at ~15 min
 // (expireStaleCoursePendings), so both statuses read as "started, never paid".
+// A row with a subscription attached finished its checkout (a SEPA debit still
+// clearing) and is never nudged.
 // The resume link is the course page with an ?email= prefill. Impulse journeys
 // are excluded (see src/lib/courses/abandoned.ts).
 async function runCourseAbandonedCheckouts(env: CronEnv, now: number, result: CronResult) {
@@ -646,6 +648,7 @@ async function runCourseAbandonedCheckouts(env: CronEnv, now: number, result: Cr
     .prepare(
       `SELECT * FROM course_registrations
         WHERE status IN ('pending','expired')
+          AND stripe_subscription_id IS NULL
           AND product_slug IN (${ph})
           AND created_at >= datetime('now', '-${ABANDONED_2_MAX_AGE_MIN} minutes')`,
     )

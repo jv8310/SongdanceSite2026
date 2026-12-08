@@ -286,6 +286,17 @@ export async function getCourseRegistrationBySession(
 // scheduled for a later day: it waits, pending, with its subscription agreed
 // (live-pass-monthly.ts, SCHEDULED_MONTHLY_SQL — kept in step by hand, since
 // this module sits under that one).
+//
+// And never a plan whose checkout went through (`stripe_subscription_id` is
+// only written by checkout.session.completed). A SEPA direct debit, offered
+// on every EUR payment plan, leaves the first invoice `open` for about a week
+// while the bank confirms it, so the row stays pending with its subscription
+// attached; marking it expired made a paid order read as an abandoned
+// checkout (December 2026: a certification plan sat "expired" for nine days
+// while its debit cleared). invoice.paid turns it paid; a debit that fails
+// leaves it pending, where the dunning sweep and the admin find it.
+export const CHECKOUT_COMPLETED_SQL = 'stripe_subscription_id IS NOT NULL';
+
 export async function expireStaleCoursePendings(db: D1Database) {
   await db
     .prepare(
@@ -293,6 +304,7 @@ export async function expireStaleCoursePendings(db: D1Database) {
           SET status = 'expired'
         WHERE status = 'pending'
           AND created_at < datetime('now', '-15 minutes')
+          AND NOT (${CHECKOUT_COMPLETED_SQL})
           AND NOT (installments_total = 0 AND installments_paid = 0
                    AND access_starts_at IS NOT NULL
                    AND COALESCE(subscription_status, '') IN ('trialing','active'))`,

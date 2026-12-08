@@ -403,12 +403,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
         ? await getCourseRegistrationById(env.DB, courseRegId)
         : null) ??
       (await getCourseRegistrationBySession(env.DB, session.id));
-    if (courseReg && courseReg.status === 'pending') {
+    // A row with a subscription attached completed its checkout (a SEPA
+    // debit still clearing): an expiry of some other session for it changes
+    // nothing (see expireStaleCoursePendings).
+    if (courseReg && courseReg.status === 'pending' && !courseReg.stripe_subscription_id) {
       await env.DB
         .prepare(
           `UPDATE course_registrations
               SET status = 'expired'
-            WHERE id = ? AND status = 'pending'`,
+            WHERE id = ? AND status = 'pending' AND stripe_subscription_id IS NULL`,
         )
         .bind(courseReg.id)
         .run();
