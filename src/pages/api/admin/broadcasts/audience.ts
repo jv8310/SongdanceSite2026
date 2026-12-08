@@ -9,6 +9,7 @@
 // Admin-gated.
 
 import type { APIRoute } from 'astro';
+import { topicOf } from '../../../../lib/email/topics';
 import { readCookie, verifySession } from '../../../../lib/registrations/auth';
 import {
   broadcastCriteria,
@@ -51,6 +52,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     field: str(p.audience_field ?? p.field),
     fieldValue: str(p.audience_field_value ?? p.fieldValue),
     engagedDays: normalizeEngagedDays(p.audience_engaged_days ?? p.engagedDays),
+    topic: topicOf(p.topic)?.key ?? null,
   };
 
   // Opt-in: only the explicit "refresh" action rebuilds segments — the live

@@ -5,6 +5,7 @@
 // to each recipient's local send window, suppression-checked.
 import '../../../styles/admin.css';
 import Layout from '../../../layouts/Layout.astro';
+import { EMAIL_TOPICS } from '../../../lib/email/topics';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
 import {
   listBroadcasts,
@@ -192,6 +193,14 @@ const fmtSched = (s: string | null): string | null => {
             faster, but mailing in the small hours hurts opens &amp; looks spammy.
           </p>
 
+          <label class="bc-field">
+            <span>About one course? <em>(the footer then offers "Stop emails about …" beside "Unsubscribe from all emails", and whoever stopped them before is left out)</em></span>
+            <select name="topic">
+              <option value="">No topic: one unsubscribe link, from everything</option>
+              {EMAIL_TOPICS.map((t) => <option value={t.key}>{t.label}</option>)}
+            </select>
+          </label>
+
           <fieldset class="bc-audience">
             <legend>Audience <span id="bc-aud-count" class="bc-aud-count">whole list</span></legend>
             <label class="bc-field">
@@ -341,6 +350,7 @@ const fmtSched = (s: string | null): string | null => {
         audience_engaged_days: fd.get('audience_engaged_days'),
       };
       const any = Object.values(payload).some((v) => (v || '').toString().trim());
+      payload.topic = fd.get('topic');
       try {
         const res = await fetch('/api/admin/broadcasts/audience', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),

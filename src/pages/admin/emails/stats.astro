@@ -6,7 +6,10 @@
 import '../../../styles/admin.css';
 import Layout from '../../../layouts/Layout.astro';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
-import { emailStatsByType, type EmailTypeStats } from '../../../lib/email/sends';
+import { emailStatsByType, emailTypeMeta, type EmailTypeStats } from '../../../lib/email/sends';
+import { emailSalesReport, ATTRIBUTION_DAYS_DEFAULT } from '../../../lib/email/attribution';
+import { resolveMoneyOpts } from '../../../lib/workshops/stats';
+import { formatMoney } from '../../../lib/workshops/currency';
 import { listBroadcasts } from '../../../lib/broadcasts/db';
 
 export const prerender = false;
@@ -27,6 +30,23 @@ const groups = [...new Set(stats.map((s) => s.group))];
 const totalSent = stats.reduce((n, s) => n + s.sent, 0);
 
 const pct = (r: number) => `${(r * 100).toFixed(1)}%`;
+
+// Sales after a click (src/lib/email/attribution.ts): every paid order in the
+// last N days, credited to the email its buyer clicked last before paying.
+const SALES_PERIODS = [30, 90, 365];
+const salesDays = SALES_PERIODS.includes(Number(Astro.url.searchParams.get('sales_days')))
+  ? Number(Astro.url.searchParams.get('sales_days'))
+  : 90;
+const sales = await emailSalesReport(env.DB, {
+  sinceMs: Date.now() - salesDays * 86_400_000,
+  money: await resolveMoneyOpts(env.DB, env),
+}).catch(() => null);
+const salesRows = sales ? sales.rows.filter((r) => r.buyers > 0) : [];
+const salesValue = salesRows.reduce((n, r) => n + r.valueEurMinor, 0);
+const salesCount = salesRows.reduce((n, r) => n + r.purchases, 0);
+const labelOf = (type: string) => bcNames.get(type) ?? emailTypeMeta(type).label;
+const groupOf = (type: string) => emailTypeMeta(type).group;
+const eur = (minor: number) => formatMoney(minor, 'EUR');
 const byGroup = (g: string): EmailTypeStats[] => stats.filter((s) => s.group === g);
 ---
 
@@ -50,6 +70,55 @@ const byGroup = (g: string): EmailTypeStats[] => stats.filter((s) => s.group ===
         <a class="adm-btn adm-btn--ghost" href="/admin/emails">← Previews</a>
       </div>
     </header>
+
+    {sales && (
+      <section class="adm-section" id="sales">
+        <h2>Sales after a click</h2>
+        <p class="es-intro">
+          Each paid order of the last
+          {' '}{SALES_PERIODS.map((d, i) => <>{i > 0 && ' · '}{d === salesDays ? <strong>{d} days</strong> : <a href={`?sales_days=${d}#sales`}>{d} days</a>}</>)}{' '}
+          is credited to the email its buyer clicked last before paying, within {ATTRIBUTION_DAYS_DEFAULT} days.
+          {' '}<strong>{salesCount.toLocaleString()}</strong> of {sales.totalPurchases.toLocaleString()} orders
+          ({eur(salesValue)} of {eur(sales.totalValueEurMinor)}) came after an email click.
+          Values are net of VAT, a payment plan in full; free and refunded orders are left out.
+          It shows that a click came before a purchase, not that the email alone made the sale,
+          and it can't see a buyer who paid with another address or bought without clicking.
+        </p>
+        {salesRows.length === 0 ? (
+          <p class="es-empty">No purchase followed an email click in this period.</p>
+        ) : (
+          <table class="es-table">
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th class="es-num">Clicked</th>
+                <th class="es-num">Bought</th>
+                <th class="es-num">Of clickers</th>
+                <th class="es-num">Orders</th>
+                <th class="es-num">Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              {salesRows.map((r) => (
+                <tr>
+                  <td>
+                    {r.emailType.startsWith('broadcast_')
+                      ? <a href={`/admin/broadcasts/${r.emailType.slice('broadcast_'.length)}`}>{labelOf(r.emailType)}</a>
+                      : labelOf(r.emailType)}
+                    {' '}<span class="es-key">{groupOf(r.emailType)}</span>
+                  </td>
+                  <td class="es-num">{r.clickers.toLocaleString()}</td>
+                  <td class="es-num">{r.buyers.toLocaleString()}</td>
+                  <td class="es-num">{r.clickers ? pct(r.buyers / r.clickers) : '—'}</td>
+                  <td class="es-num">{r.purchases.toLocaleString()}</td>
+                  <td class="es-num"><strong>{eur(r.valueEurMinor)}</strong></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    )}
 
     {totalSent === 0 ? (
       <section class="adm-section">
@@ -118,5 +187,7 @@ const byGroup = (g: string): EmailTypeStats[] => stats.filter((s) => s.group ===
     .es-num { text-align: right; font-variant-numeric: tabular-nums; }
     .es-key { color: #b6a8b4; font-size: 11.5px; margin-left: 6px; }
     .es-sub { color: #b6a8b4; font-size: 12px; margin-left: 4px; }
+    .es-intro { font-size: 14px; color: #6f5f6d; line-height: 1.6; max-width: 80ch; margin: 0 0 14px; }
+    .es-intro a { color: #a14826; }
   </style>
 </Layout>

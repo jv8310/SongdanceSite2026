@@ -4,9 +4,13 @@
 //
 // This is a deliberate, consented opt-in performed by a human operator —
 // only resubscribe someone you have permission to.
+//
+// With `topic` it lifts only that topic's opt-out ("stop emails about the
+// Forgiveness Course", email_topic_suppressions) and touches nothing else.
 import type { APIRoute } from 'astro';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
-import { resubscribeEmail } from '../../../lib/email/unsubscribe';
+import { resubscribeEmail, unsuppressTopic } from '../../../lib/email/unsubscribe';
+import { topicOf } from '../../../lib/email/topics';
 
 export const prerender = false;
 
@@ -26,6 +30,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   if (!EMAIL_RE.test(email)) {
     return redirect(safeReturn, { flash: 'resub_error', msg: 'Invalid email address.' });
+  }
+
+  const topic = topicOf(form?.get('topic'));
+  if (topic) {
+    try {
+      await unsuppressTopic(env.DB, email, topic.key);
+    } catch (err) {
+      return redirect(safeReturn, { flash: 'resub_error', msg: String(err) });
+    }
+    return redirect(safeReturn, { flash: 'resub_topic_ok', topic: topic.key });
   }
 
   try {

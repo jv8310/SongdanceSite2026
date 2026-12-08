@@ -3493,6 +3493,42 @@ e.g. a Drip export) and one-off `broadcasts` sent to it. Lives in
   edits reach recipients not yet sent. Stats label broadcasts by their real name
   (`/admin/emails/stats` looks the name up from the id).
 
+## Broadcasts about one course — "stop emails about this", and sales per email (December 2026)
+
+Two pieces Jacob asked for together (8 Dec 2026).
+
+- **A topic per broadcast** ([`src/lib/email/topics.ts`](src/lib/email/topics.ts), migration
+  0114, `broadcasts.topic`): the compose pages (and Claude's `broadcast_save`, field `topic`)
+  pick one from a fixed list — `forgiveness-course`, `grief-course`, `workshops`, `12-week`,
+  `certification`, `live-pass`, `journeys`, `retreats`, `private-sessions`, `music`, `sales`.
+  Add a line to add one; **never change a key**, the opt-outs hang on it. With a topic the
+  footer reads **"Stop emails about the Forgiveness Course · Unsubscribe from all emails"**
+  (shell, the footer appended to pasted HTML, the text part; pasted HTML may place
+  `{{unsubscribe_topic_url}}` itself), and `/unsubscribe?…&topic=<key>` offers both buttons
+  (`&scope=topic` puts the topic one first). The topic choice is a row in
+  **`email_topic_suppressions`** (email, topic): every later broadcast with that topic leaves
+  the address out — audience count, launch snapshot and the drain's send-time re-check
+  (`suppressedEmailsIn(db, emails, topic)`) — while everything else still reaches them. "All"
+  stays `email_suppressions`. **The one-click `List-Unsubscribe` header stays global**: a mail
+  client's button says "unsubscribe from this sender", and a reader who pressed it and got the
+  next email would mark it as spam. The topic is not signed (the token authorises the address;
+  a changed topic can only unsubscribe that same address from something else). The People
+  page lists a person's topic opt-outs with **Send them again** (`/api/admin/resubscribe` with
+  `topic`). Lifecycle and course emails don't carry a topic.
+- **Sales after a click** ([`attribution-rules.ts`](src/lib/email/attribution-rules.ts) pure,
+  tested; [`attribution.ts`](src/lib/email/attribution.ts) reads D1): no new link tracking — a
+  paid order is credited to the email (any `email_sends` type, broadcasts and lifecycle alike)
+  whose link its buyer clicked **last** before paying, within **7 days**
+  (`ATTRIBUTION_DAYS_DEFAULT`); one order, one email, so rows add up. Matched on the address
+  (the links carry `{{prefill}}`), using Resend's first/last click stamps. Values like ad
+  attribution: a course in full with its bumps, net of VAT, EUR (`contractedMinorOf`, now
+  exported); a seat what it charged, net; a retreat net of its VAT rate. Free and fully
+  refunded orders left out. Shown on **`/admin/broadcasts/<id>`** (bought after a click, their
+  value, share of clickers, the purchases) and **`/admin/emails/stats#sales`** (every email
+  side by side, last 30 / 90 / 365 days). It works back over every broadcast already sent,
+  since the clicks were always recorded. It says a click came before a purchase, not that the
+  email alone made it; a buyer who paid with another address or never clicked isn't seen.
+
 ## Drip — cancelled (2 December 2026), and nothing reads it but this lookup
 
 **Drip is cancelled and `DRIP_API_TOKEN` / `DRIP_ACCOUNT_ID` are removed** (Jacob, 2 Dec
