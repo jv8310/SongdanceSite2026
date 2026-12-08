@@ -29,10 +29,11 @@ Fixed renderings:
 - "### Sterktes" becomes "### Strengths"
 - "### Aandachtspunten" becomes "### Points of attention"
 - "### Wat ik zou bespreken in een gesprek" becomes "### What I would discuss in a conversation"
+- "### Wat ik zou nagaan" becomes "### What I would check"
 - "### Onderbouwing van de classificatie" becomes "### Rationale for the classification"
 - "### Eventuele zorgen voor het facilitatieteam" becomes "### Notes for the facilitation team"
-- "klankopstelling(en)" is "sound constellation(s)"; "draagkracht" is "capacity to carry"; "opvang" is "support after the retreat"; "ervaringsgericht werk" is "experiential work".
-- The classification words VEILIG, NEEDS A CALL, FURTHER INVESTIGATION NEEDED and RED FLAG stay as written wherever they appear in the text, with "(safe)" after VEILIG the first time it appears in a sentence.
+- "klankopstelling(en)" is "sound constellation(s)"; "draagkracht" is "capacity to carry"; "opvang" is "support around them"; "ervaringsgericht werk" is "experiential work".
+- The classification words SAFE, KEEP AN EYE and RED FLAG stay as written wherever they appear in the text. Older assessments may use VEILIG, NEEDS A CALL or FURTHER INVESTIGATION NEEDED: write VEILIG as SAFE, and keep the other two as written.
 
 Words quoted from the participant are translated too, kept inside their quotation marks. Names of people, places and retreats stay as they are. Write plain, sober British English. Parts already in English stay as they are.`;
 
@@ -45,6 +46,7 @@ const HEADINGS: Array<[RegExp, string]> = [
   [/^(#{2,3})\s+Sterktes\s*$/im, '$1 Strengths'],
   [/^(#{2,3})\s+Aandachtspunten\s*$/im, '$1 Points of attention'],
   [/^(#{2,3})\s+Wat ik zou bespreken in een gesprek\s*$/im, '$1 What I would discuss in a conversation'],
+  [/^(#{2,3})\s+Wat ik zou nagaan\s*$/im, '$1 What I would check'],
   [/^(#{2,3})\s+Onderbouwing van de classificatie\s*$/im, '$1 Rationale for the classification'],
   [/^(#{2,3})\s+Eventuele zorgen voor het facilitatieteam\s*$/im, '$1 Notes for the facilitation team'],
 ];

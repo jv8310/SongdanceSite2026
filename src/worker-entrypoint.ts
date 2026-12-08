@@ -33,6 +33,12 @@ import {
   type SaveBroadcastInput,
 } from './lib/app-bridge/broadcasts';
 import { assessPendingSubmissions } from './lib/intake/sweep';
+import { sendWeeklyIntakeReport } from './lib/intake/weekly-report';
+import {
+  intakeFlowsForApp,
+  saveIntakeFlowForApp,
+  type SaveIntakeFlowInput,
+} from './lib/app-bridge/intake-flows';
 import { syncStaleTransportSheets } from './lib/intake/transport-sheet';
 import { runWorkshopCron } from './lib/workshops/cron';
 import { runBroadcasts } from './lib/broadcasts/cron';
@@ -207,6 +213,19 @@ export class AppBridge extends WorkerEntrypoint<Env> {
   // refused { ok: false, error, message }.
   cardLink(input: { orderNo: string; actor: string }) {
     return cardLinkForApp(this.env, input);
+  }
+
+  // Intake questions per course and retreat (src/lib/app-bridge/intake-flows.ts),
+  // for the app's MCP tools: which questions each asks, which has none, and
+  // changing that. Questions only, never an intake's answers.
+  intakeFlows(_input: { actor: string }) {
+    return intakeFlowsForApp(this.env);
+  }
+
+  saveIntakeFlow(input: SaveIntakeFlowInput) {
+    return saveIntakeFlowForApp(this.env, input, (payload) =>
+      logEventSafe(this.env.DB, { registration_id: null, kind: 'app.intake_flow', source: 'app', payload }),
+    );
   }
 
   // Who bought a course, by first and last name, one line per address
@@ -422,15 +441,27 @@ export function createExports(manifest: unknown) {
       assessPendingSubmissions({
         db: env.DB,
         apiKey: env.ANTHROPIC_API_KEY,
+        resendKey: env.RESEND_API_KEY,
+        from: env.RESEND_FROM,
       })
         .then((r) => {
           console.log(
-            `[intake/sweep] cron run — found ${r.found}, assessed ${r.assessed}, failed ${r.failed}, skipped ${r.skipped}`,
+            `[intake/sweep] cron run — found ${r.found}, assessed ${r.assessed}, failed ${r.failed}, skipped ${r.skipped}, emailed ${r.emailed}`,
           );
         })
         .catch((err) => {
           console.error('[intake/sweep] cron run failed', err);
         }),
+    );
+
+    // The weekly intake report to Jacob: Mondays from 08:00 Brussels, once a
+    // week (weekly-report.ts). Names, programs and outcomes, never answers.
+    ctx.waitUntil(
+      sendWeeklyIntakeReport({ db: env.DB, resendKey: env.RESEND_API_KEY, from: env.RESEND_FROM })
+        .then((r) => {
+          if (r === 'sent' || r === 'failed') console.log(`[intake/weekly] ${r}`);
+        })
+        .catch((err) => console.error('[intake/weekly] run failed', err)),
     );
 
     // Retreat travel answers → each retreat's Google Sheet. Every answer is

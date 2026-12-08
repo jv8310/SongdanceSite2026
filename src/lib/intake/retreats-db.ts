@@ -31,6 +31,8 @@ export interface RetreatRow {
   transport_draft_summary?: string | null;
   transport_brief?: string | null;
   transport_updated_at?: string | null;
+  // Migration 0115 — 'course' asks the shared core, 'retreat' the core plus its own part.
+  kind?: 'retreat' | 'course' | null;
 }
 
 export async function listRetreats(db: D1Database): Promise<RetreatRow[]> {
@@ -62,6 +64,7 @@ export async function getRetreat(
 export function retreatRowToEvent(row: RetreatRow): EventDefinition {
   return {
     code: row.slug,
+    kind: row.kind === 'course' ? 'course' : 'retreat',
     label: { nl: row.name, en: row.name },
     flavour:
       row.flavour && row.flavour.trim()

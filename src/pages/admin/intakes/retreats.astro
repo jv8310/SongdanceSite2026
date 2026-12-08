@@ -95,7 +95,7 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
 }
 ---
 
-<Layout title="Admin — Intake retreats — Songdance" description="">
+<Layout title="Admin — Intake courses and retreats — Songdance" description="">
   <main class="adm">
     <header class="adm-header">
       <div>
@@ -106,7 +106,7 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
           <span class="sep">/</span>
           Retreats
         </p>
-        <h1>Intake retreats</h1>
+        <h1>Intake courses and retreats</h1>
         <p class="adm-sub">Manage which retreats accept an intake form, and invite participants.</p>
       </div>
       <div class="adm-actions">
@@ -119,7 +119,7 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
     )}
 
     <section class="adm-section">
-      <h2>Existing retreats</h2>
+      <h2>Existing courses and retreats</h2>
       {dbRetreats.length === 0 && (
         <p class="adm-empty">No admin-managed retreats yet. Add one below.</p>
       )}
@@ -146,6 +146,13 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
                     <label>
                       <span>URL slug</span>
                       <input type="text" name="slug" value={r.slug} required maxlength="80" pattern="[a-z0-9-]+" />
+                    </label>
+                    <label>
+                      <span>Kind</span>
+                      <select name="kind">
+                        <option value="retreat" selected={(r.kind ?? 'retreat') === 'retreat'}>Retreat (core + retreat questions)</option>
+                        <option value="course" selected={r.kind === 'course'}>Course (core questions)</option>
+                      </select>
                     </label>
                     <label>
                       <span>Invite taal</span>
@@ -362,7 +369,7 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
     </section>
 
     <section class="adm-section">
-      <h2>Add a retreat</h2>
+      <h2>Add a course or retreat</h2>
       <form method="POST" action="/api/admin/save-retreat" class="adm-retreat-row">
         <div class="adm-retreat-grid">
           <label>
@@ -372,6 +379,13 @@ function statusOf(row: InvitationRow): { label: string; tone: string } {
           <label>
             <span>URL slug</span>
             <input type="text" name="slug" required maxlength="80" pattern="[a-z0-9-]+" placeholder="klankopstellingen-2027" />
+          </label>
+          <label>
+            <span>Kind</span>
+            <select name="kind">
+              <option value="retreat" selected>Retreat (core + retreat questions)</option>
+              <option value="course">Course (core questions)</option>
+            </select>
           </label>
           <label>
             <span>Invite taal</span>

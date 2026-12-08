@@ -9,12 +9,16 @@
 // This runs the same assessment synchronously, one row at a time, for
 // every still-unassessed submission. It's invoked from the hourly Cron
 // trigger (see the worker entrypoint) and mirrors what the admin
-// "Assess pending" button does by hand. Emails are intentionally left
-// out — like the manual reassess, this only fills in the assessment so
-// the admin views are correct.
+// "Assess pending" button does by hand.
+//
+// Since 7 Dec 2026 it also sends the emails still owed (notify.ts): until
+// then an intake finished here was filed with no email to Jacob, so a RED
+// FLAG could sit unseen. Each email is claimed once, so nothing is sent twice.
+// Rows from before migration 0115 are marked as already mailed.
 
 import { resolveEventWithDb } from './events';
 import { buildAssessorUserMessage, runAssessment } from './assess';
+import { sendIntakeEmails } from './notify';
 import type { Locale } from './copy';
 
 interface PendingRow {
@@ -22,6 +26,7 @@ interface PendingRow {
   event_code: string;
   locale: string;
   payload_json: string;
+  kind?: string | null;
 }
 
 export interface SweepResult {
@@ -29,11 +34,15 @@ export interface SweepResult {
   assessed: number;
   failed: number;
   skipped: number;
+  emailed: number;
 }
 
 export async function assessPendingSubmissions(args: {
   db: D1Database | undefined;
   apiKey: string | undefined;
+  // For the emails still owed; without a key none are sent (and none claimed).
+  resendKey?: string;
+  from?: string;
   // Cap per run so a backlog drains gradually instead of risking the
   // worker's execution budget. At ~30–90s per Claude call this stays
   // comfortably inside the scheduled-worker wall-clock limit.
@@ -45,7 +54,7 @@ export async function assessPendingSubmissions(args: {
   const limit = args.limit ?? 8;
   const budgetMs = args.budgetMs ?? 12 * 60 * 1000;
   const startedAt = Date.now();
-  const result: SweepResult = { found: 0, assessed: 0, failed: 0, skipped: 0 };
+  const result: SweepResult = { found: 0, assessed: 0, failed: 0, skipped: 0, emailed: 0 };
 
   if (!db) return result;
 
@@ -53,7 +62,7 @@ export async function assessPendingSubmissions(args: {
     (
       await db
         .prepare(
-          `SELECT id, event_code, locale, payload_json
+          `SELECT *
              FROM intake_submissions
             WHERE classification IS NULL
             ORDER BY created_at ASC
@@ -79,7 +88,11 @@ export async function assessPendingSubmissions(args: {
     }
 
     const locale: Locale = row.locale === 'en' ? 'en' : 'nl';
-    const event = await resolveEventWithDb(db, row.event_code);
+    // The intake as it was sent: a course asks the core only (migration 0115).
+    const event = {
+      ...(await resolveEventWithDb(db, row.event_code)),
+      kind: row.kind === 'course' ? ('course' as const) : ('retreat' as const),
+    };
     const userMessage = buildAssessorUserMessage({ event, locale, answers });
 
     const assessment = await runAssessment({ apiKey, userMessage });
@@ -104,6 +117,44 @@ export async function assessPendingSubmissions(args: {
 
     if (assessment.error) result.failed++;
     else result.assessed++;
+  }
+
+  // The emails still owed: rows assessed just now, and any whose send failed
+  // or was cut short before. sendIntakeEmails claims each one, so a row that
+  // is already done costs one UPDATE that changes nothing.
+  if (args.resendKey) {
+    let owed: { id: string }[] = [];
+    try {
+      owed =
+        (
+          await db
+            .prepare(
+              `SELECT id FROM intake_submissions
+                WHERE confirmation_emailed_at IS NULL
+                   OR assessor_emailed_at IS NULL
+                   OR (assessor_emailed_class IS NULL AND classification IS NOT NULL)
+                ORDER BY created_at ASC
+                LIMIT 20`,
+            )
+            .all<{ id: string }>()
+        ).results ?? [];
+    } catch {
+      owed = []; // before migration 0115
+    }
+    for (const o of owed) {
+      if (Date.now() - startedAt > budgetMs) break;
+      try {
+        const r = await sendIntakeEmails({
+          db,
+          submissionId: o.id,
+          resendKey: args.resendKey,
+          from: args.from,
+        });
+        if (r.assessor === 'sent' || r.confirmation === 'sent') result.emailed++;
+      } catch (err) {
+        console.error('[intake/sweep] emails failed', err);
+      }
+    }
   }
 
   return result;

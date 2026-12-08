@@ -4,7 +4,9 @@
 // rendered output.
 
 import { STEPS, type StepDef } from './steps';
+import { builtInStepsFor, extraSteps, type IntakeFlow } from './flows';
 import { STEP_COPY } from './copy';
+import { normalizeClassification } from './system-prompt';
 
 export interface IntakeRow {
   id: string;
@@ -22,10 +24,10 @@ export interface IntakeRow {
 }
 
 export function pillClassFor(classification: string | null | undefined): string {
-  switch ((classification ?? '').toUpperCase()) {
-    case 'VEILIG': return 'adm-pill--class-veilig';
-    case 'NEEDS A CALL': return 'adm-pill--class-call';
-    case 'FURTHER INVESTIGATION NEEDED': return 'adm-pill--class-investigate';
+  // Three classes (SAFE / KEEP AN EYE / RED FLAG); an old value reads as its new one.
+  switch (normalizeClassification(classification)) {
+    case 'SAFE': return 'adm-pill--class-veilig';
+    case 'KEEP AN EYE': return 'adm-pill--class-investigate';
     case 'RED FLAG': return 'adm-pill--class-red';
     default: return 'adm-pill--class-none';
   }
@@ -33,7 +35,7 @@ export function pillClassFor(classification: string | null | undefined): string 
 
 export function classificationLabel(classification: string | null | undefined): string {
   if (!classification) return 'No assessment';
-  return classification;
+  return normalizeClassification(classification) ?? classification;
 }
 
 export function escapeHtml(s: string): string {
@@ -193,9 +195,17 @@ export interface QAItem {
 
 // Build the same ordered Q→A list the assessor email uses, for the
 // admin detail page.
-export function buildQAList(payload: Record<string, unknown>): QAItem[] {
+// What the program asks today (its flow, else the kind's default), plus any
+// question this intake answered that the flow has since dropped.
+export function buildQAList(
+  payload: Record<string, unknown>,
+  kind: 'retreat' | 'course' = 'retreat',
+  flow: IntakeFlow | null = null,
+): QAItem[] {
   const out: QAItem[] = [];
-  for (const step of STEPS) {
+  const asked = new Set(builtInStepsFor(kind, flow).map((s) => s.key));
+  const answered = (k: string) => payload[k] !== undefined && payload[k] !== null && payload[k] !== '';
+  for (const step of STEPS.filter((s) => asked.has(s.key) || answered(s.key))) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nl = STEP_COPY.nl[step.key];
     const heading = nl?.title ?? step.key;
@@ -204,5 +214,22 @@ export function buildQAList(payload: Record<string, unknown>): QAItem[] {
       answer: renderAnswer(step, payload[step.key]),
     });
   }
+  // The program's own questions (stored as extra_<key>).
+  const own = extraSteps(flow?.extra, 'nl');
+  for (const step of own.steps) {
+    if (step.type === 'pause') continue;
+    out.push({
+      question: own.copy[step.key]?.title ?? step.key,
+      answer: renderOwnAnswer(payload[step.key], own.copy[step.key]?.options),
+    });
+  }
   return out;
+}
+
+function renderOwnAnswer(raw: unknown, labels?: Record<string, string>): string {
+  const label = (v: unknown) => (labels && typeof v === 'string' && labels[v]) || String(v);
+  if (Array.isArray(raw)) return raw.length ? raw.map(label).join(', ') : '—';
+  if (typeof raw === 'string' && raw.trim()) return label(raw.trim());
+  if (typeof raw === 'number') return String(raw);
+  return '—';
 }

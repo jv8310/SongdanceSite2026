@@ -30,6 +30,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const active = form.get('active') === 'on' || form.get('active') === '1' ? 1 : 0;
   const rawLocale = String(form.get('invite_locale') ?? '').trim().toLowerCase();
   const invite_locale = rawLocale === 'en' ? 'en' : 'nl';
+  // Migration 0115: a course asks the shared core, a retreat the core plus its own part.
+  const kind = String(form.get('kind') ?? '').trim() === 'course' ? 'course' : 'retreat';
 
   const slug = normaliseSlug(rawSlug);
   if (!slug || !name) return new Response('Bad input', { status: 400 });
@@ -39,10 +41,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     await env.DB
       .prepare(
         `UPDATE intake_retreats
-            SET slug = ?, name = ?, flavour = ?, active = ?, invite_locale = ?, updated_at = datetime('now')
+            SET slug = ?, name = ?, flavour = ?, active = ?, invite_locale = ?, kind = ?, updated_at = datetime('now')
           WHERE slug = ?`,
       )
-      .bind(slug, name, flavour || null, active, invite_locale, originalSlug)
+      .bind(slug, name, flavour || null, active, invite_locale, kind, originalSlug)
       .run();
     // Move invitations too so the URL token keeps working under the new slug.
     await env.DB
@@ -59,16 +61,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
   } else {
     await env.DB
       .prepare(
-        `INSERT INTO intake_retreats (slug, name, flavour, active, invite_locale)
-         VALUES (?, ?, ?, ?, ?)
+        `INSERT INTO intake_retreats (slug, name, flavour, active, invite_locale, kind)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(slug) DO UPDATE SET
            name = excluded.name,
            flavour = excluded.flavour,
            active = excluded.active,
            invite_locale = excluded.invite_locale,
+           kind = excluded.kind,
            updated_at = datetime('now')`,
       )
-      .bind(slug, name, flavour || null, active, invite_locale)
+      .bind(slug, name, flavour || null, active, invite_locale, kind)
       .run();
   }
 

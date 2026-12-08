@@ -27,6 +27,9 @@ interface Config {
   inviteToken?: string | null;
   prefill?: Record<string, string>;
   prefilledKeys?: string[];
+  // A returning person's earlier answers (migration 0115): filled in, but
+  // every screen is still shown so they can review and change them.
+  seed?: Record<string, unknown>;
 }
 
 type Phase = 'form' | 'submitting' | 'done' | 'error';
@@ -143,6 +146,9 @@ class IntakeApp {
       }
     }
     this.prefilled = new Set(cfg.prefilledKeys ?? []);
+    for (const [key, value] of Object.entries(cfg.seed ?? {})) {
+      if (!(key in this.answers)) this.answers[key] = value as Answers[string];
+    }
   }
 
   start() {

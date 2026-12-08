@@ -2064,6 +2064,68 @@ A retreat booked with a 50% deposit owes the rest before the retreat. The
   refuses a row that is not paid, already settled, or owes nothing, so a
   double-click can't log twice.
 
+## One intake for courses and retreats (December 2026)
+
+Jacob, 7 Dec 2026: **one intake system across courses and retreats, the retreat's more
+extensive**, and **three classifications only: SAFE, KEEP AN EYE, RED FLAG** ("needs a call"
+and "further investigation" are gone). Migration 0115.
+
+- **A program is a course or a retreat**: `intake_retreats.kind` (the table keeps its name),
+  chosen on `/admin/intakes/retreats`. `stepsForKind` ([`steps.ts`](src/lib/intake/steps.ts))
+  gives a course the **shared core** (who you are, what brings you, therapy and whether it was
+  discussed, a recent event, medication yes/no, dissociation, diagnoses, suicidality, support,
+  the three agreements) and a retreat **everything**: the steps marked `scope: 'retreat'`
+  (experience, sleep, energy, self-regulation, which medication, substances, trauma history,
+  physical notes) come on top. A course's words are `COURSE_NL` / `COURSE_EN` over the retreat
+  copy (`stepCopyForKind` in [`copy.ts`](src/lib/intake/copy.ts)); the assessor's message opens
+  with `Soort intake: CURSUS` or `RETREAT` and its prompt weighs the two differently.
+- **One record per person** ([`record.ts`](src/lib/intake/record.ts)): `intake_people`, keyed by
+  the lower-cased address, holds name, phone and language, **never health**. Every intake is a
+  new row in `intake_submissions` with `person_id`, `kind` and `previous_id` (the one before), so
+  the submission page lists all of a person's intakes and **what changed** since the last. A
+  returning person who opens **their own invitation link** finds their earlier answers filled in
+  (`earlierAnswersForInvitee`, the form's `seed`) with a line saying so; the agreements are
+  ticked anew. Never without a valid token.
+- **The emails go exactly once, from wherever the assessment finishes**
+  ([`notify.ts`](src/lib/intake/notify.ts)). Until this change the hourly catch-up
+  (`sweep.ts`) finished an assessment the submit's `waitUntil` lost and **sent nothing**, so a
+  RED FLAG could sit unseen. Now `sendIntakeEmails` claims Jacob's email per classified state
+  (`assessor_emailed_at` / `assessor_emailed_class`: an intake mailed without a class is mailed
+  again once the catch-up classifies it) and the person's "Arrived" once
+  (`confirmation_emailed_at`); a failed send gives its claim back for the next hourly run. The
+  migration marks every older row as already mailed. **The email's content is unchanged**
+  (the full answers): whether it keeps them is Jacob's open decision.
+- **Old classifications**: the migration maps the column (VEILIG → SAFE; NEEDS A CALL and
+  FURTHER INVESTIGATION NEEDED → KEEP AN EYE; the old value kept in `classification_original`)
+  and `normalizeClassification` reads an old heading in an assessment's text. The assessor runs
+  on Claude Opus 5.5, like the travel-questions tool.
+- **Questions per course or retreat, and which have none** (8 Dec 2026,
+  [`flows.ts`](src/lib/intake/flows.ts), [`flows-db.ts`](src/lib/intake/flows-db.ts)):
+  `intake_retreats.flow_json` = `{ steps: [built-in keys], extra?: { why, questions } }`, NULL
+  = the kind's default. `validateFlow` refuses unknown keys and a follow-up without its
+  question, and always keeps `welcome`, `full_name`, `email`, `consent`. `extra` is the travel
+  section's shape and validator; its answers are `extra_<key>`, spliced before "anything
+  else", and **the assessor reads them** (the travel answers it never does). Every reader goes
+  through `event.flow` (`resolveEventWithDb`): the form, the submit's required check, the
+  assessor, the submission page. **`/admin/intakes/flows`** lists every active course and
+  retreat (`products`) with its questions or **No intake**: give a product an intake (a program
+  keyed by its slug, linked by `product_id`), tick questions, paste own questions, back to the
+  default, or switch it off (nothing deleted). A product with no program has no intake.
+- **Claude changes the questions, never reads the answers**: `AppBridge.intakeFlows` and
+  `AppBridge.saveIntakeFlow` ([`app-bridge/intake-flows.ts`](src/lib/app-bridge/intake-flows.ts);
+  actions `create` by product slug, `save`, `default`, `off`, `on`; logged `app.intake_flow`)
+  for the app's MCP tools. **Deploy order: this site first.**
+- **The weekly report** ([`weekly-report.ts`](src/lib/intake/weekly-report.ts)): Mondays from
+  08:00 Brussels, from the hourly cron, to Jacob: the past seven days' intakes by outcome (RED
+  FLAG, KEEP AN EYE, SAFE, not assessed), older intakes still without an assessment, and
+  invitations a week old with nothing back, each linked to the admin. **Names, programs and
+  outcomes only**, never an answer or an assessment's text. Claimed once a week in `events`
+  (`intake-weekly-<Monday's date>`), released on a failed send.
+- **Not built yet**: the course gate in the member app (the app keeps one word per course,
+  waiting / open / held, and opens the site's form), a "My intake" page, the checkout
+  acknowledgment, and invitation emails worded for a course (`send.ts` still speaks of a
+  retreat). Tested by `npm test` (`tests/intake.test.mjs`, the migration on an in-memory SQLite).
+
 ## Retreat intake — invited from the retreat page, with a transport section per retreat
 
 The intake (`/intake`, the screening form Claude assesses — `src/lib/intake/`)
