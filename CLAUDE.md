@@ -200,6 +200,25 @@ of the person, since the app may still know them.
       provider and leave them alone.
     - **Deploy order: this site first**, like every `AppBridge` method.
 
+  - `certSubmissions`, `certSubmission`, `certEmailPreview`, `certNote`, `certRespond`,
+    `certCertify`, `certSetStatus` ([`src/lib/app-bridge/certification.ts`](src/lib/app-bridge/certification.ts),
+    8 Dec 2026), behind the app's MCP tools `cert_*`, so Claude and Jacob's certification
+    review page (a private claude.ai artifact: transcript, his notes, a feedback draft, a
+    framework that grows per review) read and answer submissions without the admin open.
+    Every change is the admin page's own function (`respondToApplication`,
+    `certifyApplication`, `setApplicationStatus` in `certification/actions.ts`). What this
+    door adds (pure, in [`certification-rules.ts`](src/lib/app-bridge/certification-rules.ts),
+    `npm test`): **a typed confirmation on what a student sees**, `RESPOND <id> <address>
+    WITH EMAIL | NO EMAIL` and `CERTIFY <id> <address> WITH EMAIL | NO EMAIL`, worked out
+    here from the row, any other words change nothing; `certEmailPreview` returns the outcome
+    email for the words as it will arrive, with both confirmations; **a repeat within three
+    minutes is the same write** (`repeated: true`, nothing mailed again; saved without the
+    email and then asked with it is not a repeat). `certCertify` takes the certificate's
+    bytes (the page draws the PDF with the site's own maker) and calls the app back through
+    `APP_ADMIN` (app → site → app). A submission already certified is refused a response or a
+    set-aside: the certification is taken back on the admin page, with a reason. Notes log
+    as `app.cert.note`; the rest logs as the admin's own events with actor `app:<connection>`.
+
   The app never writes a site table itself, so anything else it should change here goes
   through a method on this entrypoint. **Deploy order: this site first**; the app's binding
   fails until `AppBridge` has the method.

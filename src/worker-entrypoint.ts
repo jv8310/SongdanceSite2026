@@ -19,6 +19,15 @@ import { grantLivePassFromApp } from './lib/app-bridge/live-pass';
 import { appleOrderFromApp, appleRefundFromApp } from './lib/app-bridge/apple';
 import { cardLinkForApp } from './lib/app-bridge/card-link';
 import { buyersForApp } from './lib/app-bridge/buyers';
+import {
+  certCertifyFromApp,
+  certEmailPreviewForApp,
+  certNoteFromApp,
+  certRespondFromApp,
+  certSetStatusFromApp,
+  certSubmissionForApp,
+  certSubmissionsForApp,
+} from './lib/app-bridge/certification';
 import { logEventSafe } from './lib/registrations/db';
 import {
   broadcastAudienceForApp,
@@ -235,6 +244,51 @@ export class AppBridge extends WorkerEntrypoint<Env> {
     return buyersForApp(this.env, input, (payload) =>
       logEventSafe(this.env.DB, { registration_id: null, kind: 'app.course_buyers', source: 'app', payload }),
     );
+  }
+
+  // Certification submissions (src/lib/app-bridge/certification.ts): what
+  // /admin/certification holds and does, for the app's cert_* tools. The list
+  // (waiting ones oldest first), one submission with its answers and earlier
+  // attempts, Jacob's own note, the outcome email as it will arrive, and the
+  // three changes: a response, a certification (with the certificate's bytes
+  // when one is given) and a quiet set-aside. A response and a certification
+  // take a typed confirmation naming the submission, its address and whether
+  // the email goes; any other words change nothing.
+  certSubmissions(input: { status?: string; query?: string; limit?: number }) {
+    return certSubmissionsForApp(this.env, input);
+  }
+
+  certSubmission(input: { id: number }) {
+    return certSubmissionForApp(this.env, input);
+  }
+
+  certEmailPreview(input: { id: number; outcome: 'response' | 'certified'; words?: string; certificate?: boolean }) {
+    return certEmailPreviewForApp(this.env, input);
+  }
+
+  certNote(input: { id: number; note: string; actor: string }) {
+    return certNoteFromApp(this.env, input);
+  }
+
+  certRespond(input: { id: number; response: string; sendEmail: boolean; confirm: string; actor: string }) {
+    return certRespondFromApp(this.env, input);
+  }
+
+  certCertify(input: {
+    id: number;
+    on?: string;
+    feedback?: string;
+    note?: string;
+    certificate?: { filename: string; bytes: ArrayBuffer } | null;
+    sendEmail: boolean;
+    confirm: string;
+    actor: string;
+  }) {
+    return certCertifyFromApp(this.env, input);
+  }
+
+  certSetStatus(input: { id: number; status: 'submitted' | 'archived'; actor: string }) {
+    return certSetStatusFromApp(this.env, input);
   }
 
   // Give a free live pass (1, 3, 6 or 12 months), with or without the
