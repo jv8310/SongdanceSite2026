@@ -13,7 +13,7 @@ import {
   setIntakeActive,
   type FlowOverviewRow,
 } from '../intake/flows-db';
-import { STEPS } from '../intake/steps';
+import { ASKABLE_STEPS } from '../intake/steps';
 import { STEP_COPY } from '../intake/copy';
 import { ALWAYS_ASKED } from '../intake/flows';
 
@@ -34,10 +34,10 @@ export async function intakeFlowsForApp(env: FlowsEnv): Promise<IntakeFlowsAnswe
   try {
     const programs = await listFlowOverview(env.DB);
     const always = new Set<string>(ALWAYS_ASKED);
-    const questions = STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause').map((s) => ({
+    const questions = ASKABLE_STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause').map((s) => ({
       key: s.key,
       title: STEP_COPY.en[s.key]?.title ?? s.key,
-      scope: s.scope ?? ('core' as const),
+      scope: (s.scope === 'retreat' ? 'retreat' : 'core') as 'core' | 'retreat',
       ...(s.showIf ? { follows: s.showIf.stepKey } : {}),
       always: always.has(s.key),
     }));

@@ -18,7 +18,7 @@
 // intake"; Claude reads and changes flows through the app's connector
 // (AppBridge `intakeFlows` / `saveIntakeFlow`), never the answers.
 
-import { STEPS, stepsForKind, type StepDef } from './steps';
+import { ASKABLE_STEPS, STEPS, stepsForKind, type StepDef } from './steps';
 import type { IntakeKind } from './events';
 import type { Locale, StepCopy } from './copy';
 import {
@@ -50,6 +50,7 @@ export const extraStepKey = (q: TransportQuestion | string): string =>
   `${EXTRA_PREFIX}${typeof q === 'string' ? q : q.key}`;
 
 const BUILT_IN_KEYS = new Set(STEPS.map((s) => s.key));
+const ASKABLE_KEYS = new Set(ASKABLE_STEPS.map((s) => s.key));
 
 export type FlowCheck = { ok: true; flow: IntakeFlow } | { ok: false; errors: string[] };
 
@@ -68,6 +69,10 @@ export function validateFlow(raw: unknown): FlowCheck {
   for (const k of r.steps) {
     if (typeof k !== 'string' || !BUILT_IN_KEYS.has(k)) {
       errors.push(`Unknown question key: ${JSON.stringify(k)}.`);
+      continue;
+    }
+    if (!ASKABLE_KEYS.has(k)) {
+      errors.push(`"${k}" is no longer asked (therapy and psychiatric care are now two questions: therapist, psychiatric_care).`);
       continue;
     }
     chosen.add(k);
@@ -193,7 +198,7 @@ export function describeFlow(
     onlyNew: !!flow?.onlyNew,
     steps: builtInStepsFor(kind, flow)
       .filter((s) => s.type !== 'intro' && s.type !== 'pause')
-      .map((s) => ({ key: s.key, title: copy[s.key]?.title ?? s.key, scope: s.scope ?? 'core' })),
+      .map((s) => ({ key: s.key, title: copy[s.key]?.title ?? s.key, scope: s.scope === 'retreat' ? ('retreat' as const) : ('core' as const) })),
     extra: flow?.extra ?? null,
   };
 }

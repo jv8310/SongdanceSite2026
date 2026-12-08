@@ -3,7 +3,7 @@ import '../../../styles/admin.css';
 import Layout from '../../../layouts/Layout.astro';
 import { readCookie, verifySession } from '../../../lib/registrations/auth';
 import { listFlowOverview } from '../../../lib/intake/flows-db';
-import { STEPS } from '../../../lib/intake/steps';
+import { ASKABLE_STEPS } from '../../../lib/intake/steps';
 import { STEP_COPY } from '../../../lib/intake/copy';
 import { ALWAYS_ASKED } from '../../../lib/intake/flows';
 
@@ -25,7 +25,7 @@ try {
 const flash = Astro.url.searchParams.get('flash');
 const tone = Astro.url.searchParams.get('tone') === 'warn' ? 'warn' : 'ok';
 
-const questions = STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause');
+const questions = ASKABLE_STEPS.filter((s) => s.type !== 'intro' && s.type !== 'pause');
 const always = new Set<string>(ALWAYS_ASKED);
 const title = (key: string) => STEP_COPY.en[key]?.title ?? key;
 const withIntake = rows.filter((r) => r.flow).length;

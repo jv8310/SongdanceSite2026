@@ -2150,6 +2150,11 @@ and "further investigation" are gone). Migration 0115.
   keys as `_carried`, which the submit keeps only behind an invitation and only for keys this
   intake asks; the assessor and the submission page mark them "(eerdere intake)". So the
   bundle is one combined form, and the upgrade from the 12 weeks is a small one.
+- **The questions, 8 Dec 2026** (Jacob): gender beside age; therapy and psychiatric care are
+  two questions (`therapist` + kind + discussed, `psychiatric_care` + discussed); the old
+  combined `current_therapy*` steps are `scope: 'retired'` (asked by none, refused in a flow,
+  still shown on older intakes with their own question); "worked with Jacob before" is a
+  retreat question only.
 - **A course's intake is made switched off** (`createIntakeForProduct`; a retreat's is on at
   once) and its questions show while off, so they can be set first. **Switching on records
   `active_since`** (migration 0116, `setIntakeActive`; switching on again keeps it, off clears

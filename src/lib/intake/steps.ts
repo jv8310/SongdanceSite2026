@@ -48,7 +48,9 @@ export interface StepDef {
   // retreats more extensive). 'core' (default): every intake, course and
   // retreat alike. 'retreat': only the retreat intake, which meets the person
   // in a room for days and so asks more.
-  scope?: 'core' | 'retreat';
+  // core: every intake by default; retreat: a retreat's by default; retired: no
+  // longer asked, kept so older intakes still read with their own question.
+  scope?: 'core' | 'retreat' | 'retired';
 }
 
 export const STEPS: StepDef[] = [
@@ -60,6 +62,12 @@ export const STEPS: StepDef[] = [
   { key: 'email', type: 'email', required: true, maxLength: 200 },
   { key: 'phone', type: 'text', required: true, maxLength: 40 },
   { key: 'age', type: 'number', required: true },
+  {
+    key: 'gender',
+    type: 'radio',
+    required: true,
+    options: [{ value: 'woman' }, { value: 'man' }, { value: 'other' }, { value: 'prefer_not' }],
+  },
 
   // --- Pause 1
   { key: 'pause_1', type: 'pause' },
@@ -67,8 +75,10 @@ export const STEPS: StepDef[] = [
   // --- Section 2: what brings you
   { key: 'why_attracted', type: 'textarea', required: true, maxLength: 2000 },
   { key: 'what_hope', type: 'textarea', required: true, maxLength: 2000 },
+  // Context for the assessor; a course does not ask it (Jacob, 8 Dec 2026).
   {
     key: 'prior_with_jacob',
+    scope: 'retreat',
     type: 'radio',
     required: true,
     options: [
@@ -79,6 +89,7 @@ export const STEPS: StepDef[] = [
   },
   {
     key: 'prior_with_jacob_detail',
+    scope: 'retreat',
     type: 'textarea',
     maxLength: 1500,
     showIf: { stepKey: 'prior_with_jacob', valueIn: ['yes_extensive', 'yes_some'] },
@@ -102,20 +113,54 @@ export const STEPS: StepDef[] = [
     ],
   },
   { key: 'experiential_how_was_it', scope: 'retreat', type: 'textarea', maxLength: 1500 },
+  // Therapy and psychiatric care are two questions (Jacob, 8 Dec 2026); the
+  // one that asked both at once is retired.
   {
-    key: 'current_therapy',
+    key: 'therapist',
     type: 'radio',
     required: true,
     options: [{ value: 'yes' }, { value: 'no' }],
   },
   {
+    key: 'therapist_kind',
+    type: 'text',
+    maxLength: 200,
+    showIf: { stepKey: 'therapist', valueIn: ['yes'] },
+  },
+  {
+    key: 'therapist_discussed',
+    type: 'radio',
+    options: [{ value: 'yes' }, { value: 'no' }, { value: 'not_yet' }],
+    showIf: { stepKey: 'therapist', valueIn: ['yes'] },
+  },
+  {
+    key: 'psychiatric_care',
+    type: 'radio',
+    required: true,
+    options: [{ value: 'yes' }, { value: 'no' }],
+  },
+  {
+    key: 'psychiatric_care_discussed',
+    type: 'radio',
+    options: [{ value: 'yes' }, { value: 'no' }, { value: 'not_yet' }],
+    showIf: { stepKey: 'psychiatric_care', valueIn: ['yes'] },
+  },
+  {
+    key: 'current_therapy',
+    scope: 'retired',
+    type: 'radio',
+    options: [{ value: 'yes' }, { value: 'no' }],
+  },
+  {
     key: 'current_therapy_discipline',
+    scope: 'retired',
     type: 'text',
     maxLength: 200,
     showIf: { stepKey: 'current_therapy', valueIn: ['yes'] },
   },
   {
     key: 'current_therapy_discussed',
+    scope: 'retired',
     type: 'radio',
     options: [{ value: 'yes' }, { value: 'no' }, { value: 'not_yet' }],
     showIf: { stepKey: 'current_therapy', valueIn: ['yes'] },
@@ -272,5 +317,10 @@ export const STEPS: StepDef[] = [
 // The steps one intake asks: a course the shared core, a retreat everything.
 // A returning person's answers to the core carry from one intake to the next.
 export function stepsForKind(kind: IntakeKind): StepDef[] {
-  return kind === 'course' ? STEPS.filter((s) => (s.scope ?? 'core') === 'core') : STEPS;
+  return kind === 'course'
+    ? STEPS.filter((s) => (s.scope ?? 'core') === 'core')
+    : STEPS.filter((s) => s.scope !== 'retired');
 }
+
+// The questions a flow may choose from (the retired ones are not).
+export const ASKABLE_STEPS: StepDef[] = STEPS.filter((s) => s.scope !== 'retired');

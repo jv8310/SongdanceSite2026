@@ -49,12 +49,17 @@ test('three classifications; the old four read as their new one', () => {
   assert.equal(parseClassification('no heading'), null);
 });
 
-test('a course asks the shared core; a retreat asks everything', () => {
+test('a course asks the shared core; a retreat asks everything still asked', () => {
   const course = stepsForKind('course').map((s) => s.key);
   const retreat = stepsForKind('retreat').map((s) => s.key);
-  assert.deepEqual(retreat, STEPS.map((s) => s.key));
-  for (const key of ['full_name', 'email', 'phone', 'current_therapy', 'current_therapy_discussed',
-    'medication', 'dissociation', 'diagnoses', 'suicidality', 'support_network', 'consent']) {
+  assert.deepEqual(retreat, STEPS.filter((s) => s.scope !== 'retired').map((s) => s.key));
+  // Therapy and psychiatric care are two questions (8 Dec 2026); the old one is asked by none.
+  for (const key of ['current_therapy', 'current_therapy_discipline', 'current_therapy_discussed']) {
+    assert.ok(!course.includes(key) && !retreat.includes(key), `${key} is retired`);
+  }
+  assert.ok(!course.includes('prior_with_jacob') && retreat.includes('prior_with_jacob'));
+  for (const key of ['full_name', 'email', 'phone', 'age', 'gender', 'therapist', 'therapist_discussed',
+    'psychiatric_care', 'psychiatric_care_discussed', 'medication', 'dissociation', 'diagnoses', 'suicidality', 'support_network', 'consent']) {
     assert.ok(course.includes(key), `course asks ${key}`);
   }
   for (const key of ['sleep', 'energy', 'substances', 'trauma_history', 'medication_category',
