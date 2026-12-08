@@ -38,6 +38,7 @@ const PAGES: Entry[] = [
   { path: '/privacy', priority: 0.3, changefreq: 'yearly' },
   { path: '/community-guidelines', priority: 0.3, changefreq: 'yearly' },
   { path: '/delete-account', priority: 0.2, changefreq: 'yearly' },
+  { path: '/replay-removal', priority: 0.2, changefreq: 'yearly' },
 ];
 
 export const GET: APIRoute = () => {
