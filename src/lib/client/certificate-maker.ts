@@ -108,9 +108,12 @@ export function initCertificateMakers(root: ParentNode = document): void {
     const made = q<HTMLElement>('[data-cert-made]')!;
     const upload = q<HTMLElement>('[data-cert-upload]')!;
     const status = q<HTMLElement>('[data-cert-status]')!;
-    const kind = (): CertInput['kind'] => (mode() === 'excellence' ? 'excellence' : 'completion');
+    const kind = (): CertInput['kind'] => {
+      const m = mode();
+      return m === 'excellence' || m === 'achievement' ? m : 'completion';
+    };
     const input = (): CertInput => ({ kind: kind(), name: nameEl.value, date: dateEl.value, year: yearEl.value });
-    const making = () => mode() === 'completion' || mode() === 'excellence';
+    const making = () => mode() === 'completion' || mode() === 'achievement' || mode() === 'excellence';
     let dateTouched = false;
     let yearTouched = false;
     let previewUrl: string | null = null;

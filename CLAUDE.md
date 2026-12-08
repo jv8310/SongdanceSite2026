@@ -256,9 +256,12 @@ its sheet are retired. Logic in [`src/lib/certification/`](src/lib/certification
   [`/api/admin/certification`](src/pages/api/admin/certification.ts).
 - **The certificate is made on the page** ([`src/lib/certificate/`](src/lib/certificate/),
   `CertificateMaker.astro`, November 2026): the Certify form (and "Add / Replace the
-  certificate" on someone already certified) offers **Completion**, **Excellence**, "Upload
-  a file" or (when certifying) "None for now". The two templates are Jacob's certificate
-  maker redrawn as one SVG ([`svg.ts`](src/lib/certificate/svg.ts): every position measured
+  certificate" on someone already certified) offers **Completion**, **Achievement**, **Excellence**,
+  "Upload a file" or (when certifying) "None for now". They are the three certificates of the
+  Class 6 manual: Completion for walking the path (nothing submitted), **Achievement for a
+  certification session that shows they can hold one** (the usual outcome of a review, added
+  8 Dec 2026 with Excellence's layout and its own words and seal), Excellence rarely. The
+  templates are Jacob's certificate maker redrawn as one SVG ([`svg.ts`](src/lib/certificate/svg.ts): every position measured
   from that maker's layout and compared with it pixel for pixel; fonts, rings, wordmark and
   signature in the generated `assets.ts`); English only. The name, the date on it and the
   class year can be typed over; the preview is the drawing itself, and "Open the PDF"

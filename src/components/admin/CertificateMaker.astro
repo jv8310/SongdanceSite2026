@@ -27,6 +27,7 @@ const mb = MAX_CERTIFICATE_BYTES / 1024 / 1024;
   <div class="cm-modes" role="radiogroup" aria-label="Certificate">
     <span class="cm-label">Certificate</span>
     <label><input type="radio" name={group} value="completion" data-cert-mode checked /> Completion</label>
+    <label><input type="radio" name={group} value="achievement" data-cert-mode /> Achievement</label>
     <label><input type="radio" name={group} value="excellence" data-cert-mode /> Excellence</label>
     <label><input type="radio" name={group} value="upload" data-cert-mode /> Upload a file</label>
     {allowNone && <label><input type="radio" name={group} value="none" data-cert-mode /> None for now</label>}

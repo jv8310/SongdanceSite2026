@@ -9,7 +9,8 @@
 // against it pixel for pixel; they are not estimates. Change a number only
 // together with a new comparison.
 //
-// Two templates, English only for now: completion and excellence. Their words
+// Three templates, English only for now: completion, achievement and
+// excellence (the three certificates of the Class 6 manual). Their words
 // are fixed here (CERT_TEMPLATES); the name, the date and the class year are
 // what changes per person. Pure: no DOM. The one thing it cannot know is how
 // wide the name sets, so the caller hands in a measure for it.
@@ -23,7 +24,7 @@ import {
   CERT_WORDMARK,
 } from './assets';
 
-export type CertKind = 'completion' | 'excellence';
+export type CertKind = 'completion' | 'achievement' | 'excellence';
 
 export const CERT_TEMPLATES: Record<CertKind, { label: string; t2: string; body: string; meta: (year: string) => string; seal: string }> = {
   completion: {
@@ -32,6 +33,15 @@ export const CERT_TEMPLATES: Record<CertKind, { label: string; t2: string; body:
     body: 'for completing the Somatic Vocal Healing Certification Course.',
     meta: (y) => `Class of ${y}`,
     seal: '',
+  },
+  // The one a certification session is sent in for (Jacob, 8 Dec 2026): "you
+  // showed that you can hold a session". Drawn like Excellence, seal included.
+  achievement: {
+    label: 'Certificate of Achievement',
+    t2: 'of Achievement',
+    body: 'for demonstrating the ability to hold a session in Somatic Vocal Healing.',
+    meta: (y) => `Certification Course, Class of ${y}`,
+    seal: 'CERTIFICATE OF ACHIEVEMENT',
   },
   excellence: {
     label: 'Certificate of Excellence',
