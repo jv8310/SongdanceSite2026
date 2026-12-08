@@ -996,6 +996,33 @@ purchase, a refund or a rule change restates everyone at once.
   `cert_no_certification`. They are listed on the same admin page.
 - Not handled: a refund after the push leaves the Drip tags in place.
 
+## Live sessions — the four-week round (December 2026)
+
+Jacob, 8 Dec 2026: four kinds of live session instead of one weekly Q&A for everyone. A
+**Q&A of the 12-week course** (certification students are welcome too), a **Q&A of the
+certification course** (certification students only), a **Q&A for all students**, and a
+**hosted practice session** once a month (certification students practise with one another;
+Karen Evans holds the room). The round, four weeks: week 1 Jacob the certification Q&A and
+Karen the 12-week Q&A; week 2 Jacob the 12-week Q&A and Karen the hosted practice; week 3 as
+week 1; week 4 Karen the Q&A for all. So every student has a Q&A every week, a certification
+student one of their own every other week, and Karen hosts most of the 12-week Q&As.
+
+- **The app decides who may attend** (songdance-app `docs/DECISIONS.md`, "The four-week round
+  of live sessions"); the site only describes it. The pages say a Q&A is **"with Jacob and
+  Karen Evans"**, never "with Jacob" alone or "occasionally hosted by Karen": 12-week (`TW*`),
+  certification (`CC*`), the live pass page, the 12-week and certification welcome emails, the
+  after-workshop email.
+- **A live pass counts one Q&A a week** (the 12-week Q&A or the Q&A for all). The
+  certification's own Q&As and hosted practice sessions are never counted and come with a pass
+  only for someone who holds the certification course; the pass page's "Which sessions does a
+  pass open?" says so. `livePassSessions` (4 / 12 / 24 / 48) is unchanged.
+- **From the Google Calendar**: `SVH Q&A 12-Week` and `SVH Q&A Certification` join `SVH Q&A`
+  (the Q&A for all); the titles come from the app (`calendarSessionTitles`), nothing here
+  lists them.
+- Not decided when this was written: the hour of each slot (the pages still say "a rotating
+  schedule for every timezone") and whether a hosted practice is recorded (the pages promise
+  no replay of one).
+
 ## Live pass — a number of live sessions, and the certification window
 
 `/courses/live-pass` sells the weekly Q&As and the monthly deepening session to

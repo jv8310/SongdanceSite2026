@@ -272,7 +272,7 @@ export function twelveWeekStepEmail(step: number, ctx: SequenceEmailCtx): EmailC
           para(
             path
               ? 'And the live Q&As carry on into your certification course, so there’s no clock on those for you either.'
-              : 'The only time-bound part is the twelve weeks of live Q&As and their replays. If, after that, you’d like to keep joining the live sessions with me, the [live pass](/courses/live-pass) carries them on — it starts the day after your twelve weeks end.',
+              : 'The only time-bound part is the twelve weeks of live Q&As and their replays. If, after that, you’d like to keep joining the live sessions, the [live pass](/courses/live-pass) carries them on — it starts the day after your twelve weeks end.',
             base,
           ),
           para('I hope this second half of the journey brings you even more depth, clarity and ease.', base),
@@ -330,7 +330,7 @@ export function twelveWeekStepEmail(step: number, ctx: SequenceEmailCtx): EmailC
             { lead: 'A feed —', rest: 'a space to share, connect, respond to others and set your intentions.' },
             { lead: 'Course materials —', rest: 'the self-paced classes, each with its written manual, and more to support your journey.' },
             { lead: 'The monthly deepening sessions —', rest: 'a two-hour live experience each month, with past replays to explore.' },
-            { lead: 'Hosted practice sessions —', rest: 'to give and receive with peers.' },
+            { lead: 'Hosted practice sessions —', rest: 'once a month, live, to give and receive with peers.' },
           ]),
           para(
             `And of course, the weekly live Q&As and their replays simply carry on${ctx.certEndsOn ? `, until ${ctx.certEndsOn}` : ''}.`,
