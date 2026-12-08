@@ -72,7 +72,7 @@ export async function saveIntakeFlowForApp(
       : null;
     if (!product) return { ok: false, error: 'not-found', message: `No course or retreat with slug ${input.productSlug ?? '(none)'}.` };
     const r = await createIntakeForProduct(env.DB, product.id);
-    return r.ok ? done(r.slug, 'Intake created with the default questions.') : { ok: false, error: r.error, message: 'Not a course or retreat.' };
+    return r.ok ? done(r.slug, 'Intake created with the default questions. A course\'s intake starts switched off: switch it on (action "on") once its questions are right; from then on new students see the card in the app.') : { ok: false, error: r.error, message: 'Not a course or retreat.' };
   }
   const slug = (input.slug ?? '').trim();
   if (!slug) return { ok: false, error: 'missing-slug', message: 'Name the intake by its slug.' };

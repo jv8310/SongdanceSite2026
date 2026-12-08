@@ -30,6 +30,9 @@ interface Config {
   // A returning person's earlier answers (migration 0115): filled in, but
   // every screen is still shown so they can review and change them.
   seed?: Record<string, unknown>;
+  // Of those, the ones carried over unasked (a flow that asks only what is
+  // new); sent along so the assessor and the admin can tell.
+  carried?: string[];
 }
 
 type Phase = 'form' | 'submitting' | 'done' | 'error';
@@ -149,6 +152,7 @@ class IntakeApp {
     for (const [key, value] of Object.entries(cfg.seed ?? {})) {
       if (!(key in this.answers)) this.answers[key] = value as Answers[string];
     }
+    if (cfg.carried && cfg.carried.length > 0) this.answers._carried = [...cfg.carried];
   }
 
   start() {

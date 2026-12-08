@@ -50,7 +50,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return back('Own questions: that is not valid JSON.', 'warn');
       }
     }
-    const r = await saveIntakeFlow(env.DB, slug, { steps, extra });
+    const onlyNew = form.get('onlyNew') === '1';
+    const r = await saveIntakeFlow(env.DB, slug, { steps, extra, onlyNew });
     if (!r.ok) return back(r.errors?.join(' ') ?? 'Not saved.', 'warn');
     return back('Questions saved.');
   }

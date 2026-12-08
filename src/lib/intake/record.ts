@@ -55,17 +55,17 @@ export async function upsertIntakePerson(
 export async function latestSubmissionOf(
   db: D1Database,
   personId: string,
-): Promise<{ id: string; payload_json: string } | null> {
+): Promise<{ id: string; payload_json: string; created_at: string | null } | null> {
   return (
     (await db
       .prepare(
-        `SELECT id, payload_json FROM intake_submissions
+        `SELECT id, payload_json, created_at FROM intake_submissions
           WHERE person_id = ?
           ORDER BY created_at DESC, id DESC
           LIMIT 1`,
       )
       .bind(personId)
-      .first<{ id: string; payload_json: string }>()) ?? null
+      .first<{ id: string; payload_json: string; created_at: string | null }>()) ?? null
   );
 }
 
@@ -101,16 +101,43 @@ export async function earlierAnswersForInvitee(
   email: string,
   steps: StepDef[],
 ): Promise<Record<string, unknown>> {
+  return (await earlierIntakeForInvitee(db, email, steps)).seed;
+}
+
+// The same, with when that intake was sent (for carrying answers over).
+export async function earlierIntakeForInvitee(
+  db: D1Database,
+  email: string,
+  steps: StepDef[],
+): Promise<{ seed: Record<string, unknown>; at: string | null }> {
   try {
     const person = await db
       .prepare(`SELECT id FROM intake_people WHERE email = ?`)
       .bind(normaliseEmail(email))
       .first<{ id: string }>();
-    if (!person) return {};
+    if (!person) return { seed: {}, at: null };
     const latest = await latestSubmissionOf(db, person.id);
-    return latest ? seedFromEarlier(latest.payload_json, steps) : {};
+    return latest ? { seed: seedFromEarlier(latest.payload_json, steps), at: latest.created_at ?? null } : { seed: {}, at: null };
   } catch {
     // Before migration 0115 there is no person record: nothing to review.
-    return {};
+    return { seed: {}, at: null };
   }
+}
+
+// Which earlier answers this intake carries over instead of asking again: with
+// a flow that asks only what is new, every answered question of an intake sent
+// within CARRY_OVER_DAYS, except "anything else" (asked anew as "what has
+// changed"). Follow-up questions are carried with their answer.
+export function carriedKeys(
+  seed: Record<string, unknown>,
+  at: string | null,
+  onlyNew: boolean | undefined,
+  carryDays: number,
+  now: Date = new Date(),
+): string[] {
+  if (!onlyNew || !at) return [];
+  const sent = new Date(at.includes('T') ? at : `${at.replace(' ', 'T')}Z`);
+  if (Number.isNaN(sent.getTime())) return [];
+  if (now.getTime() - sent.getTime() > carryDays * 86_400_000) return [];
+  return Object.keys(seed).filter((k) => k !== 'anything_else');
 }

@@ -683,6 +683,24 @@ export const REVIEW_NOTE: Record<Locale, string> = {
   en: 'Your answers from last time are already filled in. Look them over and change what is different now.',
 };
 
+// When an intake carries answers over from one sent in the last year (a flow
+// with onlyNew): the welcome says so, and "anything else" asks what changed.
+export const CARRIED_NOTE: Record<Locale, string> = {
+  nl: 'Je vulde onlangs al een intake in. Die antwoorden nemen we mee, dus je krijgt hier alleen de vragen die nieuw zijn.',
+  en: 'You sent an intake recently. We keep those answers, so here you only get the questions that are new.',
+};
+
+export const CHANGED_SINCE: Record<Locale, { title: string; placeholder: string }> = {
+  nl: {
+    title: 'Is er sinds je vorige intake iets veranderd, of wil je ons nog iets laten weten?',
+    placeholder: 'Schrijf wat het ook is, of laat leeg.',
+  },
+  en: {
+    title: 'Has anything changed since your last intake, or is there anything else you want us to know?',
+    placeholder: 'Write whatever it is, or leave blank.',
+  },
+};
+
 // The copy of one intake: the retreat's, with the course's own words over it.
 export function stepCopyForKind(
   locale: Locale,

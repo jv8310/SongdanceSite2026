@@ -205,10 +205,13 @@ export function buildQAList(
   const out: QAItem[] = [];
   const asked = new Set(builtInStepsFor(kind, flow).map((s) => s.key));
   const answered = (k: string) => payload[k] !== undefined && payload[k] !== null && payload[k] !== '';
+  const carried = new Set(
+    Array.isArray(payload._carried) ? (payload._carried as unknown[]).filter((k): k is string => typeof k === 'string') : [],
+  );
   for (const step of STEPS.filter((s) => asked.has(s.key) || answered(s.key))) {
     if (step.type === 'intro' || step.type === 'pause') continue;
     const nl = STEP_COPY.nl[step.key];
-    const heading = nl?.title ?? step.key;
+    const heading = `${nl?.title ?? step.key}${carried.has(step.key) ? ' (uit de eerdere intake)' : ''}`;
     out.push({
       question: heading,
       answer: renderAnswer(step, payload[step.key]),
