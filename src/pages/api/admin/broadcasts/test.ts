@@ -4,13 +4,13 @@
 import type { APIRoute } from 'astro';
 import { readCookie, verifySession } from '../../../../lib/registrations/auth';
 import { getBroadcast } from '../../../../lib/broadcasts/db';
-import { renderBroadcast } from '../../../../lib/broadcasts/email';
+import { broadcastUnsubscribeLinks, renderBroadcast } from '../../../../lib/broadcasts/email';
 import { sendEmail } from '../../../../lib/workshops/resend';
 import {
   MARKETING_FROM_DEFAULT,
   MARKETING_REPLY_TO_DEFAULT,
 } from '../../../../lib/workshops/emails';
-import { unsubscribePageUrl, unsubscribeSecret } from '../../../../lib/email/unsubscribe';
+import { unsubscribeSecret } from '../../../../lib/email/unsubscribe';
 
 export const prerender = false;
 
@@ -38,7 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const base = env.PUBLIC_BASE_URL.replace(/\/$/, '');
   const secret = unsubscribeSecret(env);
-  const unsub = secret ? await unsubscribePageUrl(base, secret, to) : undefined;
+  const links = await broadcastUnsubscribeLinks(b, base, secret, to);
   // Rendered as that reader would get it: their name from the contact list,
   // so a {{prefill}} button carries it in the test too.
   const contact = await env.DB.prepare('SELECT name FROM contacts WHERE email = ?')
@@ -47,7 +47,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     .catch(() => null);
   const name = contact?.name ?? undefined;
   const firstName = (name ?? '').trim().split(/\s+/)[0] || to.split('@')[0] || 'friend';
-  const content = renderBroadcast(b, { firstName, name, unsubscribeUrl: unsub, email: to });
+  const content = renderBroadcast(b, { firstName, name, ...links, email: to });
 
   try {
     await sendEmail({

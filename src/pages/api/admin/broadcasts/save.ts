@@ -11,6 +11,7 @@ import {
   updateBroadcast,
   type BroadcastInput,
 } from '../../../../lib/broadcasts/db';
+import { normalizeTopic, topicKeysList } from '../../../../lib/email/topics';
 
 export const prerender = false;
 
@@ -37,6 +38,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!name || !subject || !heading || !body) {
     return json({ error: 'Name, subject, heading and body are all required.' }, 400);
   }
+  const topic = normalizeTopic(p.topic);
+  if (topic === undefined) {
+    return json({ error: `Unknown topic. Choose one of: ${topicKeysList()}.` }, 400);
+  }
 
   const fields: BroadcastInput = {
     name,
@@ -56,6 +61,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     audience_field: str(p.audience_field),
     audience_field_value: str(p.audience_field_value),
     audience_engaged_days: normalizeEngagedDays(p.audience_engaged_days),
+    topic,
   };
 
   const id = num(p.id);

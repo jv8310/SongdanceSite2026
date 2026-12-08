@@ -136,7 +136,7 @@ const COURSE_LABELS: Record<string, string> = {
   songdeck: 'Songdeck',
 };
 
-function courseLabel(slug: string): string {
+export function courseLabel(slug: string): string {
   if (COURSE_LABELS[slug]) return COURSE_LABELS[slug];
   // Journeys (asj / mmj / inner-child / bundles) carry their own friendly names
   // in the journeys module — use them so the overview never shows a raw slug.

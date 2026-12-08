@@ -17,6 +17,8 @@ import { listAllOrders, refundableMinor, type OrderSource } from '../../../lib/a
 import { getFxRatesToEur } from '../../../lib/admin/fx';
 import { formatMoney } from '../../../lib/workshops/currency';
 import { emailSendsForAddress } from '../../../lib/email/sends';
+import { topicSuppressionsFor } from '../../../lib/email/unsubscribe';
+import { topicOf } from '../../../lib/email/topics';
 import { getContact, listBroadcasts } from '../../../lib/broadcasts/db';
 import { planLivePass } from '../../../lib/courses/live-pass-plan';
 import { LIVE_PASS_MONTHS, livePassContents } from '../../../lib/courses/live-pass';
@@ -134,6 +136,10 @@ const lpFlashErr = Astro.url.searchParams.has('lp_err');
 const fmtDayLong = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+// The courses whose emails they stopped from a broadcast footer
+// (email_topic_suppressions, src/lib/email/topics.ts).
+const topicOptOuts = validEmail ? await topicSuppressionsFor(env.DB, email) : [];
+
 // Flash from the unsubscribe / resubscribe endpoints, which return here.
 const subFlashKind = Astro.url.searchParams.get('flash');
 const subFlash =
@@ -141,6 +147,8 @@ const subFlash =
     ? { tone: 'ok' as const, text: 'Unsubscribed — on the suppression list, and unsubscribed in Drip if Drip knows the address.' }
   : subFlashKind === 'resub_ok'
     ? { tone: 'ok' as const, text: 'Resubscribed — lifted the suppression and reactivated them in Drip.' }
+  : subFlashKind === 'resub_topic_ok'
+    ? { tone: 'ok' as const, text: `They get the emails about ${topicOf(Astro.url.searchParams.get('topic'))?.label ?? 'that topic'} again.` }
   : subFlashKind === 'unsub_error' || subFlashKind === 'resub_error'
     ? { tone: 'err' as const, text: Astro.url.searchParams.get('msg') ?? 'That did not work.' }
   : null;
@@ -234,6 +242,20 @@ const subFlash =
               <input type="hidden" name="return_to" value={selfReturn} />
               <button type="submit" class="adm-btn adm-btn--ghost">Unsubscribe</button>
             </form>
+          )}
+
+          {topicOptOuts.length > 0 && (
+            <div class="pd-resub pd-topics">
+              {topicOptOuts.map((o) => (
+                <form method="POST" action="/api/admin/resubscribe" class="pd-topic">
+                  <span>Stopped emails about <strong>{topicOf(o.topic)?.label ?? o.topic}</strong> on {fmtDate(o.created_at)}</span>
+                  <input type="hidden" name="email" value={email} />
+                  <input type="hidden" name="topic" value={o.topic} />
+                  <input type="hidden" name="return_to" value={selfReturn} />
+                  <button type="submit" class="adm-btn adm-btn--ghost">Send them again</button>
+                </form>
+              ))}
+            </div>
           )}
 
           {person && !person.subscribed && (
@@ -708,6 +730,7 @@ const subFlash =
     .pd-stat strong { font-size:15px; }
     .pd-purchases { margin:14px 0 0; }
     .pd-resub { margin-top:12px; }
+    .pd-topic { display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:14px; margin:0 0 6px; }
 
     .adm-pill--pro { background:#efe3d2; color:var(--adm-ember-deep); }
     .adm-pill--src-course { background:#d6e4f0; color:#2a5a8a; margin-right:6px; }

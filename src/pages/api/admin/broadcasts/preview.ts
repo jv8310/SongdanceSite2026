@@ -4,7 +4,8 @@
 
 import type { APIRoute } from 'astro';
 import { readCookie, verifySession } from '../../../../lib/registrations/auth';
-import { renderBroadcast } from '../../../../lib/broadcasts/email';
+import { previewBroadcast } from '../../../../lib/broadcasts/email';
+import { topicOf } from '../../../../lib/email/topics';
 import type { Broadcast } from '../../../../lib/broadcasts/db';
 
 export const prerender = false;
@@ -44,6 +45,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     audience_exclude_tags: null,
     audience_field: null,
     audience_field_value: null,
+    topic: topicOf(p.topic)?.key ?? null,
     status: 'draft',
     paused_reason: null,
     breaker_baseline_at: null,
@@ -54,12 +56,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   };
 
   const base = env.PUBLIC_BASE_URL.replace(/\/$/, '');
-  const content = renderBroadcast(draft, {
-    firstName: 'Maria',
-    name: 'Maria Peeters',
-    email: 'maria@example.com',
-    unsubscribeUrl: `${base}/unsubscribe?e=sample%40example.com&t=preview`,
-  });
+  const content = previewBroadcast(draft, base);
   return json({ html: content.html, text: content.text });
 };
 

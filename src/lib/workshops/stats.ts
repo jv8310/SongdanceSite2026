@@ -146,7 +146,7 @@ export function courseNetEur(
 // A course row, as far as the money questions below care about it. `bumps` and
 // `cancel_after_installment` are optional so a caller that never selected them
 // (computeCourseSales) reads exactly as it always did.
-type CourseMoneyRow = {
+export type CourseMoneyRow = {
   payment_plan: string;
   installments_total: number;
   installments_paid: number;
@@ -231,7 +231,7 @@ function collectedMinorOf(r: CourseMoneyRow): number {
 // `effectiveTotal`) caps the plan at the charges it will actually take, a
 // cancelled/refunded row is worth only what it already took, and refunds come
 // off either way.
-function contractedMinorOf(r: CourseMoneyRow): number {
+export function contractedMinorOf(r: CourseMoneyRow): number {
   return netOfRefundMinor(cyclesValueMinor(r, contractedCycles(r)) + bumpsMinorOf(r), r);
 }
 

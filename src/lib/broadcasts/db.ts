@@ -6,6 +6,7 @@
 // both read the same numbers.
 
 import { refreshBroadcastSegments } from './segment-refresh';
+import { topicOf } from '../email/topics';
 
 export type Broadcast = {
   id: number;
@@ -40,6 +41,10 @@ export type Broadcast = {
   // Only contacts who opened or clicked an email from the site in the last N
   // days (migration 0103). null / absent = no such filter.
   audience_engaged_days?: number | null;
+  // The one topic this broadcast is about (src/lib/email/topics.ts, migration
+  // 0114): its footer offers "stop emails about <topic>", and anyone who did so
+  // before is left out. null / absent = no topic.
+  topic?: string | null;
   status: 'draft' | 'sending' | 'paused' | 'done';
   paused_reason: string | null;
   // The circuit breaker evaluates complaint/bounce rates only over sends made
@@ -75,6 +80,8 @@ export type AudienceCriteria = {
   fieldValue?: string | null; // exact match
   // Opened or clicked any tracked email (email_sends) in the last N days.
   engagedDays?: number | null;
+  // Leave out whoever stopped the emails about this topic (email_topic_suppressions).
+  topic?: string | null;
 };
 
 // The "engaged in the last N days" setting as a whole number of days from 1 to
@@ -430,6 +437,16 @@ function audienceWhere(criteria: AudienceCriteria): { sql: string; binds: string
     binds.push(cutoff, cutoff);
   }
 
+  // A topic: whoever stopped the emails about it is left out. Only ever set
+  // once migration 0114 has made the table (writeTopic fails quietly before).
+  const topic = topicOf(criteria.topic);
+  if (topic) {
+    clauses.push(
+      `NOT EXISTS (SELECT 1 FROM email_topic_suppressions ts WHERE ts.email = c.email AND ts.topic = ?)`,
+    );
+    binds.push(topic.key);
+  }
+
   return { sql: clauses.join(' AND '), binds };
 }
 
@@ -441,6 +458,7 @@ function criteriaOf(b: Broadcast | AudienceCriteria): AudienceCriteria {
       field: b.audience_field,
       fieldValue: b.audience_field_value,
       engagedDays: b.audience_engaged_days ?? null,
+      topic: b.topic ?? null,
     };
   }
   return b;
@@ -458,6 +476,8 @@ export function describeAudience(criteria: AudienceCriteria): string {
   if (exclude.length) parts.push(`not tagged ${exclude.join(', ')}`);
   if (field) parts.push(`${field} = ${(criteria.fieldValue ?? '').trim()}`);
   if (days) parts.push(`opened or clicked an email in the last ${days} days`);
+  const topic = topicOf(criteria.topic);
+  if (topic) parts.push(`minus whoever stopped emails about ${topic.label}`);
   return parts.join(' · ');
 }
 
@@ -517,7 +537,22 @@ export type BroadcastInput = {
   audience_field?: string | null;
   audience_field_value?: string | null;
   audience_engaged_days?: number | null;
+  topic?: string | null;
 };
+
+// The topic is written on its own too (migration 0114), and fails quietly
+// before the column exists. Only a key from EMAIL_TOPICS is stored.
+async function writeTopic(db: D1Database, id: number, topic: unknown): Promise<void> {
+  if (!id) return;
+  try {
+    await db
+      .prepare(`UPDATE broadcasts SET topic = ? WHERE id = ? AND status != 'done'`)
+      .bind(topicOf(topic)?.key ?? null, id)
+      .run();
+  } catch {
+    /* column not there yet */
+  }
+}
 
 // The engagement filter is written on its own, and may fail quietly: a preview
 // deploy runs against the live database before migration 0103 has added the
@@ -579,6 +614,7 @@ export async function createBroadcast(db: D1Database, b: BroadcastInput): Promis
     .run();
   const id = Number(r.meta?.last_row_id ?? 0);
   await writeEngagedDays(db, id, b.audience_engaged_days);
+  await writeTopic(db, id, b.topic);
   return id;
 }
 
@@ -620,6 +656,7 @@ export async function updateBroadcast(db: D1Database, id: number, b: BroadcastIn
     )
     .run();
   await writeEngagedDays(db, id, b.audience_engaged_days);
+  await writeTopic(db, id, b.topic);
 }
 
 // Clone an existing broadcast's content + audience into a brand-new draft, so a
@@ -649,6 +686,7 @@ export async function duplicateBroadcast(db: D1Database, sourceId: number): Prom
     audience_field: src.audience_field,
     audience_field_value: src.audience_field_value,
     audience_engaged_days: src.audience_engaged_days ?? null,
+    topic: src.topic ?? null,
   });
 }
 
@@ -1059,14 +1097,34 @@ export function markRecipientRetryOrFailStmt(
 // send-time re-check in one query (someone may have unsubscribed since launch)
 // instead of one round-trip per recipient. Caller keeps chunks ≤ ~90 so the IN
 // list stays under D1's 100-bound-param cap. Returns a set of lowercased emails.
-export async function suppressedEmailsIn(db: D1Database, emails: string[]): Promise<Set<string>> {
+//
+// With a topic (a broadcast about one course), whoever stopped the emails about
+// it since launch is in the set too. The caller's chunk stays ≤ 90, so the
+// topic's one extra bind keeps the statement under the cap.
+export async function suppressedEmailsIn(
+  db: D1Database,
+  emails: string[],
+  topic?: string | null,
+): Promise<Set<string>> {
   const clean = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
   if (clean.length === 0) return new Set();
   const r = await db
     .prepare(`SELECT email FROM email_suppressions WHERE email IN (${clean.map(() => '?').join(',')})`)
     .bind(...clean)
     .all<{ email: string }>();
-  return new Set((r.results ?? []).map((row) => row.email));
+  const out = new Set((r.results ?? []).map((row) => row.email));
+  const t = topicOf(topic);
+  if (t) {
+    const rt = await db
+      .prepare(
+        `SELECT email FROM email_topic_suppressions
+          WHERE topic = ? AND email IN (${clean.map(() => '?').join(',')})`,
+      )
+      .bind(t.key, ...clean)
+      .all<{ email: string }>();
+    for (const row of rt.results ?? []) out.add(row.email);
+  }
+  return out;
 }
 
 export type RecipientCounts = {
