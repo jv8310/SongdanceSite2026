@@ -1,15 +1,23 @@
 ---
 // Unsubscribe confirm page. Linked from the footer of every marketing-
-// flavoured email (abandoned checkout, post-workshop sequences, downsell).
-// GET shows a confirm button (so a link-prefetching mail client can't
-// unsubscribe anyone by accident); the button POSTs back here.
+// flavoured email (broadcasts, abandoned checkout, post-workshop sequences,
+// downsell). GET shows a confirm button (so a link-prefetching mail client
+// can't unsubscribe anyone by accident); the button POSTs back here.
 // The one-click List-Unsubscribe header points at /api/unsubscribe instead.
+//
+// A broadcast about one course (src/lib/email/topics.ts) adds `&topic=<key>`:
+// the page then offers two buttons — "only emails about <topic>"
+// (email_topic_suppressions) and "all emails" (email_suppressions) — and
+// `&scope=topic` (the footer's topic link) puts the topic button first.
 import Layout from '../layouts/Layout.astro';
 import {
+  suppressTopic,
   unsubscribeEmail,
   unsubscribeSecret,
   verifyUnsubscribeToken,
 } from '../lib/email/unsubscribe';
+import { topicOf } from '../lib/email/topics';
+import { logEventSafe } from '../lib/registrations/db';
 
 export const prerender = false;
 
@@ -18,33 +26,56 @@ const secret = unsubscribeSecret(env);
 
 let email = '';
 let token = '';
-let state: 'invalid' | 'confirm' | 'done' = 'invalid';
+let topicKey = '';
+let scope: 'topic' | 'all' = 'all';
+let state: 'invalid' | 'confirm' | 'done' | 'done-topic' | 'error' = 'invalid';
 
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   email = String(form.get('e') ?? '').trim().toLowerCase();
   token = String(form.get('t') ?? '').trim();
+  topicKey = String(form.get('topic') ?? '').trim();
+  scope = form.get('scope') === 'topic' ? 'topic' : 'all';
   if (secret && (await verifyUnsubscribeToken(secret, email, token))) {
-    await unsubscribeEmail(env, email, 'link');
-    state = 'done';
+    const topic = topicOf(topicKey);
+    if (scope === 'topic' && topic) {
+      try {
+        await suppressTopic(env.DB, email, topic.key, 'link');
+        await logEventSafe(env.DB, {
+          registration_id: null,
+          kind: 'email.topic.unsubscribed',
+          payload: { email, topic: topic.key },
+        });
+        state = 'done-topic';
+      } catch {
+        state = 'error';
+      }
+    } else {
+      await unsubscribeEmail(env, email, topic ? `link:${topic.key}` : 'link');
+      state = 'done';
+    }
   }
 } else {
   email = (Astro.url.searchParams.get('e') ?? '').trim().toLowerCase();
   token = (Astro.url.searchParams.get('t') ?? '').trim();
+  topicKey = (Astro.url.searchParams.get('topic') ?? '').trim();
+  scope = Astro.url.searchParams.get('scope') === 'topic' ? 'topic' : 'all';
   if (secret && (await verifyUnsubscribeToken(secret, email, token))) {
     state = 'confirm';
   }
 }
+
+const topic = topicOf(topicKey);
 ---
 
 <Layout title="Unsubscribe — Songdance" description="">
   <main class="unsub">
     <section class="unsub-card">
-      {state === 'confirm' && (
+      {state === 'confirm' && !topic && (
         <>
           <h1>One less email in your inbox</h1>
           <p>
-            Stop the workshop follow-up emails to <strong>{email}</strong>?
+            Stop the emails from Songdance to <strong>{email}</strong>?
           </p>
           <p class="unsub-note">
             Booking confirmations and session reminders for things you've
@@ -54,6 +85,51 @@ if (Astro.request.method === 'POST') {
             <input type="hidden" name="e" value={email} />
             <input type="hidden" name="t" value={token} />
             <button type="submit">Unsubscribe me</button>
+          </form>
+        </>
+      )}
+      {state === 'confirm' && topic && (
+        <>
+          <h1>Fewer emails, or none?</h1>
+          <p>
+            You can stop only the emails about <strong>{topic.label}</strong>,
+            or everything Songdance sends to <strong>{email}</strong>.
+          </p>
+          <div class={`unsub-choices${scope === 'all' ? ' unsub-choices--all' : ''}`}>
+            <form method="post">
+              <input type="hidden" name="e" value={email} />
+              <input type="hidden" name="t" value={token} />
+              <input type="hidden" name="topic" value={topic.key} />
+              <input type="hidden" name="scope" value="topic" />
+              <button type="submit" class={scope === 'topic' ? '' : 'unsub-secondary'}>Only emails about {topic.label}</button>
+            </form>
+            <form method="post">
+              <input type="hidden" name="e" value={email} />
+              <input type="hidden" name="t" value={token} />
+              <input type="hidden" name="topic" value={topic.key} />
+              <input type="hidden" name="scope" value="all" />
+              <button type="submit" class={scope === 'all' ? '' : 'unsub-secondary'}>All emails from Songdance</button>
+            </form>
+          </div>
+          <p class="unsub-note">
+            Booking confirmations and session reminders for things you've
+            registered for will still reach you either way.
+          </p>
+        </>
+      )}
+      {state === 'done-topic' && topic && (
+        <>
+          <h1>Done — no more about {topic.label}</h1>
+          <p>
+            <strong>{email}</strong> won't receive more emails about
+            {' '}{topic.label}. Everything else from Songdance still arrives.
+          </p>
+          <form method="post" class="unsub-more">
+            <input type="hidden" name="e" value={email} />
+            <input type="hidden" name="t" value={token} />
+            <input type="hidden" name="topic" value={topic.key} />
+            <input type="hidden" name="scope" value="all" />
+            <button type="submit" class="unsub-secondary">Unsubscribe from all emails instead</button>
           </form>
         </>
       )}
@@ -68,6 +144,16 @@ if (Astro.request.method === 'POST') {
           <p class="unsub-note">
             Changed your mind one day? Registering for any workshop connects
             you with us again. The way back is always open.
+          </p>
+        </>
+      )}
+      {state === 'error' && (
+        <>
+          <h1>That didn't go through</h1>
+          <p>
+            We couldn't save your choice just now. Try again in a moment, or
+            write to <a href="mailto:info@songdance.co">info@songdance.co</a> and
+            we'll sort it out for you ourselves.
           </p>
         </>
       )}
@@ -123,5 +209,14 @@ if (Astro.request.method === 'POST') {
       cursor: pointer;
     }
     .unsub-card a { color: #a14826; }
+    .unsub-choices { display: flex; flex-direction: column; gap: 10px; margin: 18px 0 18px; }
+    .unsub-choices--all { flex-direction: column-reverse; }
+    .unsub-choices form, .unsub-choices button { width: 100%; }
+    .unsub-card button.unsub-secondary {
+      background: transparent;
+      color: #2a1b2a;
+      border: 1px solid rgba(42, 27, 42, 0.35);
+    }
+    .unsub-more { margin-top: 18px; }
   </style>
 </Layout>

@@ -23,6 +23,8 @@
 import { shell, MAILING_ADDRESS, type EmailContent } from '../workshops/emails';
 import type { Broadcast } from './db';
 import { tidyName } from '../email/names';
+import { topicOf, topicUnsubscribeText, UNSUBSCRIBE_ALL_TEXT } from '../email/topics';
+import { topicUnsubscribePageUrl, unsubscribePageUrl } from '../email/unsubscribe';
 
 // Any {{ field | filters }} merge tag. The field allows a `subscriber.` prefix
 // and dots; filters (`| default: "x" | upcase` …) are captured so we can read a
@@ -46,8 +48,28 @@ export type PersonalizeOpts = {
   // first name when `firstName` isn't passed.
   name?: string;
   unsubscribeUrl?: string;
+  // A broadcast with a topic: the "stop emails about <topic>" link.
+  unsubscribeTopicUrl?: string;
   email?: string;
 };
+
+// The footer links for one reader. A broadcast with a topic gets both: the
+// general link leads to the page with "all emails" first, the topic link with
+// "only <topic>" first — the page offers both either way.
+export async function broadcastUnsubscribeLinks(
+  b: Pick<Broadcast, 'topic'>,
+  base: string,
+  secret: string | null,
+  email: string,
+): Promise<{ unsubscribeUrl?: string; unsubscribeTopicUrl?: string }> {
+  if (!secret) return {};
+  const topic = topicOf(b.topic);
+  if (!topic) return { unsubscribeUrl: await unsubscribePageUrl(base, secret, email) };
+  return {
+    unsubscribeUrl: await topicUnsubscribePageUrl(base, secret, email, topic.key, 'all'),
+    unsubscribeTopicUrl: await topicUnsubscribePageUrl(base, secret, email, topic.key, 'topic'),
+  };
+}
 
 // First and last name from what we hold: the full name split on its first
 // space ("Maria van Dam" → Maria / van Dam), tidied for display.
@@ -75,6 +97,7 @@ const LAST_KEYS = ['last_name', 'lastname', 'last', 'lname', 'surname'];
 const FULL_KEYS = ['full_name', 'fullname'];
 const EMAIL_KEYS = ['email', 'email_address', 'emailaddress'];
 const UNSUB_KEYS = ['unsubscribe_url', 'unsubscribeurl', 'unsub_url'];
+const UNSUB_TOPIC_KEYS = ['unsubscribe_topic_url', 'unsubscribetopicurl'];
 
 // `inUrl`: the text is (part of) a link, so the reader's own details are
 // url-encoded even without a `| url_encode` filter — an email with a '+', or a
@@ -100,6 +123,10 @@ export function personalize(s: string, opts: PersonalizeOpts = {}, inUrl = false
       val = [first, last].filter(Boolean).join(' ') || def || (inUrl ? '' : 'friend');
     } else if (UNSUB_KEYS.includes(key)) {
       val = opts.unsubscribeUrl || def || '';
+      identity = false;
+    } else if (UNSUB_TOPIC_KEYS.includes(key)) {
+      // A broadcast without a topic: the ordinary unsubscribe page.
+      val = opts.unsubscribeTopicUrl || opts.unsubscribeUrl || def || '';
       identity = false;
     } else if (EMAIL_KEYS.includes(key)) {
       val = email || def || '';
@@ -134,7 +161,7 @@ export function applyTokens(s: string, firstName: string): string {
 }
 
 function hasUnsubToken(s: string): boolean {
-  return /\{\{\s*(?:subscriber\.)?unsub(?:scribe)?[_\s]?url\b[^}]*\}\}/i.test(s);
+  return /\{\{\s*(?:subscriber\.)?unsub(?:scribe)?[_\s]?(?:topic[_\s]?)?url\b[^}]*\}\}/i.test(s);
 }
 
 // Turn the author's copy into shell-ready HTML (simple format). A blank line
@@ -161,8 +188,12 @@ function stripToText(html: string): string {
 
 // A minimal unsubscribe footer for pasted-HTML emails that don't carry their
 // own {{unsubscribe_url}}. Inserted before </body> when present.
-function appendUnsubFooter(html: string, url: string): string {
-  const footer = `<div style="font-family:Georgia,serif;font-size:11px;line-height:1.6;color:#9b8fa0;text-align:center;padding:18px 12px;">Songdance · songdance.co<br /><a href="${url}" style="color:#9b8fa0;text-decoration:underline;">No more emails like this — unsubscribe</a></div>`;
+function appendUnsubFooter(html: string, url: string, topicLink?: { url: string; text: string }): string {
+  const a = (href: string, text: string) => `<a href="${href}" style="color:#9b8fa0;text-decoration:underline;">${text}</a>`;
+  const links = topicLink
+    ? `${a(topicLink.url, topicLink.text)}&nbsp;&nbsp;·&nbsp;&nbsp;${a(url, UNSUBSCRIBE_ALL_TEXT)}`
+    : a(url, 'No more emails like this — unsubscribe');
+  const footer = `<div style="font-family:Georgia,serif;font-size:11px;line-height:1.6;color:#9b8fa0;text-align:center;padding:18px 12px;">Songdance · songdance.co<br />${links}</div>`;
   if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, `${footer}</body>`);
   return html + footer;
 }
@@ -182,22 +213,27 @@ function ensureAddress(html: string): string {
 // footer link (the one-click RFC 8058 header is set separately on the send).
 export function renderBroadcast(b: Broadcast, opts: PersonalizeOpts = {}): EmailContent {
   const unsub = opts.unsubscribeUrl ?? '';
+  const topic = topicOf(b.topic);
+  const topicUrl = topic && unsub ? opts.unsubscribeTopicUrl : undefined;
+  const topicLink = topic && topicUrl ? { url: topicUrl, text: topicUnsubscribeText(topic) } : undefined;
   const who: PersonalizeOpts = { firstName: opts.firstName, name: opts.name, email: opts.email };
-  const all: PersonalizeOpts = { ...who, unsubscribeUrl: unsub };
+  const all: PersonalizeOpts = { ...who, unsubscribeUrl: unsub, unsubscribeTopicUrl: topicUrl };
+  const unsubTextLines = (): string =>
+    topicLink ? `${topicLink.text}: ${topicLink.url}\n${UNSUBSCRIBE_ALL_TEXT}: ${unsub}` : `Unsubscribe: ${unsub}`;
   const subject = personalize(b.subject, who);
 
   if (b.format === 'html') {
     const hadUnsub = hasUnsubToken(b.body);
     let html = personalizeHtml(b.body, all);
     // Append a footer only if the author didn't place their own unsubscribe tag.
-    if (unsub && !hadUnsub) html = appendUnsubFooter(html, unsub);
+    if (unsub && !hadUnsub) html = appendUnsubFooter(html, unsub, topicLink);
     // Ensure the legal postal address is present (unless the author's footer
     // already has it). The text part is derived from the final html, so it
     // inherits the address without double-listing it.
     html = ensureAddress(html);
     const text = b.body_text
       ? personalize(b.body_text, all)
-      : `${stripToText(html)}${unsub && !hadUnsub ? `\n\nUnsubscribe: ${unsub}` : ''}`;
+      : `${stripToText(html)}${unsub && !hadUnsub ? `\n\n${unsubTextLines()}` : ''}`;
     return { subject, html, text };
   }
 
@@ -218,6 +254,7 @@ export function renderBroadcast(b: Broadcast, opts: PersonalizeOpts = {}): Email
     footerNote: 'Songdance · songdance.co',
     address: MAILING_ADDRESS,
     unsubscribeUrl: opts.unsubscribeUrl,
+    unsubscribeTopic: topicLink ? { url: topicLink.url, text: topicLink.text, allText: UNSUBSCRIBE_ALL_TEXT } : undefined,
   });
 
   let text: string;
@@ -227,7 +264,7 @@ export function renderBroadcast(b: Broadcast, opts: PersonalizeOpts = {}): Email
     const lines = [heading, '', stripToText(bodyToHtml(bodyTokened))];
     if (cta) lines.push('', `${cta.label}: ${cta.href}`);
     lines.push('', 'Songdance · songdance.co', MAILING_ADDRESS);
-    if (unsub) lines.push(`Unsubscribe: ${unsub}`);
+    if (unsub) lines.push(unsubTextLines());
     text = lines.join('\n');
   }
   return { subject, html, text };
@@ -236,10 +273,13 @@ export function renderBroadcast(b: Broadcast, opts: PersonalizeOpts = {}): Email
 // A sample render for the admin preview / iframe — placeholder first name and a
 // dummy unsubscribe link so the footer shows.
 export function previewBroadcast(b: Broadcast, base = 'https://songdance.co'): EmailContent {
+  const page = `${base.replace(/\/$/, '')}/unsubscribe?e=sample%40example.com&t=preview`;
+  const topic = topicOf(b.topic);
   return renderBroadcast(b, {
     firstName: 'Maria',
     name: 'Maria Peeters',
     email: 'maria@example.com',
-    unsubscribeUrl: `${base.replace(/\/$/, '')}/unsubscribe?e=sample%40example.com&t=preview`,
+    unsubscribeUrl: topic ? `${page}&topic=${topic.key}` : page,
+    unsubscribeTopicUrl: topic ? `${page}&topic=${topic.key}&scope=topic` : undefined,
   });
 }

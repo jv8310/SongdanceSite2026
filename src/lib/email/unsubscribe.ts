@@ -47,6 +47,23 @@ export async function unsubscribePageUrl(base: string, secret: string, email: st
   return `${base.replace(/\/$/, '')}/unsubscribe?e=${encodeURIComponent(email.trim().toLowerCase())}&t=${t}`;
 }
 
+// The page link for a broadcast that names a topic: the same page, which then
+// offers "only emails about <topic>" beside "all emails". `scope: 'topic'`
+// makes the topic button the first choice (the footer's topic link); without
+// it "all" leads (the footer's general link). The topic is not signed — the
+// token authorises the address, and a changed topic can only unsubscribe that
+// same address from something else.
+export async function topicUnsubscribePageUrl(
+  base: string,
+  secret: string,
+  email: string,
+  topic: string,
+  scope: 'topic' | 'all',
+): Promise<string> {
+  const url = await unsubscribePageUrl(base, secret, email);
+  return `${url}&topic=${encodeURIComponent(topic)}${scope === 'topic' ? '&scope=topic' : ''}`;
+}
+
 export async function oneClickUnsubscribeUrl(base: string, secret: string, email: string): Promise<string> {
   const t = await unsubscribeToken(secret, email);
   return `${base.replace(/\/$/, '')}/api/unsubscribe?e=${encodeURIComponent(email.trim().toLowerCase())}&t=${t}`;
@@ -88,6 +105,47 @@ export async function suppressEmailWithReason(
     )
     .bind(email.trim().toLowerCase(), reason, source)
     .run();
+}
+
+// ── Topic suppressions (migration 0114) ───────────────────────────────────
+// "Stop emails about the Forgiveness Course": the address stays on the list for
+// everything else. Idempotent; throws when the table is missing (a preview
+// before the migration) so the page can say it didn't take.
+
+export async function suppressTopic(db: D1Database, email: string, topic: string, source: string): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO email_topic_suppressions (email, topic, source) VALUES (?, ?, ?)
+       ON CONFLICT(email, topic) DO NOTHING`,
+    )
+    .bind(email.trim().toLowerCase(), topic, source)
+    .run();
+}
+
+export async function unsuppressTopic(db: D1Database, email: string, topic: string): Promise<void> {
+  await db
+    .prepare('DELETE FROM email_topic_suppressions WHERE email = ? AND topic = ?')
+    .bind(email.trim().toLowerCase(), topic)
+    .run();
+}
+
+// The topics an address has stopped, oldest first. [] when none or the table
+// isn't there yet.
+export async function topicSuppressionsFor(
+  db: D1Database,
+  email: string,
+): Promise<Array<{ topic: string; source: string | null; created_at: string }>> {
+  try {
+    const r = await db
+      .prepare(
+        'SELECT topic, source, created_at FROM email_topic_suppressions WHERE email = ? ORDER BY created_at',
+      )
+      .bind(email.trim().toLowerCase())
+      .all<{ topic: string; source: string | null; created_at: string }>();
+    return r.results ?? [];
+  } catch {
+    return [];
+  }
 }
 
 // Lift a suppression — the address can receive marketing again.

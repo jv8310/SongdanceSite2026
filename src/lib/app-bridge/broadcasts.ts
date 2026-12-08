@@ -41,13 +41,14 @@ import {
   type Broadcast,
   type BroadcastInput,
 } from '../broadcasts/db';
-import { previewBroadcast, renderBroadcast } from '../broadcasts/email';
+import { broadcastUnsubscribeLinks, previewBroadcast, renderBroadcast } from '../broadcasts/email';
 import { refreshBroadcastSegments, type SegmentRefreshResult } from '../broadcasts/segment-refresh';
 import { appTagSyncState, isAppTag, syncAppTags, usesAppTags } from '../broadcasts/app-tags';
 import { sendEmail } from '../workshops/resend';
 import { MARKETING_FROM_DEFAULT, MARKETING_REPLY_TO_DEFAULT } from '../workshops/emails';
-import { unsubscribePageUrl, unsubscribeSecret } from '../email/unsubscribe';
+import { unsubscribeSecret } from '../email/unsubscribe';
 import { logEventSafe } from '../registrations/db';
+import { normalizeTopic, topicKeysList, topicOf } from '../email/topics';
 
 type BridgeEnv = {
   DB: D1Database;
@@ -99,13 +100,14 @@ function tagField(v: unknown): string | null | undefined {
   return tags.length ? tags.join(', ') : null;
 }
 
-function criteriaOf(b: Pick<Broadcast, 'audience_include_tags' | 'audience_exclude_tags' | 'audience_field' | 'audience_field_value' | 'audience_engaged_days'>): AudienceCriteria {
+function criteriaOf(b: Pick<Broadcast, 'audience_include_tags' | 'audience_exclude_tags' | 'audience_field' | 'audience_field_value' | 'audience_engaged_days' | 'topic'>): AudienceCriteria {
   return {
     includeTags: b.audience_include_tags,
     excludeTags: b.audience_exclude_tags,
     field: b.audience_field,
     fieldValue: b.audience_field_value,
     engagedDays: b.audience_engaged_days ?? null,
+    topic: b.topic ?? null,
   };
 }
 
@@ -144,6 +146,10 @@ function summary(env: BridgeEnv, b: Broadcast) {
       // Only people who opened or clicked an email in the last N days.
       engagedDays: b.audience_engaged_days ?? null,
     },
+    // The course this broadcast is about: its footer offers "stop emails about
+    // <topic>", and whoever did so before is left out.
+    topic: b.topic ?? null,
+    topicLabel: topicOf(b.topic)?.label ?? null,
     window: { startHour: b.window_start_hour, endHour: b.window_end_hour, urgent: !!b.urgent },
     stopAt: b.stop_at,
     adminUrl: adminUrl(env, b.id),
@@ -198,7 +204,7 @@ export async function broadcastTagsForApp(env: BridgeEnv, input: { query?: unkno
 
 export async function broadcastAudienceForApp(
   env: BridgeEnv,
-  input: { includeTags?: unknown; excludeTags?: unknown; field?: unknown; fieldValue?: unknown; engagedDays?: unknown; refresh?: unknown },
+  input: { includeTags?: unknown; excludeTags?: unknown; field?: unknown; fieldValue?: unknown; engagedDays?: unknown; topic?: unknown; refresh?: unknown },
 ) {
   const c: AudienceCriteria = {
     includeTags: tagField(input?.includeTags) ?? null,
@@ -206,6 +212,7 @@ export async function broadcastAudienceForApp(
     field: String(input?.field ?? '').trim() || null,
     fieldValue: String(input?.fieldValue ?? '').trim() || null,
     engagedDays: normalizeEngagedDays(input?.engagedDays),
+    topic: topicOf(input?.topic)?.key ?? null,
   };
   let refreshed: SegmentRefreshResult | null = null;
   if (input?.refresh === true) refreshed = await refreshBroadcastSegments(env.DB, tagsIn(c), env);
@@ -240,8 +247,8 @@ export async function previewBroadcastForApp(env: BridgeEnv, input: { id?: unkno
   const contact = await env.DB.prepare('SELECT name FROM contacts WHERE email = ?').bind(as).first<{ name: string | null }>();
   const firstName = (contact?.name ?? '').trim().split(/\s+/)[0] || as.split('@')[0] || 'friend';
   const secret = unsubscribeSecret(env);
-  const unsub = secret ? await unsubscribePageUrl(base(env), secret, as) : undefined;
-  const content = renderBroadcast(b, { firstName, name: contact?.name ?? undefined, unsubscribeUrl: unsub, email: as });
+  const links = await broadcastUnsubscribeLinks(b, base(env), secret, as);
+  const content = renderBroadcast(b, { firstName, name: contact?.name ?? undefined, ...links, email: as });
   return {
     ok: true as const,
     id: b.id,
@@ -275,6 +282,8 @@ export type SaveBroadcastInput = {
   fieldValue?: string | null;
   // Only people who opened or clicked an email in the last N days; null clears it.
   engagedDays?: number | null;
+  // One key from EMAIL_TOPICS (src/lib/email/topics.ts); null clears it.
+  topic?: string | null;
   windowStartHour?: number;
   windowEndHour?: number;
   actor?: string;
@@ -344,7 +353,11 @@ export async function saveBroadcastFromApp(env: BridgeEnv, input: SaveBroadcastI
     audience_field: pick(str(p.field), existing?.audience_field ?? null),
     audience_field_value: pick(str(p.fieldValue), existing?.audience_field_value ?? null),
     audience_engaged_days: p.engagedDays === undefined ? (existing?.audience_engaged_days ?? null) : normalizeEngagedDays(p.engagedDays),
+    topic: p.topic === undefined ? (existing?.topic ?? null) : normalizeTopic(p.topic),
   };
+  if (fields.topic === undefined) {
+    return fail('bad-topic', `Unknown topic "${String(p.topic)}". Choose one of: ${topicKeysList()}, or null for none.`);
+  }
   if (format === 'html' && !fields.heading) fields.heading = fields.name;
   if (!fields.name || !fields.subject || !fields.heading || !fields.body) {
     return fail('missing', 'A broadcast needs a name, a subject, a heading (simple format) and a body.');
@@ -383,8 +396,8 @@ export async function testBroadcastFromApp(env: BridgeEnv, input: { id?: unknown
   const contact = await env.DB.prepare('SELECT name FROM contacts WHERE email = ?').bind(to).first<{ name: string | null }>();
   const firstName = (contact?.name ?? '').trim().split(/\s+/)[0] || to.split('@')[0] || 'friend';
   const secret = unsubscribeSecret(env);
-  const unsub = secret ? await unsubscribePageUrl(base(env), secret, to) : undefined;
-  const content = renderBroadcast(b, { firstName, name: contact?.name ?? undefined, unsubscribeUrl: unsub, email: to });
+  const links = await broadcastUnsubscribeLinks(b, base(env), secret, to);
+  const content = renderBroadcast(b, { firstName, name: contact?.name ?? undefined, ...links, email: to });
   try {
     await sendEmail({
       apiKey: env.RESEND_API_KEY,

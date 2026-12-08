@@ -17,12 +17,8 @@ import { sendEmailBatch, type BatchEmailInput } from '../workshops/resend';
 import { MARKETING_FROM_DEFAULT, MARKETING_REPLY_TO_DEFAULT } from '../workshops/emails';
 import { recordEmailSendStmt } from '../email/sends';
 import { DEFAULT_SEND_TZ, localHour } from '../workshops/time';
-import {
-  oneClickUnsubscribeUrl,
-  unsubscribePageUrl,
-  unsubscribeSecret,
-} from '../email/unsubscribe';
-import { renderBroadcast } from './email';
+import { oneClickUnsubscribeUrl, unsubscribeSecret } from '../email/unsubscribe';
+import { broadcastUnsubscribeLinks, renderBroadcast } from './email';
 import {
   broadcastEmailType,
   broadcastStats,
@@ -267,10 +263,12 @@ async function sendChunk(
   if (claimed.length === 0) return 0;
 
   // 2. One suppression re-check for the chunk (someone may have unsubscribed
-  //    since launch). Split the claimed rows into send vs. skip.
+  //    since launch, or stopped the emails about this broadcast's topic).
+  //    Split the claimed rows into send vs. skip.
   const suppressed = await suppressedEmailsIn(
     env.DB,
     claimed.map((c) => c.email),
+    b.topic,
   );
   const toSend = claimed.filter((c) => !suppressed.has(c.email.trim().toLowerCase()));
   const toSkip = claimed.filter((c) => suppressed.has(c.email.trim().toLowerCase()));
@@ -285,9 +283,13 @@ async function sendChunk(
   const payload: BatchEmailInput[] = [];
   for (const c of toSend) {
     const firstName = (c.name ?? '').trim().split(/\s+/)[0] ?? '';
-    const footerUnsub = secret ? await unsubscribePageUrl(base, secret, c.email) : undefined;
+    // Footer link(s): with a topic, "stop emails about <topic>" beside "all".
+    // The one-click List-Unsubscribe header stays the global unsubscribe: a
+    // mail client's button says "unsubscribe from this sender", and a reader
+    // who pressed it and still got the next email would mark it as spam.
+    const links = await broadcastUnsubscribeLinks(b, base, secret, c.email);
     const oneClickUnsub = secret ? await oneClickUnsubscribeUrl(base, secret, c.email) : undefined;
-    const content = renderBroadcast(b, { firstName, name: c.name ?? undefined, unsubscribeUrl: footerUnsub, email: c.email });
+    const content = renderBroadcast(b, { firstName, name: c.name ?? undefined, ...links, email: c.email });
     payload.push({
       from,
       replyTo,
