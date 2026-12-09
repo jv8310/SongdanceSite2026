@@ -5,7 +5,7 @@
 // certification course beside the pass). Shown on the pass page before they
 // pay, re-derived by the checkout, and run once more when the payment lands
 // (the dates written onto the order are the ones from the moment of payment).
-// Which sessions a pass holds is the member app's to count (live-pass.ts).
+// A pass is its months (live-pass.ts); the member app opens the sessions.
 
 import { brusselsToday, businessDayOf } from '../workshops/periods';
 import { askApp } from '../admin/app-access';
@@ -38,7 +38,7 @@ export type LivePassPlan = {
   // a pass starts the day after.
   liveUntil: string | null;
   // Whether a pass of theirs is still running (its months reach today or
-  // later): a new one then continues with the session after its last.
+  // later): a new one then begins the day after its last day.
   passRunning: boolean;
   // The last day of the month a monthly of theirs has paid for, when that is
   // today or later (running, or cancelled with its month still to run): a pass
@@ -160,8 +160,8 @@ export async function planLivePass(
     loadTwelveWeek(db, email, today),
     loadMonthly(db, email, today),
   ]);
-  // Earlier passes never move the start (the member app queues the sessions);
-  // they only push back where this pass's months — an extension's — begin.
+  // Earlier passes never move startsOn (the member app queues the passes);
+  // they push back where this pass's months begin (runsFrom) and end.
   const passesUntil: string[] = [];
   for (const p of passes) {
     if (opts.onlyPassesBefore == null || p.id < opts.onlyPassesBefore) passesUntil.push(p.endsOn);
@@ -244,24 +244,30 @@ export function monthlyExtensionRefusal(window: CertWindow, startsOn: string | n
 //     through APP_ADMIN (`member`), the same answer the People page's App
 //     access section prints. A course's `liveUntil` is the end of its live
 //     sessions (a plain date is the last day it covers; an instant the moment
-//     it ends). A pass's `liveUntil` is the end of its LAST session, known only
-//     once every one of its sessions is on the calendar.
+//     it ends). A pass names where its months begin and end (`pass.from`,
+//     `pass.until`).
 //
-// A pass ends with its last session, and the calendar is usually scheduled a
-// few weeks ahead only. So while any pass of theirs still waits for sessions
-// to be scheduled, the day is an estimate (`approx`): the end of the passes'
-// months, stacked one behind the other (a pass is sold by the month: about 4
-// Q&As and 1 deepening session each). Once the app has all their sessions on
-// its calendar, the day is the day of the last one. When the app does not
-// answer, the site's own dates decide.
+// A pass is its months (9 December 2026), so its last day is known the day it
+// is bought. The app's day wins where it answers: it queues the passes itself
+// and knows what this site does not (extra time an admin gave, a pass it
+// ended, a pass sold as a count whose sessions reach past its months). When
+// the app does not answer, the site's own dates decide: the end of the
+// passes' months, stacked one behind the other.
+//
+// `approx` is only for an app deployed before 9 December 2026, which still
+// counts a pass in sessions and gives its end only once every session is on
+// the calendar: the day is then the end of the months, said as "around".
 export type HeldPass = {
   id: number; // the order (C-<id>)
   months: LivePassMonths;
   label: string; // "Live pass · 3 months"
-  contents: string; // "12 Q&As and 3 deepening sessions"
+  contents: string; // "3 months of live sessions"
   paidOn: string;
-  // What is still to come, when the app says so (null: an app deployed before it, or silent).
-  toCome: { qa: number; deepening: number } | null;
+  // The first and the last day of its months (Brussels days). From the app
+  // when it says so, else the site's own: the last day, and no first day (an
+  // order keeps where its months end, not where they begin).
+  from: string | null;
+  until: string | null;
 };
 
 export type LiveCover = { until: string; by: string; kind: 'course' | 'pass' | 'monthly'; approx: boolean };
@@ -270,7 +276,7 @@ export type LiveAccess = {
   // The last day of the live sessions they have (inclusive Brussels day),
   // today or later; null when nothing gives them any.
   until: string | null;
-  approx: boolean; // an estimate: a pass's last sessions are not on the calendar yet
+  approx: boolean; // an estimate: only with an app that still counts a pass in sessions
   by: string | null; // what gives them that day, for the page ("your course")
   // A monthly that still renews: the sessions stay open past `until` by themselves.
   monthlyRenews: boolean;
@@ -301,13 +307,23 @@ export async function loadLiveAccess(
     new Promise<null>((resolve) => setTimeout(() => resolve(null), APP_ASK_MS)),
   ]);
 
-  const describe = (p: PaidLivePass, toCome: HeldPass['toCome']): HeldPass => ({
+  // The app's instants as Brussels days. `until` is the first moment after
+  // the last day (or the end of a counted pass's last Q&A): a second earlier
+  // is on the last day either way.
+  const appDays = (pass: { from?: string | null; until?: string | null } | null | undefined): { from: string | null; until: string | null } => {
+    const at = (v: string | null | undefined) => (v && Number.isFinite(Date.parse(v)) ? Date.parse(v) : null);
+    const from = at(pass?.from);
+    const until = at(pass?.until);
+    return { from: from == null ? null : businessDayOf(from), until: until == null ? null : businessDayOf(until - 1000) };
+  };
+  const describe = (p: PaidLivePass, days: { from: string | null; until: string | null } | null): HeldPass => ({
     id: p.id,
     months: p.months,
     label: livePassLabel(p.months),
     contents: livePassContents(p.months),
     paidOn: p.paidOn,
-    toCome,
+    from: days?.until ? days.from : null,
+    until: days?.until ?? p.endsOn,
   });
   // The end of the passes' months, stacked: what the site can say by itself.
   const monthsEnd = plan.passes.map((p) => p.endsOn).sort().pop() ?? null;
@@ -326,22 +342,30 @@ export async function loadLiveAccess(
     }
     const open = app.data.courses.filter((c) => c.product === 'live-pass' && (c.state === 'active' || c.state === 'starts-later'));
     if (open.length) {
-      const exact = open.every((c) => !!c.liveUntil);
-      const lastSession = open
-        .map((c) => (c.liveUntil ? businessDayOf(c.liveUntil) : null))
-        .filter((d): d is string => !!d)
-        .sort()
-        .pop();
-      // Never earlier than a session the app already holds for them, nor than today.
-      const until = exact ? lastSession! : [monthsEnd, lastSession, today].filter((d): d is string => !!d).sort().pop()!;
-      covers.push({ until, by: open.length > 1 ? 'your live passes' : 'your live pass', kind: 'pass', approx: !exact });
+      const days = open.map((c) => appDays(c.pass).until);
+      if (days.every((d): d is string => !!d)) {
+        // The app goes by months: the last day of the pass that ends last.
+        covers.push({ until: [...days].sort().pop()!, by: open.length > 1 ? 'your live passes' : 'your live pass', kind: 'pass', approx: false });
+      } else {
+        // An app that still counts sessions: its `liveUntil` is the end of a
+        // pass's last session, there only once all of them are on the calendar.
+        const exact = open.every((c) => !!c.liveUntil);
+        const lastSession = open
+          .map((c) => (c.liveUntil ? businessDayOf(c.liveUntil) : null))
+          .filter((d): d is string => !!d)
+          .sort()
+          .pop();
+        // Never earlier than a session the app already holds for them, nor than today.
+        const until = exact ? lastSession! : [monthsEnd, lastSession, today].filter((d): d is string => !!d).sort().pop()!;
+        covers.push({ until, by: open.length > 1 ? 'your live passes' : 'your live pass', kind: 'pass', approx: !exact });
+      }
     }
     // Which of the site's orders those are: by the order the app names, else
     // (an app deployed before it did) the newest ones — passes queue oldest first.
-    const named = new Map<number, HeldPass['toCome']>();
+    const named = new Map<number, { from: string | null; until: string | null }>();
     for (const c of open) {
       const id = passOrderId(c.sourceRef);
-      if (id != null) named.set(id, c.pass ? { qa: c.pass.qaToCome, deepening: c.pass.deepeningToCome } : null);
+      if (id != null) named.set(id, appDays(c.pass));
     }
     passes = named.size
       ? plan.passes.filter((p) => named.has(p.id)).map((p) => describe(p, named.get(p.id) ?? null))
@@ -349,7 +373,7 @@ export async function loadLiveAccess(
   } else {
     const running = plan.passes.filter((p) => p.endsOn >= today);
     if (running.length && monthsEnd) {
-      covers.push({ until: monthsEnd, by: running.length > 1 ? 'your live passes' : 'your live pass', kind: 'pass', approx: true });
+      covers.push({ until: monthsEnd, by: running.length > 1 ? 'your live passes' : 'your live pass', kind: 'pass', approx: false });
     }
     passes = running.map((p) => describe(p, null));
   }
@@ -415,7 +439,7 @@ export async function planMonthlyStart(
 // typed): the same words either way. `access` is the personal panel — "Your
 // live access is until …" and the passes they hold; `access_after` is, per pass
 // length, the day their live access would run to with that pass added behind
-// what they have (an estimate: a pass ends with its last session).
+// what they have: its months, from the day after.
 export type LivePassStatus = {
   email: string;
   live_until: string | null;
@@ -444,14 +468,11 @@ export type LivePassStatus = {
 const sayDay = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const countOf = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-// What a pass still holds: "3 Q&As and 1 deepening session to come".
-function toComeWords(t: { qa: number; deepening: number }): string {
-  const parts: string[] = [];
-  if (t.qa > 0) parts.push(countOf(t.qa, 'Q&A', 'Q&As'));
-  if (t.deepening > 0) parts.push(countOf(t.deepening, 'deepening session', 'deepening sessions'));
-  return parts.length ? `${parts.join(' and ')} to come` : 'its last session has been held';
+// A pass's own days: "Until 31 March 2027", or "From 1 January until 31 March
+// 2027" while it waits its turn.
+function passDaysWords(p: HeldPass, today: string): string {
+  if (!p.until) return p.contents;
+  return p.from && p.from > today ? `From ${sayDay(p.from)} until ${sayDay(p.until)}` : `Until ${sayDay(p.until)}`;
 }
 
 export function describeLiveAccess(
@@ -475,7 +496,7 @@ export function describeLiveAccess(
     items.push({
       icon: 'ph-ticket',
       title: p.label,
-      detail: p.toCome ? toComeWords(p.toCome) : p.contents,
+      detail: passDaysWords(p, today),
     });
   }
   if (plan.monthlyUntil) {
@@ -494,10 +515,7 @@ export function describeLiveAccess(
   } else if (access.until) {
     headline = `Your live access is until ${access.approx ? 'around ' : ''}${sayDay(access.until)}.`;
     if (access.passes.length > 1) {
-      note = `You hold ${access.passes.length} live passes. They follow one another, so your live access runs to the end of the last.`;
-    }
-    if (access.approx) {
-      note = `${note ? `${note} ` : ''}A pass ends with its last session, so the exact day follows the calendar.`;
+      note = `You hold ${access.passes.length} live passes. They follow one another, so your live access runs to the last day of the last one.`;
     }
   } else if (monthlyRunning) {
     headline = 'Your monthly is agreed and has not started yet.';
@@ -630,7 +648,7 @@ export async function settleLivePassPeriod(
         .bind(JSON.stringify({ course_registration_id: reg.id, ...period }), key)
         .run();
     }
-    return { startsOn: period.startsOn, endsOn: period.endsOn };
+    return { startsOn: period.startsOn, runsFrom: period.runsFrom, endsOn: period.endsOn };
   } catch (err) {
     console.error('[live-pass] period not settled', String(err));
     return null;

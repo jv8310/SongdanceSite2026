@@ -1,20 +1,25 @@
-// The live pass: the weekly Q&As and the monthly deepening session, bought as
-// a NUMBER of sessions — for anyone whose course no longer includes them (or
-// never did). Sold by the month, counted by the session:
+// The live pass: the Q&As and the monthly deepening session, bought as a
+// stretch of MONTHS, for anyone whose course no longer includes them (or never
+// did):
 //
-//   1 month   €52                  4 Q&As and 1 deepening session
-//   3 months  3 × €52, 15% off     €132    12 Q&As and 3 deepening sessions
-//   6 months  6 × €52, 25% off     €234    24 Q&As and 6 deepening sessions
-//   12 months 12 × €52, 30% off    €436    48 Q&As and 12 deepening sessions
-//             (the yearly pass, November 2026)
+//   1 month   €52
+//   3 months  3 × €52, 15% off     €132
+//   6 months  6 × €52, 25% off     €234
+//   12 months 12 × €52, 30% off    €436   (the yearly pass, November 2026)
 //
-// A pass holds exactly that many sessions — the next ones on the member app's
-// calendar from the day it starts — and access ends after the last of them
-// (Jacob, October 2026). A week without a Q&A costs nobody a session, and two
-// passes queue: the second picks up with the session after the first one's
-// last. The sessions are counted by the member app (songdance-app,
-// apps/api/src/lib/live-pass.ts), which holds the calendar; this site never
-// knows which session a pass ends on, and never says so.
+// A pass opens every Q&A and deepening session its holder may come to, from
+// the day it starts until the same day 1, 3, 6 or 12 months later (Jacob,
+// 9 December 2026). Until then a pass was a NUMBER of sessions (4 Q&As and 1
+// deepening session a month, October 2026), counted on the member app's
+// calendar; with a Q&A per course and one for all students a week can hold two,
+// and a count had to say which one it spends. Two passes queue: the second
+// begins the day after the first one's last day. The member app (songdance-app,
+// apps/api/src/lib/live-pass.ts) opens the sessions by the same months, and
+// still counts two things this site does not: one deepening session for each
+// month (one that falls just after the last day is still the holder's), and,
+// for a pass bought before 15 December 2026, the Q&As it was sold with where
+// they reach further than its months. So where the app answers, its day wins
+// (live-pass-plan.ts, loadLiveAccess).
 //
 // Plus one add-on, sold only with a pass: **Extend my certification window**
 // (+20% of the pass). It keeps the window to apply for certification open for
@@ -36,17 +41,19 @@
 // That means the certification course (site order, or the Drip-only holders)
 // or the 12 weeks of a 12-week course bought on the site (a 12-week student's
 // pass picks up where the 12 weeks end; the page also offers them the 9-month
-// certification course). An earlier pass does not move the start: the member
-// app queues the sessions, so a pass bought while another runs is never left
-// with a gap between the two.
+// certification course). An earlier pass moves where its months begin
+// (`runsFrom`: the day after that pass's last day), never `startsOn`: the
+// member app queues the passes itself, so a pass bought while another runs is
+// never left with a gap between the two, also when the app has ended the
+// earlier one for a reason this site does not know.
 //
 // The dates are computed at checkout (shown to the buyer before they pay) and
 // again when the payment lands, and written onto the order (migration 0089,
-// UTC instants bounding Brussels days): `access_starts_at` = the day the pass
-// begins, which the member app reads to count its sessions from;
-// `access_ends_at` = the end of the pass's months, which only the
-// certification-window extension uses (the member app ignores it on a paid
-// pass: the pass ends with its last session).
+// UTC instants bounding Brussels days): `access_starts_at` = the earliest day
+// the pass may begin, which the member app reads and queues behind the
+// holder's other passes; `access_ends_at` = the end of the pass's months,
+// stacked behind earlier passes, which is the day this site names and the day
+// the certification-window extension runs to.
 //
 // Rides the ordinary course machinery under product slugs `live-pass-1m` /
 // `-3m` / `-6m` / `-12m`; the add-on is a row in the `bumps` JSON (`cert-extension`), so
@@ -187,18 +194,16 @@ export function parseLivePassMonths(raw: unknown): LivePassMonths | null {
   return (LIVE_PASS_MONTHS as readonly number[]).includes(n) ? (n as LivePassMonths) : null;
 }
 
-// What a pass holds: 4 Q&As and 1 deepening session a month. The member app
-// counts the same numbers (packages/shared/src/products.ts, livePassSessions).
-export const LIVE_PASS_SESSIONS_PER_MONTH = { qa: 4, deepening: 1 } as const;
-
-export function livePassSessions(months: LivePassMonths): { qa: number; deepening: number } {
-  return { qa: LIVE_PASS_SESSIONS_PER_MONTH.qa * months, deepening: LIVE_PASS_SESSIONS_PER_MONTH.deepening * months };
+// "3 months": the length in words, always in numerals.
+export function livePassMonthsLabel(months: LivePassMonths): string {
+  return months === 1 ? '1 month' : `${months} months`;
 }
 
-// "12 Q&As and 3 deepening sessions" — always in numerals.
+// What a pass holds, in a few words: "3 months of live sessions". Until
+// 9 December 2026 this read "12 Q&As and 3 deepening sessions": a pass is its
+// months now, and opens every Q&A and deepening session inside them.
 export function livePassContents(months: LivePassMonths): string {
-  const { qa, deepening } = livePassSessions(months);
-  return `${qa} Q&As and ${deepening} deepening session${deepening === 1 ? '' : 's'}`;
+  return `${livePassMonthsLabel(months)} of live sessions`;
 }
 
 export function livePassLabel(months: LivePassMonths): string {
@@ -409,18 +414,22 @@ export function livePassPriceLabel(months: LivePassMonths, currency: SupportedCu
 
 // ── The period ──────────────────────────────────────────────────────────────
 
-// startsOn: the day the pass begins — the member app counts its sessions from
-// here. endsOn: the last day of its months, counted from startsOn or from the
-// day after an earlier pass's months, whichever is later — what the
-// certification-window extension runs to. Both YYYY-MM-DD Brussels, inclusive.
-export type LivePassPeriod = { startsOn: string; endsOn: string };
+// startsOn: the earliest day the pass may begin (today, or the day after the
+// buyer's course stops giving them the live sessions); the member app reads it
+// and queues the pass behind their other passes. runsFrom: the first day of
+// its months, startsOn or the day after an earlier pass's months, whichever is
+// later. endsOn: the last day of those months, which is the pass's last day
+// and what the certification-window extension runs to. All YYYY-MM-DD
+// Brussels, inclusive. A period read back from an order has no runsFrom (the
+// order keeps startsOn and endsOn).
+export type LivePassPeriod = { startsOn: string; endsOn: string; runsFrom?: string };
 
 // The rule, as a pure function. `busyUntil` holds the last day of what already
 // gives the buyer live sessions through a course (inclusive Brussels days): the
 // pass starts the day after the latest of them, or today when they are all
 // behind. `passesUntil` holds the last day of their earlier passes' months:
-// those never move the start (the member app queues the sessions), only where
-// this pass's own months — and so an extension bought with it — begin.
+// those never move startsOn (the member app queues the passes), only where
+// this pass's own months begin (runsFrom) and so where they end.
 export function livePassPeriod(input: {
   today: string;
   months: LivePassMonths;
@@ -438,7 +447,7 @@ export function livePassPeriod(input: {
   };
   const startsOn = after(input.today, input.busyUntil);
   const monthsFrom = after(startsOn, input.passesUntil ?? []);
-  return { startsOn, endsOn: addDays(addMonths(monthsFrom, input.months), -1) };
+  return { startsOn, runsFrom: monthsFrom, endsOn: addDays(addMonths(monthsFrom, input.months), -1) };
 }
 
 // The UTC instants written onto the order: the first moment of the first day

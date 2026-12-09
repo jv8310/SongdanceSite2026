@@ -155,9 +155,8 @@ export async function pushPaidCourseRegistrationToDrip(
       eventName = TWELVE_WEEK_DRIP_EVENT;
     } else if (isLivePassSlug(reg.product_slug)) {
       // The live pass. The tag (applied above) marks a pass holder; the start
-      // day and what it holds are for any automation that greets them. No end
-      // date: a pass ends with its last session, which only the member app's
-      // calendar knows (it writes "1 session left" and "ended" itself).
+      // day and its length are for any automation that greets them (the field
+      // keeps its name from when a pass was a number of sessions).
       eventName = LIVE_PASS_DRIP_EVENT;
       if (livePass) customFields.live_pass_starts = livePass.startsOn;
       const months = livePassMonthsOf(reg.product_slug);

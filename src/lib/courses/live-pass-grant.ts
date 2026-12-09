@@ -12,8 +12,8 @@
 // (as the 100%-off checkout stamps `free-100-<id>`), then the same paid side
 // effects the admin's "Mark paid" runs:
 //   • pushPaidCourseRegistrationToDrip — settles the pass's dates once
-//     (settleLivePassPeriod: access_starts_at, which the member app counts its
-//     sessions from), the Drip tags (prod_LivePass, prod_CertExtension), and the
+//     (settleLivePassPeriod: access_starts_at, which the member app reads and
+//     queues behind their other passes), the Drip tags (prod_LivePass, prod_CertExtension), and the
 //     certification window's Drip push when the add-on is given. Meta hears
 //     nothing: its Purchase is only sent for an order worth more than 0.
 //   • notifyCourseOrder — the internal SD-ORDER (its Notes say who gave it and
@@ -64,9 +64,10 @@ export type GrantLivePassAnswer =
       ok: true;
       orderNo: string; // "C-<id>"
       label: string; // "Live pass · 3 months"
-      contents: string; // "12 Q&As and 3 deepening sessions"
-      startsOn: string; // YYYY-MM-DD, Brussels
-      endsOn: string; // YYYY-MM-DD: the end of the pass's months (the extension's reach)
+      contents: string; // "3 months of live sessions"
+      startsOn: string; // YYYY-MM-DD, Brussels: the earliest day it may begin (after their course's live sessions)
+      runsFrom?: string; // YYYY-MM-DD: the first day of its months, behind any earlier pass
+      endsOn: string; // YYYY-MM-DD: the pass's last day (and the extension's reach)
       extendedTo: string | null; // the certification window's last day, when the add-on was given
       notified: boolean;
       // True when this answer is the earlier, identical grant's (a double click).
@@ -221,6 +222,7 @@ export async function grantLivePass(env: GrantEnv, input: GrantLivePassInput | R
     label: livePassLabel(months),
     contents: livePassContents(months),
     startsOn: mine?.startsOn ?? fallback.startsOn,
+    runsFrom: fallback.runsFrom ?? mine?.startsOn ?? fallback.startsOn,
     endsOn: mine?.endsOn ?? fallback.endsOn,
     extendedTo: window?.endsOn ?? null,
     notified: notify,

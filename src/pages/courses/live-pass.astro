@@ -1,6 +1,6 @@
 ---
-// The live pass: the weekly Q&As and the monthly deepening session, as a
-// number of sessions (src/lib/courses/live-pass.ts). Reached mostly from the member app (a
+// The live pass: the Q&As and the monthly deepening session, for a stretch of
+// months (src/lib/courses/live-pass.ts). Reached mostly from the member app (a
 // locked Q&A or deepening session) and the SVH app ("Apply for Certification",
 // with ?extend=1), both of which put the member's address in ?email= (and their
 // name in ?first_name= / ?last_name=) — so the page arrives filled in: the name
@@ -36,13 +36,12 @@ import { albumCurrencyForCountry } from '../../lib/music/product';
 import {
   CERT_EXTENSION_PERCENT,
   LIVE_PASS_MONTHS,
-  livePassContents,
   livePassLinkDiscountPercent,
   livePassMonthlyFirstCents,
   livePassMonthlyRenewalCents,
   livePassMonthlyPromo,
+  livePassMonthsLabel,
   livePassOffer,
-  livePassSessions,
   parseLivePassMonths,
   type LivePassMonths,
 } from '../../lib/courses/live-pass';
@@ -99,7 +98,7 @@ const datesLine = (m: number) => {
   const after = initialStatus?.access_after?.[String(m)];
   const startsOn = initialPeriods?.[String(m)]?.startsOn;
   if (!after) return '';
-  const until = `Live access until around ${fmtDay(after)}`;
+  const until = `Live access until ${fmtDay(after)}`;
   return startsOn && startsOn > today && !initialStatus?.pass_running ? `From ${fmtDay(startsOn)} · ${until.charAt(0).toLowerCase()}${until.slice(1)}` : until;
 };
 const monthlyRunning = !!initialStatus?.monthly_running;
@@ -162,7 +161,7 @@ function startNoticeText(
     lines.push(
       monthly
         ? 'You have a pass running. A monthly starts the day you take it, alongside it — a new pass would wait for the one you have.'
-        : 'The pass you have comes first: a new one continues with the session after its last.',
+        : 'The pass you have comes first: a new one begins the day after its last day.',
     );
   }
   return lines.join(' ');
@@ -243,8 +242,8 @@ const features: { icon: string; title: string; body: string }[] = [
   },
   {
     icon: 'ph-ticket',
-    title: 'Counted by the session',
-    body: 'A pass holds the next Q&As and deepening sessions on the calendar. A week without a Q&A costs you nothing — your pass simply holds the next one.',
+    title: 'Every session in your months',
+    body: 'A pass runs from the day it starts until the same day 1, 3, 6 or 12 months later, and opens every Q&A and deepening session of that time. You see its last day before you pay.',
   },
   {
     icon: 'ph-calendar-plus',
@@ -272,11 +271,15 @@ const upgradeBenefits: { icon: string; lead: string; rest: string }[] = [
 const faq: { q: string; a: string }[] = [
   {
     q: 'How long does a pass last?',
-    a: 'As long as its sessions: 4, 12, 24 or 48 Q&As and 1, 3, 6 or 12 deepening sessions — the next ones on the calendar from the day it starts. A week without a Q&A costs you nothing: your pass simply holds the next one. It ends after the last of its sessions, and you keep their replays for 2 months.',
+    a: 'For its months: 1, 3, 6 or 12, counted from the day it starts. In that time every Q&A and deepening session it opens is yours to join, also in a week that holds two Q&As. Each month of your pass has its deepening session: when one falls just after your last day, it is still yours. You keep the replays of your sessions for 2 months.',
+  },
+  {
+    q: 'I bought my pass as a number of sessions',
+    a: 'Until December 2026 a pass was 4 Q&As and 1 deepening session for each month. Your pass now runs for its months as well, and you keep whichever reaches further: no session you paid for is lost.',
   },
   {
     q: 'When does my pass start?',
-    a: 'The day you buy it — unless your course still gives you the live sessions: then it starts the day after they end, so you never pay twice for the same session. If you already have a pass, the new one continues with the session after its last, so two passes always add up. Fill in your email above and you see until when your live access runs, before you pay.',
+    a: 'The day you buy it — unless your course still gives you the live sessions: then it starts the day after they end, so you never pay twice for the same session. If you already have a pass, the new one begins the day after its last day, so two passes always add up. Fill in your email above and you see until when your live access runs, before you pay.',
   },
   {
     q: 'I’m in the 12-week course',
@@ -288,7 +291,7 @@ const faq: { q: string; a: string }[] = [
   },
   {
     q: 'Is it a subscription?',
-    a: 'A pass isn’t: you pay once, and it ends after its last session. We’ll let you know by email when 1 session is left, so you can add another whenever you like. The monthly is: it opens every session while it runs and renews on the same day each month, so there is nothing to remember.',
+    a: 'A pass isn’t: you pay once, and it ends on its last day. We’ll let you know by email a week before, so you can add another whenever you like. The monthly is: it opens every session while it runs and renews on the same day each month, so there is nothing to remember.',
   },
   {
     q: 'Can I extend my certification window?',
@@ -311,7 +314,7 @@ const faq: { q: string; a: string }[] = [
         <p class="lp-eyebrow">Payment received</p>
         <h2 class="lp-h3">Thank you — your pass is on its way into your account</h2>
         <p>
-          A confirmation is on its way by email, with the day your pass starts. You'll find the
+          A confirmation is on its way by email, with the first and the last day of your pass. You'll find the
           sessions under <strong>Events</strong> in the CiRCLE from that day, with the
           same email address you paid with. Your receipt and invoice arrive by email too.
         </p>
@@ -531,7 +534,6 @@ const faq: { q: string; a: string }[] = [
               <legend class="lp-sr">Choose your pass</legend>
               <div class="lp-plans" data-lp-panel="pass" hidden={startMonthly}>
                 {offers.map((o) => {
-                  const s = livePassSessions(o.months);
                   const best = o.months === 12;
                   return (
                     <label class:list={['lp-plan', best && 'lp-plan--best']}>
@@ -540,7 +542,7 @@ const faq: { q: string; a: string }[] = [
                         name="months"
                         value={o.months}
                         checked={!startMonthly && o.months === chosenMonths}
-                        data-lp-contents={livePassContents(o.months)}
+                        data-lp-contents={livePassMonthsLabel(o.months)}
                       />
                       {best && <span class="lp-ribbon">Best value</span>}
                       <span class="lp-plan-check" aria-hidden="true"><i class="ph-light ph-check"></i></span>
@@ -558,8 +560,8 @@ const faq: { q: string; a: string }[] = [
                             : o.discount_percent > 0 && <span class="lp-save">{o.discount_percent}% off</span>}
                       </span>
                       <span class="lp-plan-holds">
-                        <span><i class="ph-light ph-chats-circle" aria-hidden="true"></i> {s.qa} Q&amp;As</span>
-                        <span><i class="ph-light ph-moon-stars" aria-hidden="true"></i> {s.deepening} deepening session{s.deepening === 1 ? '' : 's'}</span>
+                        <span><i class="ph-light ph-chats-circle" aria-hidden="true"></i> Every live Q&amp;A</span>
+                        <span><i class="ph-light ph-moon-stars" aria-hidden="true"></i> A deepening session each month</span>
                       </span>
                       <span class="lp-plan-dates" data-lp-dates={o.months} hidden={!datesLine(o.months)}>{datesLine(o.months)}</span>
                     </label>
@@ -673,7 +675,7 @@ const faq: { q: string; a: string }[] = [
           </label>
 
           <div class="lp-summary">
-            <span data-lp-summary-label>{startMonthly ? 'Live pass · monthly' : `Live pass · ${livePassContents(chosenMonths)}`}</span>
+            <span data-lp-summary-label>{startMonthly ? 'Live pass · monthly' : `Live pass · ${livePassMonthsLabel(chosenMonths)}`}</span>
             <strong data-lp-total>{startMonthly ? monthlyTotal(money(monthlyFirstCents), money(monthlyCents), monthlyStartsOn) : money(offers.find((o) => o.months === chosenMonths)!.price_cents)}</strong>
           </div>
 
@@ -860,7 +862,7 @@ const faq: { q: string; a: string }[] = [
       const after = status?.access_after?.[key];
       const startsOn = status?.periods?.[key]?.startsOn;
       if (!after) return startsOn ? `From ${fmtDay(startsOn)}` : '';
-      const until = `Live access until around ${fmtDay(after)}`;
+      const until = `Live access until ${fmtDay(after)}`;
       return startsOn && startsOn > todayDay && !status?.pass_running
         ? `From ${fmtDay(startsOn)} · ${until.charAt(0).toLowerCase()}${until.slice(1)}`
         : until;
@@ -934,7 +936,7 @@ const faq: { q: string; a: string }[] = [
       buttons.forEach((b) => (b.disabled = running && monthly));
 
       // The day each pass would start, and the add-on's verdict, once the
-      // address is known. No end date: a pass ends with its last session.
+      // address is known, with the day their live access would then run to.
       for (const [key, p] of Object.entries(status?.periods ?? {})) {
         const el = form!.querySelector<HTMLElement>(`[data-lp-dates="${key}"]`);
         if (!el || !p) continue;
@@ -1026,7 +1028,7 @@ const faq: { q: string; a: string }[] = [
         lines.push(
           monthly
             ? 'You have a pass running. A monthly starts the day you take it, alongside it — a new pass would wait for the one you have.'
-            : 'The pass you have comes first: a new one continues with the session after its last.',
+            : 'The pass you have comes first: a new one begins the day after its last day.',
         );
       }
       statusEl.hidden = lines.length === 0;

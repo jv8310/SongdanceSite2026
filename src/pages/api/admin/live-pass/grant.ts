@@ -37,8 +37,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!answer.ok) return back(page, { lp_err: '1', lp_msg: answer.message });
 
   const parts = [
-    answer.repeated ? `Already given a moment ago: ${answer.label} (${answer.contents}), order ${answer.orderNo}.` : `Given: ${answer.label} (${answer.contents}), order ${answer.orderNo}.`,
-    `It starts ${fmtDay(answer.startsOn)}.`,
+    answer.repeated ? `Already given a moment ago: ${answer.label}, order ${answer.orderNo}.` : `Given: ${answer.label}, order ${answer.orderNo}.`,
+    `It runs from ${fmtDay(answer.runsFrom ?? answer.startsOn)} until ${fmtDay(answer.endsOn)}.`,
     answer.extendedTo ? `Certification window open until ${fmtDay(answer.extendedTo)}.` : '',
     answer.repeated ? '' : answer.notified ? 'The confirmation email is on its way.' : 'No email was sent.',
   ];

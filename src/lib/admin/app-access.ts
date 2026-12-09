@@ -40,11 +40,14 @@ export type AppCourse = {
   note: string | null;
   by: string | null;
   isCertification: boolean;
-  // A live pass: the site order it came from ("course_registrations:685"), what
-  // it holds and how many of its sessions are still to come. Absent from an app
-  // deployed before them (November 2026).
+  // A live pass: the site order it came from ("course_registrations:685") and
+  // where its months begin and end (`from`, `until`: instants; `until` is the
+  // first moment after its last day, where the holder's next pass begins).
+  // The counts are from when a pass was a number of sessions. `from` / `until`
+  // are absent from an app deployed before 9 December 2026, the rest from one
+  // deployed before November 2026.
   sourceRef?: string | null;
-  pass?: { qa: number; deepening: number; qaToCome: number; deepeningToCome: number } | null;
+  pass?: { qa: number; deepening: number; qaToCome: number; deepeningToCome: number; from?: string | null; until?: string | null } | null;
 };
 
 export type AppCertCheck = 'classes' | 'practice' | 'qa' | 'quiz' | 'video' | 'applied';
