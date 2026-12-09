@@ -190,7 +190,7 @@ const TWELVE_WEEK_INSIDE = list([
   },
   {
     lead: 'The live Q&As —',
-    rest: 'an hour with me every week, on a rotating schedule so every timezone gets a turn, with replays. These are yours for the twelve weeks of the course.',
+    rest: 'an hour every week with Karen Evans or with me, on a rotating schedule so every timezone gets a turn, with replays. These are yours for the twelve weeks of the course.',
   },
   {
     lead: 'The community —',
@@ -236,7 +236,7 @@ function certInside(opts: { includeQa: boolean }) {
       ? [
           {
             lead: 'Weekly live Q&As —',
-            rest: 'an hour with me every week (now and then hosted by Karen Evans), with replays.',
+            rest: 'every week, with Karen Evans or with me, with replays. Every other week it is the certification course’s own Q&A, with me.',
           },
         ]
       : []),
@@ -246,7 +246,7 @@ function certInside(opts: { includeQa: boolean }) {
     },
     {
       lead: 'Hosted practice sessions —',
-      rest: 'to give and receive with peers. This is where you make the practice together.',
+      rest: 'once a month, live, with Karen Evans holding the room: you give and receive with peers. This is where you make the practice together.',
     },
     {
       lead: 'The Somatic Vocal Healing app —',

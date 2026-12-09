@@ -229,7 +229,7 @@ const features: { icon: string; title: string; body: string }[] = [
   {
     icon: 'ph-chats-circle',
     title: 'A live Q&A, every week',
-    body: 'A live hour with Jacob — and on the calls he is not on, with Karen Evans. Bring your questions, a sound that surprised you, whatever came up in your practice.',
+    body: 'A live hour with Jacob or Karen Evans. Bring your questions, a sound that surprised you, whatever came up in your practice.',
   },
   {
     icon: 'ph-moon-stars',
@@ -263,6 +263,7 @@ const features: { icon: string; title: string; body: string }[] = [
 const upgradeBenefits: { icon: string; lead: string; rest: string }[] = [
   { icon: 'ph-books', lead: 'The full class library', rest: ', every module with a written manual, self-paced and yours to keep.' },
   { icon: 'ph-calendar-check', lead: 'Weekly Q&As and the monthly two-hour deepening session', rest: ' for nine months, with no pass to buy.' },
+  { icon: 'ph-users-three', lead: 'Sessions of its own', rest: ': a Q&A with Jacob every other week and a hosted practice session every month, for certification students only.' },
   { icon: 'ph-hand-heart', lead: 'Practice Together', rest: ': give and receive with your peers, where you learn to hold space for someone else.' },
   { icon: 'ph-device-mobile', lead: 'The Somatic Vocal Healing app', rest: ': record and tag your own sounds, train your ear with quizzes and training rounds, ask SVH AI about everything taught in the Q&As, and find someone to practise with, live.' },
   { icon: 'ph-seal-check', lead: 'The path to becoming a certified practitioner', rest: ', if you choose to walk it.' },
@@ -273,6 +274,10 @@ const faq: { q: string; a: string }[] = [
   {
     q: 'How long does a pass last?',
     a: 'As long as its sessions: 4, 12, 24 or 48 Q&As and 1, 3, 6 or 12 deepening sessions — the next ones on the calendar from the day it starts. A week without a Q&A costs you nothing: your pass simply holds the next one. It ends after the last of its sessions, and you keep their replays for 2 months.',
+  },
+  {
+    q: 'Which sessions does a pass open?',
+    a: 'The weekly Q&A (the Q&A of the 12-week course, or the Q&A for all students) and the monthly deepening session. The certification course’s own Q&As and its hosted practice sessions are for people who hold the certification course. If you do, your pass opens those too while it runs, and they are not counted: a pass counts one Q&A a week.',
   },
   {
     q: 'When does my pass start?',
@@ -350,7 +355,7 @@ const faq: { q: string; a: string }[] = [
         <p class="lp-eyebrow">The live pass</p>
         <h1 class="lp-title">Keep sounding with us, <em>live</em></h1>
         <p class="lp-lede">
-          Every week a live Q&amp;A with Jacob, and once a month a two-hour deepening session —
+          Every week a live Q&amp;A with Jacob or Karen Evans, and once a month a two-hour deepening session —
           alumni and current students together. For anyone whose course no longer includes the
           live sessions, or never did.
         </p>
@@ -574,7 +579,7 @@ const faq: { q: string; a: string }[] = [
                   <span class="lp-monthly-icon" aria-hidden="true"><i class="ph-light ph-repeat"></i></span>
                   <span class="lp-monthly-main">
                     <span class="lp-plan-len">Monthly <span class="lp-save lp-save--plain">Cancel any time</span></span>
-                    <span class="lp-monthly-desc">Every Q&amp;A and deepening session while it runs. Renews each month until you cancel.</span>
+                    <span class="lp-monthly-desc">The weekly Q&amp;A and every deepening session while it runs. Renews each month until you cancel.</span>
                     <span class="lp-plan-dates" data-lp-monthly-starts hidden={!monthlyStartsOn || monthlyRunning}>
                       {monthlyStartsOn ? `Starts ${fmtDay(monthlyStartsOn)} — nothing charged until then` : ''}
                     </span>

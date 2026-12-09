@@ -561,7 +561,7 @@ export function attendedEmail1(
         '<strong>18+ hours of guided practice</strong> across twelve modules — chaptered, self-paced, yours to return to for life.',
       ),
       D.bullet(
-        '<strong>Weekly live Q&amp;A with Jacob</strong>, on a rotating schedule for every timezone, with replays.',
+        '<strong>Weekly live Q&amp;A with Jacob and Karen Evans</strong>, on a rotating schedule for every timezone, with replays.',
       ),
       D.bullet(
         'A path that moves one layer at a time — reading your own voice, working <em>with</em> the nervous system, the five core wounds, sounding toward essence.',
@@ -595,7 +595,7 @@ export function attendedEmail1(
     // open on its own terms rather than reading as a bare thank-you.
     subject: 'How to continue this practice',
     html,
-    text: `${textGreeting(ctx.name)}\n\nThank you for being part of ${ctx.workshopTitle}. Whatever sound you made today — it was the right one. You cannot do it wrong; it always expresses something.\n\nIn the day or two after a session the body sometimes keeps commenting — a yawn out of nowhere, tiredness, a feeling passing through. Nothing is wrong. Give it room, and when in doubt: one breath in, one tone out.\n\nIf you'd like to take this further, the 12-week course is where the practice becomes your own — twelve weeks, one layer at a time, in your own time, with live Q&A whenever you want company.\n\nWhat the twelve weeks hold:\n- 18+ hours of guided practice across twelve modules — chaptered, self-paced, yours to return to for life.\n- Weekly live Q&A with Jacob, on a rotating schedule for every timezone, with replays.\n- A path that moves one layer at a time — reading your own voice, working with the nervous system, the five core wounds, sounding toward essence.\n- A supportive student community.\n\n${discountTextLine}\n\n${GUARANTEE_TEXT}\n\n${ctx.courseUrl}\n\nWith love,\nJacob${unsubText(ctx.unsubscribeUrl)}`,
+    text: `${textGreeting(ctx.name)}\n\nThank you for being part of ${ctx.workshopTitle}. Whatever sound you made today — it was the right one. You cannot do it wrong; it always expresses something.\n\nIn the day or two after a session the body sometimes keeps commenting — a yawn out of nowhere, tiredness, a feeling passing through. Nothing is wrong. Give it room, and when in doubt: one breath in, one tone out.\n\nIf you'd like to take this further, the 12-week course is where the practice becomes your own — twelve weeks, one layer at a time, in your own time, with live Q&A whenever you want company.\n\nWhat the twelve weeks hold:\n- 18+ hours of guided practice across twelve modules — chaptered, self-paced, yours to return to for life.\n- Weekly live Q&A with Jacob and Karen Evans, on a rotating schedule for every timezone, with replays.\n- A path that moves one layer at a time — reading your own voice, working with the nervous system, the five core wounds, sounding toward essence.\n- A supportive student community.\n\n${discountTextLine}\n\n${GUARANTEE_TEXT}\n\n${ctx.courseUrl}\n\nWith love,\nJacob${unsubText(ctx.unsubscribeUrl)}`,
   };
 }
 
@@ -1274,8 +1274,8 @@ export function livePassMonthlyConfirmedEmail(ctx: LivePassMonthlyConfirmedCtx):
     : 'You can cancel any time — just reply to this email. Nothing more is charged, and the sessions stay open until the end of the month you have already paid for.';
   const html = shell({
     preheader: stepsDown
-      ? `Every Q&A and deepening session, ${ctx.priceLabel} a month from the second month, cancel any time.`
-      : `Every Q&A and deepening session, ${ctx.priceLabel} a month, cancel any time.`,
+      ? `The weekly Q&A and every deepening session, ${ctx.priceLabel} a month from the second month, cancel any time.`
+      : `The weekly Q&A and every deepening session, ${ctx.priceLabel} a month, cancel any time.`,
     heading: 'Your monthly live pass is running',
     bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
       <p style="margin:0 0 14px;">Thank you — from today your monthly live pass opens <strong>every weekly Q&amp;A and every monthly deepening session</strong> for as long as it runs.</p>
