@@ -21,7 +21,7 @@ import { topicSuppressionsFor } from '../../../lib/email/unsubscribe';
 import { topicOf } from '../../../lib/email/topics';
 import { getContact, listBroadcasts } from '../../../lib/broadcasts/db';
 import { planLivePass } from '../../../lib/courses/live-pass-plan';
-import { LIVE_PASS_MONTHS, livePassContents } from '../../../lib/courses/live-pass';
+import { LIVE_PASS_MONTHS, livePassMonthsLabel } from '../../../lib/courses/live-pass';
 import { CERT_STEPS, STATE_LABEL, STATE_PILL, actorLabel, askApp, day, sourceLabel } from '../../../lib/admin/app-access';
 import { CERT_STATUS_LABEL, CERT_STATUS_PILL, listCertApplicationsForEmail, type CertApplication } from '../../../lib/certification/db';
 
@@ -554,7 +554,7 @@ const subFlash =
             {passPlan.liveUntil
               ? `Their course gives them the live sessions until ${fmtDayLong(passPlan.liveUntil)}; a pass starts the day after. `
               : passPlan.passRunning
-                ? 'A pass of theirs is running; a new one continues with the session after its last. '
+                ? 'A pass of theirs is running; a new one begins the day after its last day. '
                 : 'A pass given now starts today. '}
             {passPlan.window.holdsCourse
               ? `Certification window: open until ${passPlan.window.endsOn ? fmtDayLong(passPlan.window.endsOn) : '—'}.`
@@ -569,8 +569,8 @@ const subFlash =
               <select name="months" required>
                 {LIVE_PASS_MONTHS.map((m) => (
                   <option value={m} selected={m === 3}>
-                    {m === 1 ? '1 month' : `${m} months`} · {livePassContents(m)}
-                    {passPlan ? ` · from ${fmtDayLong(passPlan.periods[m].startsOn)}` : ''}
+                    {livePassMonthsLabel(m)}
+                    {passPlan ? ` · ${fmtDayLong(passPlan.periods[m].runsFrom ?? passPlan.periods[m].startsOn)} until ${fmtDayLong(passPlan.periods[m].endsOn)}` : ''}
                   </option>
                 ))}
               </select>

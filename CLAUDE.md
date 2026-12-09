@@ -999,7 +999,7 @@ purchase, a refund or a rule change restates everyone at once.
   `cert_no_certification`. They are listed on the same admin page.
 - Not handled: a refund after the push leaves the Drip tags in place.
 
-## Live pass — a number of live sessions, and the certification window
+## Live pass — a stretch of months, and the certification window
 
 `/courses/live-pass` sells the weekly Q&As and the monthly deepening session to
 anyone whose course no longer includes them (or never did). Logic in
@@ -1012,65 +1012,72 @@ anyone whose course no longer includes them (or never did). Logic in
   €52 month with the albums' ratios (`albumPriceCents`). The add-on **Extend my
   certification window** is +20% of the pass, floored: €10 / €26 / €46 / €87 — shown
   only to a 9-month (certification) student, CEEE cohort included.
-- **Sold by the month, counted by the session** (Jacob, October 2026): a pass
-  holds exactly **4 / 12 / 24 / 48 Q&As and 1 / 3 / 6 / 12 deepening sessions**
-  (`livePassSessions`, `livePassContents` — always in numerals) — the next ones
-  on the member app's calendar from the day it starts — and access ends after
-  the last of them. A week without a Q&A costs nobody a session, and passes
-  queue. **The member app counts the sessions** (it holds the calendar); the
-  site never knows which session a pass ends on, so no email or Drip field
-  gives a pass an end date; the pass page says "until around" (below).
+- **A pass is its months, not a number of sessions** (Jacob, 9 December 2026:
+  "Yes let's convert to months instead of counting sessions"). It opens every
+  Q&A and deepening session its holder may come to from the day it starts until
+  the same day **1, 3, 6 or 12 months** later (`livePassPeriod`: `runsFrom` to
+  `endsOn`, Brussels days), so its last day is known before it is paid and the
+  page, the confirmation email and the admin name it. From October 2026 until
+  then a pass was a count (4 Q&As and 1 deepening session a month) on the member
+  app's calendar; with a Q&A per course and one for all students a week can hold
+  two Q&As, and a count had to say which one it spends. **The member app goes by
+  the same months** and still counts two things: one deepening session for each
+  month (one that falls just after the last day is still the holder's), and,
+  for a pass it first saw before 15 December 2026, the Q&As it was sold with
+  where they reach further. So where the app answers, its day is the one shown
+  (`loadLiveAccess`); `livePassContents` now reads "3 months of live sessions".
 - **The registration card starts with the email address** (November 2026):
   nothing else of the form shows until the address is known (typed, or from the
   link). Then: **"Your live access is until DATE"** with what gives it — their
-  course, their passes (each with the sessions still to come), a monthly — then a
+  course, their passes (each with its last day, and its first while it waits its turn), a monthly — then a
   toggle **One-time pass / Monthly subscription**, the four passes or the monthly,
   and the rest of the form. One answer for the page and
   `/api/courses/live-pass-status`: `loadLivePassStatus` in `live-pass-plan.ts`
   (the words too: `describeLiveAccess`).
-- **Passes are cumulated** (`loadLiveAccess`): two passes are the sessions of
-  both, one after the other, so the access runs to the end of the last. The day
-  is the member app's when it has every session of every open pass on its
-  calendar (the day of the last one); while a pass still waits for sessions to be
-  scheduled (the calendar usually holds a few weeks) it is an estimate, "until
-  around": the end of the passes' months, stacked (`endsOn`). Each pass card then
-  says "Live access until around …", its months counted from the day after what
-  they have. The same answer holds a new **monthly** back (`planMonthlyStart`):
-  until November 2026 a pass whose sessions were not on the calendar yet was left
-  out, so a monthly taken behind two passes was charged after the first alone.
-  The app names each pass's order and what is still to come (`AppCourse.sourceRef`
-  / `.pass`); an app deployed before that still gives the date, without the
-  counts.
+- **Passes are cumulated** (`loadLiveAccess`): two passes are the months of
+  both, one after the other, so the access runs to the last day of the last. The
+  day is the member app's when it answers (`AppCourse.pass.from` / `.until`,
+  instants; `until` is the first moment after the last day, read a second
+  earlier), else the site's own: the end of the passes' months, stacked
+  (`endsOn`). Each pass card says "Live access until …", its months counted from
+  the day after what they have. "Until around" is left only for an app deployed
+  before 9 December 2026, which still counts sessions and gives no `pass.until`.
+  The same answer holds a new **monthly** back (`planMonthlyStart`). The app
+  names each pass's order (`AppCourse.sourceRef`).
 - **Rides the course machinery** as `live-pass-1m` / `-3m` / `-6m` / `-12m` on
   `course_registrations` (full payment, Stripe + PayPal); the add-on is a
   `cert-extension` row in `bumps`, so every money report already counts it.
   Drip: `prod_LivePass` (+ `prod_CertExtension`), event `Completed live pass
-  purchase`, fields `live_pass_starts` + `live_pass_sessions` ("12 Q&As and 3
-  deepening sessions").
+  purchase`, fields `live_pass_starts` + `live_pass_sessions` ("3 months of live
+  sessions"; the field keeps its name).
 - **When a pass starts**: the day it is bought — or the day after the buyer's
   course stops giving them the live sessions (the certification course — site
   order or the Drip-only holders — or the 12 weeks of a 12-week course bought on
-  the site). **An earlier pass never moves the start**: the member app queues
-  the sessions, so a pass bought while another runs continues with the session
-  after its last, with no gap between them. A 12-week student (site order,
+  the site). **An earlier pass never moves `startsOn`**, only where the months
+  begin (`runsFrom`, the day after that pass's last day): the member app queues
+  the passes itself, so a pass bought while another runs follows it with no gap,
+  also when the app ended the earlier one for a reason the site does not know. A 12-week student (site order,
   workshop line, or the `prod_SVH_12w` tag on the contacts list) is also shown a
   card leading on to the certification course. The page shows "From <day>" per
   length once the email is known (`/api/courses/live-pass-status`); the payment
   fixes the dates **once** (`settleLivePassPeriod`, claimed as
   `live-pass-period-<id>`) and writes them onto the order (migration 0089, UTC
-  instants bounding Brussels days): `access_starts_at` is the day the pass
-  begins, **which the member app counts its sessions from** (its `live-pass`
-  entitlement); `access_ends_at` is the end of the pass's months, used only by
-  the extension below (the app ignores it on a paid pass). A pass paid before
+  instants bounding Brussels days): `access_starts_at` is the earliest day the pass
+  may begin, **which the member app reads and queues behind the holder's other
+  passes** (its `live-pass` entitlement); `access_ends_at` is the end of the
+  pass's months, stacked behind earlier passes: the last day the site names and
+  the extension below runs to (the app works its own end out from the start). A pass paid before
   the migration falls back to its paid day.
 - **The mail**: on payment the buyer gets **"Your live pass is confirmed"**
   ([`live-pass-email.ts`](src/lib/courses/live-pass-email.ts), from
   `notifyCourseOrder`, so every fulfilment path sends it; transactional,
-  claimed `live-pass-confirmed-<id>`, previewed on `/admin/emails`): what it
-  holds, the day it starts and why that day, where the sessions are, and the
-  certification window with the add-on. **"1 session left"** and **"your pass
-  has ended"** come from the member app, the one place that knows the calendar,
-  each with the way back to this page filled in.
+  claimed `live-pass-confirmed-<id>`, previewed on `/admin/emails`): its
+  months with their first and last day, why they begin on that day, where the
+  sessions are, and the certification window with the add-on. **"Your live pass
+  ends soon"** (its last week, with the day) and **"Your live pass has ended"**
+  come from the member app, each with the way back to this page filled in. The
+  email's days are the site's own: where only the app knows more (extra time an
+  admin gave there), the app's day is the one that counts.
 - **The extension** keeps the window to apply for certification open for the
   pass's months — from the day it starts, or from the end of an earlier pass's
   months when that is later (`livePassPeriod`'s `endsOn`): `cert-access.ts`

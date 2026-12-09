@@ -2,13 +2,14 @@
 // paid. Called from notifyCourseOrder, so every fulfilment path sends it
 // (Stripe webhook, PayPal, admin mark-paid, and the hourly reconcile).
 //
-// It names what the pass holds ("12 Q&As and 3 deepening sessions"), the day
-// it starts and why that day when it is not today (their course's live
-// sessions still run, or an earlier pass comes first), and — with the add-on —
-// how long the window to apply for certification now stays open. Never an end
-// date for the pass: it ends with its last session, which only the member app's
-// calendar knows, and the app writes "1 session left" and "ended" itself
-// (songdance-app, apps/api/src/lib/live-pass-notices.ts).
+// It names the pass's months, their first and last day, why they begin on that
+// day when it is not today (their course's live sessions still run, or an
+// earlier pass comes first), and, with the add-on, how long the window to apply
+// for certification now stays open. The days are the ones the payment wrote
+// onto the order (settleLivePassPeriod). The member app writes "ends soon" in
+// the pass's last week and "has ended" itself (songdance-app,
+// apps/api/src/lib/live-pass-notices.ts); where it knows more than this site
+// (extra time an admin gave), its day is the one that counts.
 //
 // Transactional (it is the receipt of access), so never suppression-gated.
 // Idempotent on its own `events` claim (`live-pass-confirmed-<id>`), released on
@@ -29,6 +30,7 @@ import {
   isLivePassMonthlySlug,
   isLivePassSlug,
   livePassContents,
+  livePassMonthsLabel,
   livePassMonthsOf,
   monthlyFirstMonthExtraCents,
  monthlySaleForOrder } from './live-pass';
@@ -86,6 +88,9 @@ export async function sendLivePassConfirmation(env: MailEnv, passed: CourseRegis
     if (!period) throw new Error('live pass period not settled');
     const paidOn = businessDayOf(reg.paid_at ?? reg.created_at);
     const plan = await planLivePass(env.DB, reg.email, { today: paidOn, onlyPassesBefore: reg.id });
+    // The first day of its months. A period read back from the order (a second
+    // call) has none: the plan as it stood on the paid day gives the same day.
+    const runsFrom = period.runsFrom ?? plan.periods[months].runsFrom ?? period.startsOn;
     const extension = hasCertExtension(reg.bumps);
     const window = extension ? await certWindowForEmail(env.DB, reg.email) : null;
 
@@ -93,14 +98,17 @@ export async function sendLivePassConfirmation(env: MailEnv, passed: CourseRegis
       name: reg.first_name,
       loginEmail: reg.email,
       contents: livePassContents(months),
-      startsLabel: fmtDay(period.startsOn),
-      startsToday: period.startsOn <= paidOn,
+      monthsLabel: livePassMonthsLabel(months),
+      startsLabel: fmtDay(runsFrom),
+      startsToday: runsFrom <= paidOn,
+      untilLabel: fmtDay(period.endsOn),
       courseUntilLabel: plan.liveUntil && period.startsOn > paidOn ? fmtDay(plan.liveUntil) : null,
       monthlyUntilLabel:
         plan.monthlyUntil && period.startsOn > paidOn && (!plan.liveUntil || plan.monthlyUntil > plan.liveUntil)
           ? fmtDay(plan.monthlyUntil)
           : null,
-      passRunning: plan.passRunning,
+      // An earlier pass holds this one back (its months begin after startsOn).
+      passRunning: runsFrom > period.startsOn,
       certWindowUntilLabel: window?.endsOn ? fmtDay(window.endsOn) : null,
       eventsUrl: LIVE_PASS_EVENTS_URL,
     });

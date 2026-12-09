@@ -23,7 +23,7 @@ import {
   CERT_EXTENSION_SLUG,
   LIVE_PASS_MONTHLY_SLUG,
   LIVE_PASS_MONTHS,
-  livePassContents,
+  livePassMonthsLabel,
   livePassMonthsOf,
   livePassSlug,
   monthlyFirstMonthExtraCents,
@@ -304,7 +304,7 @@ export async function computeLivePassStats(
       out.extensionEurMinor += extEur;
     }
   }
-  out.byLength = LIVE_PASS_MONTHS.map((m) => ({ months: m, contents: livePassContents(m), ...lengths.get(m)! }));
+  out.byLength = LIVE_PASS_MONTHS.map((m) => ({ months: m, contents: livePassMonthsLabel(m), ...lengths.get(m)! }));
 
   return { monthly, passes: out };
 }

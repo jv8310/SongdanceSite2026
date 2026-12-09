@@ -338,9 +338,11 @@ export function buildEmailSamples(base: string): EmailSample[] {
       content: livePassConfirmedEmail({
         name,
         loginEmail: 'you@example.com',
-        contents: '12 Q&As and 3 deepening sessions',
+        contents: '3 months of live sessions',
+        monthsLabel: '3 months',
         startsLabel: '1 January 2027',
         startsToday: false,
+        untilLabel: '31 March 2027',
         courseUntilLabel: '31 December 2026',
         certWindowUntilLabel: '31 March 2027',
         eventsUrl: 'https://circle.songdance.co/events',
