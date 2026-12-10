@@ -1,6 +1,8 @@
 ---
 import { COUNTRIES, COUNTRIES_PRIORITY, COUNTRIES_OTHER, dialLabel } from '../../lib/countries';
 import LaunchOfferCallout from '../promo/LaunchOfferCallout.astro';
+import SoundHorizon from '../sound/SoundHorizon.astro';
+import SoundRings from '../sound/SoundRings.astro';
 import GuaranteeBadge from '../GuaranteeBadge.astro';
 import { clockHtml } from '../../lib/client/checkout-deal';
 // The priced card's looks, shared with the 12-week checkout.
@@ -13,11 +15,13 @@ const countriesPriority = COUNTRIES_PRIORITY;
 const countriesOther = COUNTRIES_OTHER;
 ---
 
+<SoundHorizon from="paper" to="ink" seed={8} />
 <section class="cc-register" id="register">
+  <SoundRings lobes={6} seed={3} class="cc-register-rings" />
   <div class="cc-register-inner">
     <div class="cc-eyebrow cc-eyebrow--center">Your place on the path</div>
     <h2 class="cc-register-h2">
-      Find your <em>price.</em>
+      Find your <em class="sd-underline sd-underline--lift sd-underline--view" data-sd-art>price.</em>
     </h2>
     <p class="cc-register-lead">
       Enter your email to see what fits — whether you're returning to this

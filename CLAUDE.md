@@ -639,6 +639,38 @@ ran at all. Three pieces now, all site-wide:
   script-only checkout form**; don't mark a form that should submit natively (the Forgiveness
   form, which now posts to its checkout without a script).
 
+## Drawn sound visuals — the landing pages' shared kit (December 2026)
+
+The workshop, masterclass (both doors), 12-week and certification pages share one
+set of drawings, after Jacob's "Masterclass ad visual references" moodboard: the
+sound line is the signature, the rest supports it. Everything is **generated SVG
+and CSS, no image files**: components in [`src/components/sound/`](src/components/sound/)
+(geometry in `art.ts`, seeded, so a drawing is the same on every render), styles in
+[`src/styles/sound-art.css`](src/styles/sound-art.css), one small script
+([`src/scripts/sound-art.ts`](src/scripts/sound-art.ts)).
+
+- **`SoundLine`** — a hand-drawn ember line that carries a tone: `settle` (a tremor
+  that comes to rest), `swell`, `knot` (a tangle that loosens), `meet` (two lines
+  becoming one). `onDark` on plum, night or ink. It never widens its column: on a
+  phone it is cropped at both ends, or shrinks with `--sd-line-min: 0px`.
+- **`.sd-underline`** — the ember stroke under one word of a headline (`--lift` on a
+  dark ground; `--view` + `data-sd-art` to draw when scrolled to instead of on load).
+- **`SoundCircles`** (talking circles it, sounding enters it), **`SoundRings`** (the
+  figure a tone leaves; `lobes` for a cymatic figure), **`InkWash`** (a wash behind
+  one lyric line on paper; the section takes `sd-ink-host`), **`SoundHorizon`** (a
+  dune or shoulder as the edge into a dark section; `from` / `to` are token names),
+  **`SoundGlow`** (two soft colours on a dark ground).
+- **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
+  block at its end); the kit's file holds only the drawings.
+- **Motion**: each draws once when it comes into view and then holds a slow breath
+  only while near the screen. With "reduce motion" on, without JavaScript or without
+  `IntersectionObserver`, every drawing simply shows finished (the hidden start
+  states sit behind `html.sd-art-js`).
+- **Sparingly**: one drawing per section at most, never behind a form field, and the
+  older sound pieces (`SoundWave`, the four feeling waves, `TWWave`, the module arc)
+  stay as they are. The masterclass components are shared with `/courses/heal-the-healer`,
+  so a drawing placed there shows on both doors.
+
 ## Typography law — inline italics must be sized UP
 
 The display/lyric font **Cormorant Garamond** (`--font-lyric`) optically reads

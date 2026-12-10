@@ -1,5 +1,7 @@
 ---
 import { SESSION_URL } from './config';
+import SoundHorizon from '../sound/SoundHorizon.astro';
+import '../../styles/sound-art.css';
 import { COUNTRIES, COUNTRIES_PRIORITY, COUNTRIES_OTHER, dialLabel } from '../../lib/countries';
 import LaunchOfferCallout from '../promo/LaunchOfferCallout.astro';
 import GuaranteeBadge from '../GuaranteeBadge.astro';
@@ -15,13 +17,14 @@ const includes = [
 ];
 ---
 
+<SoundHorizon from="paper" to="night" seed={6} />
 <section class="tw-reg tw-section" id="register">
   <div class="tw-reg-bg" aria-hidden="true">
     <img src="/media/library/svhgpt-09-closing-candle.webp" alt="" loading="lazy" />
   </div>
   <div class="tw-reg-inner">
     <p class="tw-eyebrow tw-eyebrow--center" data-reveal>Begin</p>
-    <h2 class="tw-reg-h2" data-reveal>Begin with your own <em>voice.</em></h2>
+    <h2 class="tw-reg-h2" data-reveal>Begin with your own <em class="sd-underline sd-underline--lift sd-underline--view" data-sd-art>voice.</em></h2>
     <p class="tw-reg-sub" data-reveal>Your own time — with live company whenever you want it.</p>
 
     <LaunchOfferCallout scope="this course" />

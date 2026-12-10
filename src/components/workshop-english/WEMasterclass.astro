@@ -7,9 +7,15 @@ interface Props {
   hasMasterclass: boolean;
 }
 const { hasMasterclass } = Astro.props;
+import SoundGlow from '../sound/SoundGlow.astro';
+import SoundRings from '../sound/SoundRings.astro';
+import SoundHorizon from '../sound/SoundHorizon.astro';
 ---
 
+<SoundHorizon from="paper" to="plum" seed={5} />
 <section class="we-masterclass" id="masterclass">
+  <SoundGlow flip />
+  <SoundRings lobes={8} seed={9} count={7} class="we-masterclass-rings" />
   <div class="we-masterclass-inner">
     <p class="we-masterclass-bridge" id="we-masterclass-bridge" hidden>
       You can't hold this for someone else until you've let it work on you first.

@@ -1,0 +1,244 @@
+/* =========================================================
+   Drawn sound visuals — shared by the landing pages
+   (workshop, masterclass, 12-week course, certification).
+
+   From the visual references board of December 2026, five ways to show a
+   sound, all made in code (no stock, no image files):
+     1. the sound line       .sd-underline, SoundLine, SoundCircles
+     2. sound you can see    SoundRings
+     3. ink and wash         InkWash
+     4. body as landscape    SoundHorizon
+     5. colour of a feeling  SoundGlow
+
+   Rules that hold for all of them:
+   - Decorative only (aria-hidden); no text ever lives inside one.
+   - Finished at rest. The hidden starting states sit under `html.sd-art-js`
+     (set by src/scripts/sound-art.ts) inside `prefers-reduced-motion:
+     no-preference`, so no script, or "reduce motion", shows the whole drawing.
+   - Slow and eased, never bouncing: a line draws at the speed of an exhale.
+   - Colours are the site's tokens. Lines are ember (ember-lift on plum and
+     night); nothing here introduces a new colour.
+   ========================================================= */
+
+/* ---- 1. The underline: one ember stroke that draws itself ---------------
+   Put .sd-underline on the italic word of a headline (an <em> or a <span>).
+   It draws once on load; add data-sd-art and .sd-underline--view to draw
+   when scrolled to instead. On plum, night or a dark photograph add
+   .sd-underline--lift. */
+.sd-underline {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  --sd-underline-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15C38 7 66 19 104 12S170 6 214 13S272 17 296 8' fill='none' stroke='%23C9603A' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+.sd-underline--lift {
+  --sd-underline-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M4 15C38 7 66 19 104 12S170 6 214 13S272 17 296 8' fill='none' stroke='%23E08B63' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+.sd-underline::after {
+  content: "";
+  position: absolute;
+  left: -3%; right: -3%;
+  bottom: -0.14em;
+  height: 0.24em;
+  background: var(--sd-underline-img) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+@keyframes sd-underline-draw {
+  from { clip-path: inset(-40% 104% -40% -4%); }
+  to   { clip-path: inset(-40% -4% -40% -4%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-underline:not(.sd-underline--view)::after {
+    animation: sd-underline-draw 1600ms var(--ease) 800ms both;
+  }
+  .sd-art-js .sd-underline--view::after {
+    clip-path: inset(-40% -4% -40% -4%);
+    transition: clip-path 1600ms var(--ease) 500ms;
+  }
+  .sd-art-js .sd-underline--view:not(.is-on)::after {
+    clip-path: inset(-40% 104% -40% -4%);
+  }
+}
+
+/* ---- 1. The sound line: a tone drawn across the page -------------------- */
+/* The drawing is taken out of the flow (and the box given its height by the
+   ::before) so a line never widens the column it sits in: on a phone it keeps
+   a readable size and is cropped at both ends instead. --sd-line-min: 0px
+   lets a line shrink with a narrow column. */
+.sd-line {
+  position: relative;
+  overflow: hidden;
+  max-width: 880px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.sd-line::before {
+  content: "";
+  display: block;
+  padding-bottom: max(12%, calc(var(--sd-line-min, 520px) * 0.12));
+}
+.sd-line svg {
+  position: absolute;
+  top: 0; left: 50%;
+  display: block;
+  width: max(100%, var(--sd-line-min, 520px));
+  height: auto;
+  transform: translateX(-50%);
+  overflow: visible;
+}
+.sd-line-path {
+  fill: none;
+  stroke: var(--sd-line-color, var(--ember));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+.sd-line-path--quiet {
+  stroke: var(--sd-line-quiet, rgba(42, 27, 42, 0.42));
+  stroke-width: 1.7;
+}
+.sd-line-dot { fill: var(--sd-line-color, var(--ember)); }
+.sd-line--dark {
+  --sd-line-color: var(--ember-lift);
+  --sd-line-quiet: rgba(244, 236, 223, 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-line .sd-line-path,
+  .sd-art-js .sd-circles .sd-line-path {
+    transition:
+      stroke-dashoffset var(--sd-draw, 3200ms) var(--ease) calc(var(--sd-step, 0) * var(--sd-draw-gap, 2300ms)),
+      opacity 240ms linear calc(var(--sd-step, 0) * var(--sd-draw-gap, 2300ms));
+  }
+  .sd-art-js .sd-line:not(.is-on) .sd-line-path,
+  .sd-art-js .sd-circles:not(.is-on) .sd-line-path {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  .sd-art-js .sd-circles .sd-line-dot {
+    transition: opacity 900ms var(--ease) 4200ms, transform 900ms var(--ease) 4200ms;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .sd-art-js .sd-circles:not(.is-on) .sd-line-dot { opacity: 0; transform: scale(0.4); }
+}
+
+/* "Talking circles it. Sounding enters it." */
+.sd-circles {
+  width: min(380px, 82%);
+  margin: 0 auto;
+  pointer-events: none;
+  --sd-draw-gap: 2600ms;
+}
+.sd-circles svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* ---- 2. Rings: the figure a tone leaves --------------------------------- */
+.sd-rings {
+  position: absolute;
+  z-index: 0;
+  width: var(--sd-rings-size, min(640px, 92vw));
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.sd-rings svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sd-ring {
+  fill: none;
+  stroke: var(--sd-ring-color, #F4ECDF);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: var(--o, 0.4);
+}
+.sd-ring-dot { fill: var(--ember-lift); }
+/* On paper: ember rings, quieter. */
+.sd-rings--paper { --sd-ring-color: var(--ember); }
+.sd-rings--paper .sd-ring-dot { fill: var(--ember); }
+@keyframes sd-breathe {
+  from { transform: scale(0.97); }
+  to   { transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-rings svg { animation: sd-breathe 11s ease-in-out infinite alternate; animation-play-state: paused; }
+  .sd-art-js .sd-rings.is-near svg { animation-play-state: running; }
+  .sd-art-js .sd-rings .sd-ring { transition: opacity 1400ms var(--ease) calc(var(--i, 0) * 280ms); }
+  .sd-art-js .sd-rings .sd-ring-dot { transition: opacity 700ms var(--ease); }
+  .sd-art-js .sd-rings:not(.is-on) .sd-ring,
+  .sd-art-js .sd-rings:not(.is-on) .sd-ring-dot { opacity: 0; }
+}
+
+/* ---- 3. Ink wash: a drop lands, and the paper changes ------------------- */
+.sd-ink-host { position: relative; overflow: hidden; }
+.sd-ink-host > :not(.sd-ink) { position: relative; z-index: 1; }
+.sd-ink {
+  position: absolute;
+  z-index: 0;
+  left: 50%; top: 50%;
+  width: min(920px, 140%);
+  transform: translate(-50%, -50%);
+  opacity: var(--sd-ink-opacity, 0.3);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.sd-ink svg { display: block; width: 100%; height: auto; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-ink { transition: opacity 2600ms var(--ease), transform 3400ms var(--ease-out); }
+  .sd-art-js .sd-ink:not(.is-on) { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+}
+
+/* ---- 4. Horizon: the edge of a section as a shoulder, or a dune --------- */
+.sd-horizon {
+  background: var(--sd-from, var(--paper));
+  line-height: 0;
+  overflow: hidden;
+  margin-bottom: -1px; /* no hairline of the old ground under the last ridge */
+  pointer-events: none;
+}
+.sd-horizon svg { display: block; width: 100%; height: clamp(64px, 9vw, 140px); }
+@keyframes sd-settle {
+  from { transform: translateY(-3px); }
+  to   { transform: translateY(7px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-horizon .sd-ridge--a { animation: sd-settle 9s ease-in-out infinite alternate; animation-play-state: paused; }
+  .sd-art-js .sd-horizon.is-near .sd-ridge--a { animation-play-state: running; }
+}
+
+/* ---- 5. Glow: before it has a name, it has a colour --------------------- */
+.sd-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sd-glow span { position: absolute; display: block; }
+.sd-glow-a, .sd-glow-b { border-radius: 50%; aspect-ratio: 1; }
+.sd-glow-a {
+  width: min(78vw, 820px);
+  left: -14%; top: -18%;
+  background: radial-gradient(circle, rgba(201, 96, 58, 0.3) 0%, rgba(201, 96, 58, 0) 66%);
+}
+.sd-glow-b {
+  width: min(86vw, 900px);
+  right: -18%; bottom: -26%;
+  background: radial-gradient(circle, rgba(122, 52, 104, 0.5) 0%, rgba(74, 37, 64, 0) 66%);
+}
+.sd-glow--flip .sd-glow-a { left: auto; right: -14%; }
+.sd-glow--flip .sd-glow-b { right: auto; left: -18%; }
+/* Grain keeps a gradient from looking like software. */
+.sd-glow-grain {
+  inset: 0;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes sd-glow-hold {
+  from { opacity: 0.5; }
+  to   { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-glow-a { animation: sd-glow-hold 9s ease-in-out infinite alternate; animation-play-state: paused; }
+  .sd-art-js .sd-glow-b { animation: sd-glow-hold 11s ease-in-out infinite alternate-reverse; animation-play-state: paused; }
+  .sd-art-js .sd-glow.is-near .sd-glow-a,
+  .sd-art-js .sd-glow.is-near .sd-glow-b { animation-play-state: running; }
+}

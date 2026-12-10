@@ -1315,3 +1315,32 @@ html, body { background: var(--paper); }
   .we-after-moment { flex: 0 0 76vw; scroll-snap-align: center; }
   .we-after-first { padding: var(--sp-9) var(--sp-5); }
 }
+
+/* ---------- Drawn sound visuals (December 2026) ----------
+   Where the shared kit of src/styles/sound-art.css sits on the workshop and
+   masterclass pages. The kit draws; these rules only place it. */
+
+/* The pull line of the opening: a tone that comes to rest replaces the short
+   ember rule above it (the rule below stays). */
+.we-opening-line { margin-top: var(--sp-7); max-width: 560px; }
+.we-opening-line + .we-opening-pull,
+.mc-opening-figure + .we-opening-pull { margin-top: 0; padding-top: var(--sp-4); }
+.we-opening-pull--drawn::before { display: none; }
+.mc-opening-figure { margin-top: var(--sp-7); }
+
+/* Under "First you feel it. Then we look at how it works.": two lines meet. */
+.mc-inside-line { margin-top: var(--sp-5); max-width: 620px; }
+
+/* Under "The first sound is the longest.": a line that tangles, then runs free. */
+.we-after-first-line { margin: var(--sp-4) auto var(--sp-5); max-width: 640px; }
+
+/* Rings on the night and plum sections: off to one side, never under the words. */
+.we-testimonials-rings { right: -150px; top: -190px; }
+.we-masterclass-rings { left: -230px; bottom: -260px; --sd-rings-size: min(700px, 110vw); }
+@media (max-width: 720px) {
+  .we-testimonials-rings { right: -45vw; top: -30vw; }
+  .we-masterclass-rings { left: -55vw; bottom: -50vw; }
+}
+
+/* The register headline's italic line: the underline sits on its own line. */
+.we-register-h2 .sd-underline { white-space: normal; }

@@ -1,6 +1,7 @@
 ---
 // The lens accent line (#we-opening-accent) is empty in neutral state and
 // filled by the controller for the lead lens (1/2/3).
+import SoundLine from '../sound/SoundLine.astro';
 ---
 
 <section class="we-opening">
@@ -26,7 +27,8 @@
       for a long time.
     </p>
     <p class="we-opening-accent we-swap" id="we-opening-accent"></p>
-    <p class="we-opening-pull">
+    <SoundLine shape="settle" seed={1} class="we-opening-line" />
+    <p class="we-opening-pull we-opening-pull--drawn">
       Your voice was never the problem.<br />It's the way forward.
     </p>
     <a href="#register" class="we-link-cta">

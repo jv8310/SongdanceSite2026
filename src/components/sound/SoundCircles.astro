@@ -1,0 +1,26 @@
+---
+// "Talking circles it. Sounding enters it." as a drawing: an ink line that
+// goes around and around a point without arriving, and one ember line that
+// goes straight in. Decorative; the words stay in the page.
+import '../../styles/sound-art.css';
+import { circlesFigure } from './art';
+
+interface Props {
+  onDark?: boolean;
+  class?: string;
+}
+const { onDark = false, class: cls } = Astro.props;
+const fig = circlesFigure();
+---
+
+<div class:list={['sd-circles', { 'sd-line--dark': onDark }, cls]} data-sd-art aria-hidden="true">
+  <svg viewBox="0 0 420 220" focusable="false">
+    <path d={fig.around} pathLength="1" class="sd-line-path sd-line-path--quiet" style="--sd-step:0" />
+    <path d={fig.into} pathLength="1" class="sd-line-path" style="--sd-step:1;--sd-draw:1800ms" />
+    <circle cx={fig.cx} cy={fig.cy} r="5" class="sd-line-dot" />
+  </svg>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

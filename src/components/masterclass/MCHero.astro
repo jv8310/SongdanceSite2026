@@ -26,6 +26,7 @@ const {
   nextStartsAt = null,
 } = Astro.props;
 import PromoSeal from '../promo/PromoSeal.astro';
+import '../../styles/sound-art.css';
 ---
 
 <section class:list={['we-hero', className]}>
@@ -38,7 +39,7 @@ import PromoSeal from '../promo/PromoSeal.astro';
       <slot name="eyebrow">Professional Masterclass · Somatic Vocal Healing</slot>
     </div>
     <h1 class="we-hero-head">
-      <slot name="heading">When words can't reach it, <em>sound can.</em></slot>
+      <slot name="heading">When words can't reach it, <em class="sd-underline">sound can.</em></slot>
     </h1>
     <p class="we-hero-sub">
       <slot name="sub">
