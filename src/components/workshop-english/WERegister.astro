@@ -59,14 +59,16 @@ const leadTicket = mixedPrices ? undefined : items.find((it) => it.kind !== 'mas
 // album's). Once that album plays in the app (src/lib/music/in-app.ts), the card
 // says where the buyer will find it.
 const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_YOU_ALBUM);
+import SoundGlow from '../sound/SoundGlow.astro';
 ---
 
 <section class="we-register" id="register">
+  <SoundGlow />
   <MetaPixel pixelId={pixelId} />
   <div class="we-register-inner">
     <div class="we-eyebrow">Come to the next workshop</div>
     <h2 class="we-register-h2">
-      What in you is waiting<br /><em>to be heard?</em>
+      What in you is waiting<br /><em class="sd-underline sd-underline--lift sd-underline--view" data-sd-art>to be heard?</em>
     </h2>
     <p class="we-register-body we-swap" id="we-reg-body">
       Come. Seventy minutes. Live.<br />

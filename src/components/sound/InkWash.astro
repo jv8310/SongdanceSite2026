@@ -1,0 +1,43 @@
+---
+// Ink wash: ember pigment that has landed on the paper and settled (visual
+// references board, direction 3). Sits behind a line of lyric type on a paper
+// ground; give the section the class `sd-ink-host` and put this first inside
+// it. Multiplied into the paper, so it never covers the words.
+import '../../styles/sound-art.css';
+
+interface Props {
+  seed?: number;
+  /** 0..1, how strong the wash is. Default 0.3. */
+  strength?: number;
+  class?: string;
+}
+const { seed = 7, strength, class: cls } = Astro.props;
+const id = `sdi-${seed}-${Math.random().toString(36).slice(2, 7)}`;
+---
+
+<div
+  class:list={['sd-ink', cls]}
+  data-sd-art
+  aria-hidden="true"
+  style={strength != null ? `--sd-ink-opacity:${strength}` : undefined}
+>
+  <svg viewBox="0 0 900 400" focusable="false">
+    <defs>
+      <filter id={id} x="-30%" y="-50%" width="160%" height="200%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="3" seed={seed} />
+        <feDisplacementMap in="SourceGraphic" scale="96" xChannelSelector="R" yChannelSelector="G" />
+        <feGaussianBlur stdDeviation="7" />
+      </filter>
+    </defs>
+    <g filter={`url(#${id})`}>
+      <ellipse cx="450" cy="200" rx="300" ry="104" fill="#C9603A" opacity="0.34" />
+      <ellipse cx="400" cy="210" rx="190" ry="66" fill="#C9603A" opacity="0.4" />
+      <ellipse cx="330" cy="196" rx="90" ry="34" fill="#C9603A" opacity="0.38" />
+      <ellipse cx="560" cy="186" rx="96" ry="34" fill="#4A2540" opacity="0.3" />
+    </g>
+  </svg>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

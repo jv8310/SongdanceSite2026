@@ -1,0 +1,48 @@
+---
+// Horizon: the edge between two sections drawn as a shoulder, or a dune
+// (visual references board, direction 4, "body as landscape"). Put it BETWEEN
+// a light section and the plum or night one after it: `from` is the ground of
+// the section above, `to` the ground of the one below (token names without
+// the dashes: "paper", "paper-soft", "paper-deep", "plum", "night", "ink").
+// The dark section keeps its full colour; only its top edge stops being a
+// ruler line.
+import '../../styles/sound-art.css';
+import { ridges } from './art';
+
+interface Props {
+  from?: string;
+  to?: string;
+  seed?: number;
+  class?: string;
+}
+const { from = 'paper', to = 'night', seed = 2, class: cls } = Astro.props;
+const [back, mid, front] = ridges(seed);
+const id = `sdh-${seed}-${Math.random().toString(36).slice(2, 7)}`;
+---
+
+<div
+  class:list={['sd-horizon', cls]}
+  data-sd-art
+  aria-hidden="true"
+  style={`--sd-from:var(--${from});--sd-to:var(--${to})`}
+>
+  <svg viewBox="0 0 1200 120" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <linearGradient id={`${id}-a`} x1="0" x2="1">
+        <stop offset="0" stop-color="#C9603A" stop-opacity="0.42" />
+        <stop offset="1" stop-color="#4A2540" stop-opacity="0.5" />
+      </linearGradient>
+      <linearGradient id={`${id}-b`} x1="0" x2="1">
+        <stop offset="0" stop-color="#4A2540" stop-opacity="0.82" />
+        <stop offset="1" stop-color="#C9603A" stop-opacity="0.6" />
+      </linearGradient>
+    </defs>
+    <path class="sd-ridge sd-ridge--a" d={back} fill={`url(#${id}-a)`} />
+    <path class="sd-ridge sd-ridge--b" d={mid} fill={`url(#${id}-b)`} />
+    <path class="sd-ridge sd-ridge--c" d={front} fill="var(--sd-to)" />
+  </svg>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

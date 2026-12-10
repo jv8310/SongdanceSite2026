@@ -878,3 +878,29 @@ html, body { background: var(--paper); }
   [data-reveal] { opacity: 1; transform: none; transition: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Drawn sound visuals (December 2026) ----------
+   Placement only; the drawings themselves live in sound-art.css. */
+.tw-opening-line { margin: var(--sp-3) 0 var(--sp-4); max-width: 440px; }
+.tw-opening-line { --sd-line-min: 0px; }
+
+/* The manifesto sits in the middle of slow rings, a tone spreading outward. */
+.tw-phil-rings {
+  left: 50%; top: 50%;
+  --sd-rings-size: min(980px, 150vw);
+  margin-left: calc(var(--sd-rings-size) / -2);
+  margin-top: calc(var(--sd-rings-size) / -2);
+  opacity: 0.55;
+}
+.tw-phil-rings .sd-ring-dot { display: none; } /* the words sit where the dot would */
+.tw-phil-line { margin-top: var(--sp-7); max-width: 520px; }
+
+.tw-cert-rings {
+  right: -300px; top: -320px;
+  --sd-rings-size: min(720px, 110vw);
+}
+@media (max-width: 720px) {
+  .tw-phil-rings { opacity: 0.4; }
+  .tw-cert-rings { right: -200px; top: -200px; --sd-rings-size: 440px; }
+}
+.tw-reg-h2 .sd-underline { white-space: normal; }

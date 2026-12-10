@@ -1,0 +1,39 @@
+---
+// Rings: the figure a tone leaves in sand or water (visual references board,
+// direction 2, "sound you can see"). Drawn by hand in code: no ring is a
+// perfect circle, and none quite closes. A background ornament for plum and
+// night sections; position it from the section's own CSS (it is absolute, the
+// section needs position: relative and overflow: hidden).
+//   lobes  0 = plain ripples; 5 to 8 folds the outer rings into a figure
+//   paper  ember rings for a paper ground
+import '../../styles/sound-art.css';
+import { ringSet } from './art';
+
+interface Props {
+  count?: number;
+  lobes?: number;
+  seed?: number;
+  paper?: boolean;
+  /** CSS width, e.g. "min(560px, 80vw)". */
+  size?: string;
+  class?: string;
+}
+const { count = 6, lobes = 0, seed = 1, paper = false, size, class: cls } = Astro.props;
+const rings = ringSet(count, lobes, seed);
+---
+
+<div
+  class:list={['sd-rings', { 'sd-rings--paper': paper }, cls]}
+  data-sd-art
+  aria-hidden="true"
+  style={size ? `--sd-rings-size:${size}` : undefined}
+>
+  <svg viewBox="-200 -200 400 400" focusable="false">
+    <circle r="4" class="sd-ring-dot" />
+    {rings.map((r, i) => <path d={r.d} class="sd-ring" style={`--i:${i};--o:${r.opacity}`} />)}
+  </svg>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

@@ -39,9 +39,13 @@ const items = [
     img: '/media/library/workshop-gwenola.jpg',
   },
 ];
+import SoundGlow from '../sound/SoundGlow.astro';
+import SoundRings from '../sound/SoundRings.astro';
 ---
 
 <section class="we-testimonials">
+  <SoundGlow />
+  <SoundRings lobes={6} seed={3} class="we-testimonials-rings" />
   <div class="we-testimonials-inner">
     <div class="we-testimonials-head">
       <div>

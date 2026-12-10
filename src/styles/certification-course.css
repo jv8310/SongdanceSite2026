@@ -1655,3 +1655,29 @@ html, body { background: var(--paper); }
   .cc-path.is-in .cc-path-mod { animation: cc-fade 800ms var(--ease) both; animation-delay: calc(var(--k) * 200ms + 400ms); }
 }
 @keyframes cc-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* ---------- Drawn sound visuals (December 2026) ----------
+   Placement only; the drawings themselves live in sound-art.css. */
+.cc-hero-head .sd-underline { white-space: normal; }
+
+/* The pull-quote opens on a drawn tone instead of its top hairline. */
+.cc-opening-line { margin: var(--sp-7) 0 0; max-width: 420px; }
+.cc-opening-line { --sd-line-min: 0px; }
+.cc-opening-line + .cc-opening-pull { margin-top: 0; padding-top: var(--sp-4); }
+.cc-opening-pull--drawn::before { display: none; }
+
+.cc-app-rings {
+  left: -260px; top: -240px;
+  --sd-rings-size: min(760px, 120vw);
+  opacity: 0.7;
+}
+.cc-doubt-line { margin-top: var(--sp-6); max-width: 520px; }
+.cc-register-rings {
+  left: -260px; bottom: -290px;
+  --sd-rings-size: min(640px, 110vw);
+}
+.cc-register-h2 .sd-underline { white-space: normal; }
+@media (max-width: 720px) {
+  .cc-app-rings { left: -220px; top: -200px; --sd-rings-size: 460px; }
+  .cc-register-rings { left: -200px; bottom: -220px; --sd-rings-size: 420px; }
+}

@@ -105,14 +105,18 @@ const friendSlug = (Astro.url.searchParams.get('friend') ?? '').trim();
 // album's). Once that album plays in the app (src/lib/music/in-app.ts), the card
 // says where the buyer will find it.
 const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_YOU_ALBUM);
+import SoundGlow from '../sound/SoundGlow.astro';
+import SoundHorizon from '../sound/SoundHorizon.astro';
 ---
 
+<SoundHorizon from="paper-deep" to="ink" seed={6} />
 <section class="we-register" id="register">
+  <SoundGlow />
   <MetaPixel pixelId={pixelId} />
   <div class="we-register-inner">
     <div class="we-eyebrow"><slot name="eyebrow">Reserve your seat</slot></div>
     <h2 class="we-register-h2">
-      <slot name="heading">Come feel it<br /><em>from the inside.</em></slot>
+      <slot name="heading">Come feel it<br /><em class="sd-underline sd-underline--lift sd-underline--view" data-sd-art>from the inside.</em></slot>
     </h2>
     <p class="we-register-body">
       <slot name="body">

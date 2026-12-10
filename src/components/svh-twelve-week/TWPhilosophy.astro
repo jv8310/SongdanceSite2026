@@ -1,7 +1,12 @@
 ---
+import SoundHorizon from '../sound/SoundHorizon.astro';
+import SoundRings from '../sound/SoundRings.astro';
+import SoundLine from '../sound/SoundLine.astro';
 ---
 
+<SoundHorizon from="paper" to="night" seed={2} />
 <section class="tw-phil tw-section">
+  <SoundRings count={7} seed={5} class="tw-phil-rings" />
   <div class="tw-phil-inner">
     <p class="tw-eyebrow tw-eyebrow--center" data-reveal>How we think about healing</p>
     <p class="tw-phil-quote" data-reveal>
@@ -15,5 +20,6 @@
       make it safe enough that what once felt unbearable can finally be heard — and
       finished.
     </p>
+    <SoundLine shape="settle" seed={8} onDark class="tw-phil-line" />
   </div>
 </section>

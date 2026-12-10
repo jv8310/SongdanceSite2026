@@ -1,5 +1,6 @@
 ---
 import { PRACTITIONER_URL } from './config';
+import SoundRings from '../sound/SoundRings.astro';
 
 // What the certification path holds — drawn from the certification course page
 // (CCIncludes / CCStructure / CCApp). Kept short here; the full detail lives on
@@ -57,6 +58,7 @@ const ASK_URL =
 ---
 
 <section class="tw-cert tw-section" id="certification">
+  <SoundRings lobes={8} seed={9} count={7} class="tw-cert-rings" />
   <div class="tw-cert-inner">
     <div class="tw-cert-head" data-reveal>
       <p class="tw-eyebrow tw-eyebrow--center">After the twelve weeks</p>
