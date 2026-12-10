@@ -128,7 +128,7 @@ const tzOptions = Array.from(new Set([detectedTz, ...COMMON_TZS]));
           <p class="wk-gift"><strong>{discountPct}% off</strong> your ticket — already applied below.</p>
         )}
 
-        <form id="wk-form" class="wk-form">
+        <form id="wk-form" class="wk-form" data-checkout-form="workshop-link">
           <input type="hidden" name="workshop_slug" value={workshop.slug} />
           <input type="hidden" name="country" value={country === 'EU' ? '' : country} />
           <input type="hidden" name="discount" value={discountRaw} />

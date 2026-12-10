@@ -16,6 +16,9 @@ import {
   CHECKOUT_ERRORS,
 } from '../src/lib/courses/checkout-form.ts';
 import { findCountryByName, foldCountryName, findCountry } from '../src/lib/countries.ts';
+import { parseClientReport } from '../src/lib/client-report.ts';
+
+const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
 test('a country typed or autofilled in Dutch, French or German is read', () => {
   for (const typed of ['Belgium', 'belgium ', 'BE', 'be', 'België', 'Belgie', 'Belgique', 'Belgien', 'BELGIË']) {
@@ -133,4 +136,76 @@ test('the Forgiveness form posts without its script and wires its submit before 
   const submit = script.indexOf("form.addEventListener('submit'");
   const setup = script.indexOf('const render =');
   assert.ok(submit > 0 && setup > 0 && submit < setup, 'the submit handler is attached before the first render');
+});
+
+// ── Every checkout form, on older iPhones and iPads ─────────────────────────
+
+const CHECKOUT_FORMS = {
+  'src/components/certification-course/CCRegister.astro': 'certification',
+  'src/components/certification-course/CCRegisterTeaser.astro': 'certification-teaser',
+  'src/components/svh-twelve-week/TWRegister.astro': 'twelve-week',
+  'src/components/grief/GriefRegister.astro': 'grief',
+  'src/components/journeys/JourneyRegister.astro': 'journey',
+  'src/components/masterclass/MCRegister.astro': 'masterclass',
+  'src/components/workshop-english/WERegister.astro': 'workshop',
+  'src/components/dolphin-and-sound/DSRegister.astro': 'dolphin-and-sound',
+  'src/components/ritual-of-belonging/RBRegister.astro': 'ritual-of-belonging',
+  'src/pages/courses/live-pass.astro': 'live-pass',
+  'src/pages/w/[slug].astro': 'workshop-link',
+};
+
+test('every script-only checkout form is marked for the net', () => {
+  for (const [file, name] of Object.entries(CHECKOUT_FORMS)) {
+    assert.match(read(file), new RegExp(`data-checkout-form="${name}"`), file);
+  }
+});
+
+test('the fills and the net run first in every page, in syntax an old Safari parses', () => {
+  const layout = read('src/layouts/Layout.astro');
+  const head = layout.slice(layout.indexOf('<head>'));
+  const fallbacks = head.indexOf('<BrowserFallbacks />');
+  assert.ok(fallbacks > 0, 'Layout renders BrowserFallbacks');
+  assert.ok(fallbacks < head.indexOf('<script'), 'before any other script');
+
+  const src = read('src/components/BrowserFallbacks.astro');
+  const script = src
+    .slice(src.indexOf('<script is:inline>') + '<script is:inline>'.length, src.lastIndexOf('</script>'))
+    .replace(/^\s*\/\/.*$/gm, '');
+  for (const [what, re] of [
+    ['an arrow function', /=>/],
+    ['let/const', /\b(let|const)\s/],
+    ['a template literal', /`/],
+    ['optional chaining', /\?\.(?!\d)/],
+    ['nullish coalescing', /\?\?/],
+    ['a class', /\bclass\s+\w/],
+  ]) {
+    assert.doesNotMatch(script, re, `BrowserFallbacks must stay ES5: found ${what}`);
+  }
+  assert.match(script, /replaceChildren\s*=/);
+  assert.match(script, /requestSubmit\s*=/);
+  assert.match(script, /data-checkout-form/);
+  // And it really parses as a classic script.
+  assert.doesNotThrow(() => new Function(script));
+});
+
+test('the browser bundles are lowered to Safari 12', () => {
+  assert.match(read('astro.config.mjs'), /target:\s*\[[^\]]*'safari12'/);
+});
+
+test('a blocked-checkout report is checked and cut to size', () => {
+  assert.deepEqual(parseClientReport({ form: 'grief', page: '/courses/grief?email=a@b.co', email: ' A@B.co ' }), {
+    form: 'grief',
+    page: '/courses/grief',
+    email: 'a@b.co',
+  });
+  assert.deepEqual(parseClientReport({ form: 'workshop-link', page: '/w/abc', email: 'nope' }), {
+    form: 'workshop-link',
+    page: '/w/abc',
+    email: null,
+  });
+  assert.equal(parseClientReport({ form: '<script>', page: '/' }), null);
+  assert.equal(parseClientReport({ form: 'x'.repeat(41) }), null);
+  assert.equal(parseClientReport('grief'), null);
+  assert.equal(parseClientReport(null), null);
+  assert.equal(parseClientReport({ form: 'grief', page: 'https://evil.example/' }).page, '');
 });

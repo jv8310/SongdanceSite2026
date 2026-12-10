@@ -265,7 +265,7 @@ const bumpInApp = await albumPlaysInApp(Astro.locals.runtime.env.DB, EMPOWERING_
       )}
 
       {visible.length > 0 && (
-        <form class="we-form" id="mc-form" hidden>
+        <form class="we-form" id="mc-form" hidden data-checkout-form="masterclass">
           <input type="hidden" name="workshop_slug" id="mc-slug" value="" />
           <input type="hidden" name="country" id="mc-country" value={selectedCode} />
           <input type="hidden" name="discount" id="mc-discount" value="" />
