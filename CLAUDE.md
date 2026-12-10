@@ -493,6 +493,19 @@ announcement follow.
   joins by adding its selector to `TARGETS`; a one-off sequence takes `data-fc-on` and
   styles on `.is-on`.
 - Registrants: `/admin/courses/forgiveness-course`.
+- **The form works without its script** (10 Dec 2026, after a Belgian buyer's "Continue to
+  payment did nothing" on 9 Dec): on Safari before 14 (iPhones and iPads stuck on iOS 12–13) the
+  form's first render threw on `Element.replaceChildren`, its submit handler was never attached,
+  and the browser's own submit reloaded the page, which refilled itself from `?email=`. No order
+  row, no event. Now `FCRegister` attaches its submit handler before any set-up (and no longer
+  uses `replaceChildren` or `requestSubmit`), and the form carries `method="post"` to the
+  checkout, which also takes a browser form post and answers with a 303: to the payment page, or
+  back to `#register` with `?checkout_error=<code>` (a code, never words;
+  [`checkout-form.ts`](src/lib/courses/checkout-form.ts)). The country field reads a name typed
+  or autofilled in any language (`findCountryByName` in `countries.ts`: "België", "Belgique").
+  Every refused checkout is logged as **`course.checkout.refused`** (reason, address, browser);
+  before, a 400 left no trace. The other register forms still use `replaceChildren` /
+  `requestSubmit` and have not been audited.
 - **Its ads, and the Forgiveness box** (17 Nov 2026): a Meta campaign with **"Forgiveness"** in
   its name (`isForgivenessCampaign` in [`campaigns.ts`](src/lib/ads/campaigns.ts)) is the course's.
   Its money stays in **total** ad spend and blended ROAS (the course's sales are in the revenue)

@@ -7,7 +7,16 @@
 // the server charges from (forgiveness.ts, bumps.ts), so the figure shown is
 // the figure charged. Once the last session has ended the form gives way to a
 // note.
+//
+// The form works without its script too (December 2026,
+// src/lib/courses/checkout-form.ts): method="post" to the checkout, which
+// redirects to the payment page or back here with ?checkout_error=<code>. The
+// script, when it runs, attaches its submit handler before anything else, so a
+// failure later in its set-up can no longer leave the button to the browser's
+// own submit (a reload that looked like nothing happened — iOS 12/13, which
+// lacks Element.replaceChildren, 9 Dec 2026).
 import { COUNTRIES, findCountry } from '../../lib/countries';
+import { checkoutErrorMessage } from '../../lib/courses/checkout-form';
 import GuaranteeBadge from '../GuaranteeBadge.astro';
 import { BUMP_ORDER, BUMPS, bumpOffer } from '../../lib/courses/bumps';
 import { formatMoney, type SupportedCurrency } from '../../lib/workshops/currency';
@@ -23,9 +32,16 @@ interface Props {
   country: string | null;
   // "Sun 6 Dec, 19:00 Brussels time" for the first session, in the visitor's zone.
   firstSession: string;
+  // ?checkout_error= after a form post the checkout refused (a code, never words).
+  errorCode?: string | null;
+  // ?discount= / ?adiscount= as the page received them, for the form post.
+  discount?: string | null;
+  adiscount?: string | null;
 }
 
-const { open, currency, country, firstSession } = Astro.props;
+const { open, currency, country, firstSession, errorCode, discount, adiscount } = Astro.props;
+const errorMessage = checkoutErrorMessage(errorCode);
+const pctParam = (v: string | null | undefined) => (v && /^\d{1,3}$/.test(v) ? v : '');
 const offer = forgivenessOffer(currency);
 const prefill = findCountry(country);
 
@@ -65,7 +81,15 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
           <span class="fc-checkout-badge" data-fc-discount-badge hidden></span>
         </p>
 
-        <form class="fc-fields" data-fc-form novalidate>
+        <form
+          class="fc-fields"
+          data-fc-form
+          method="post"
+          action="/api/courses/forgiveness-checkout"
+          novalidate
+        >
+          {pctParam(discount) && <input type="hidden" name="discount_percent" value={pctParam(discount)} />}
+          {pctParam(adiscount) && <input type="hidden" name="adiscount_percent" value={pctParam(adiscount)} />}
           <label class="fc-field fc-field--half">
             <span>First name</span>
             <input type="text" name="first_name" autocomplete="given-name" required />
@@ -140,7 +164,7 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
             <span class="fc-checkout-summary-amount" data-fc-summary>{formatMoney(offer.price_cents, currency)}</span>
           </div>
 
-          <p class="fc-register-error" data-fc-error role="alert"></p>
+          <p class="fc-register-error" data-fc-error role="alert">{errorMessage}</p>
 
           <button type="submit" class="fc-register-cta fc-checkout-cta" data-fc-cta>
             <span>Continue to payment</span>
@@ -175,7 +199,7 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
 </section>
 
 <script>
-  import { COUNTRIES } from '../../lib/countries';
+  import { findCountryByName } from '../../lib/countries';
   import { BUMP_ORDER, bumpOffer, type BumpSlug } from '../../lib/courses/bumps';
   import { FORGIVENESS_PRICE } from '../../lib/courses/forgiveness';
   import { currencyForCountry, formatMoney, isSupportedCurrency, type SupportedCurrency } from '../../lib/workshops/currency';
@@ -206,20 +230,12 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
   const form = document.querySelector<HTMLFormElement>('[data-fc-form]');
   if (form) {
     const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
-    const amountEl = $('[data-fc-amount]');
-    const strikeEl = $('[data-fc-strike]');
-    const badgeEl = $('[data-fc-discount-badge]');
-    const summaryEl = $('[data-fc-summary]');
-    const summaryLabelEl = $('[data-fc-summary-label]');
-    const linesEl = $('[data-fc-lines]');
-    const currencyNoteEl = $('[data-fc-currency-note]');
-    const bumpsWrap = $('[data-fc-bumps-wrap]');
-    const countryInput = form.querySelector<HTMLInputElement>('[name="country_search"]')!;
-    const countryHidden = form.querySelector<HTMLInputElement>('[name="country"]')!;
-    const emailInput = form.querySelector<HTMLInputElement>('[name="email"]')!;
-    const companyInput = form.querySelector<HTMLInputElement>('[name="company_name"]')!;
-    const vatField = $('[data-fc-vat]');
-    const vatInput = form.querySelector<HTMLInputElement>('[name="vat_number"]')!;
+    const field = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+    const countryInput = field('country_search')!;
+    const countryHidden = field('country')!;
+    const emailInput = field('email')!;
+    const companyInput = field('company_name')!;
+    const vatInput = field('vat_number')!;
     const errorEl = $('[data-fc-error]');
     const cta = $<HTMLButtonElement>('[data-fc-cta]');
     const paypalBtn = document.querySelector<HTMLButtonElement>('[data-fc-paypal]');
@@ -233,188 +249,48 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
     // Bumps hidden because the address already owns them (Drip tags).
     let owned = new Set<BumpSlug>();
 
-    const pctOff = (cents: number) => (discountPct > 0 ? Math.round((cents * (100 - discountPct)) / 100) : cents);
     const tickedBumps = (): BumpSlug[] =>
       BUMP_ORDER.filter((slug) => {
         const el = bumpEls.get(slug);
         return !!el && !el.hidden && !!el.querySelector<HTMLInputElement>('input')?.checked;
       });
 
-    function render() {
-      const base = FORGIVENESS_PRICE[currency] * 100;
-      const course = pctOff(base);
-      strikeEl.hidden = discountPct <= 0;
-      badgeEl.hidden = discountPct <= 0;
-      if (discountPct > 0) {
-        strikeEl.textContent = formatMoney(base, currency);
-        badgeEl.textContent = `${discountPct}% off`;
-      }
-      amountEl.textContent = formatMoney(course, currency);
-
-      // A comp (?adiscount=100) carries no add-ons: there is nothing to charge.
-      bumpsWrap.hidden = free || BUMP_ORDER.every((s) => owned.has(s));
-      for (const slug of BUMP_ORDER) {
-        const el = bumpEls.get(slug);
-        if (!el) continue;
-        el.hidden = owned.has(slug);
-        const o = bumpOffer(slug, currency);
-        const pct = o.compare_at_cents ? Math.round((1 - o.price_cents / o.compare_at_cents) * 100) : 0;
-        el.querySelector('[data-fc-bump-price]')!.innerHTML =
-          (o.compare_at_cents ? `<s class="fc-bump-was">${formatMoney(o.compare_at_cents, currency)}</s> ` : '') +
-          formatMoney(o.price_cents, currency) +
-          (pct > 0 ? ` <span class="fc-bump-save">Save ${pct}%</span>` : '');
-        el.classList.toggle('fc-bump--selected', !el.hidden && !!el.querySelector<HTMLInputElement>('input')?.checked);
-      }
-      const ticked = free ? [] : tickedBumps();
-      const bumpTotal = ticked.reduce((s, slug) => s + bumpOffer(slug, currency).price_cents, 0);
-      // With an add-on ticked, the order is listed line by line over the total.
-      linesEl.hidden = ticked.length === 0;
-      linesEl.replaceChildren();
-      if (ticked.length) {
-        const rows: Array<[string, number]> = [['The Forgiveness Course', course]];
-        for (const slug of ticked) {
-          const name = bumpEls.get(slug)?.querySelector('[data-fc-bump-title]')?.textContent?.trim() || 'Add-on';
-          rows.push([name, bumpOffer(slug, currency).price_cents]);
-        }
-        for (const [name, cents] of rows) {
-          const row = document.createElement('div');
-          row.className = 'fc-checkout-line';
-          const a = document.createElement('span');
-          a.textContent = name;
-          const b = document.createElement('span');
-          b.textContent = formatMoney(cents, currency);
-          row.appendChild(a);
-          row.appendChild(b);
-          linesEl.appendChild(row);
-        }
-      }
-      summaryLabelEl.textContent = ticked.length ? 'Total' : 'The Forgiveness Course';
-      summaryEl.textContent = formatMoney(course + bumpTotal, currency);
-
-      currencyNoteEl.hidden = currency === 'EUR';
-      currencyNoteEl.textContent = currency === 'EUR' ? '' : `Shown and charged in ${CURRENCY_LABEL[currency]} (${currency}).`;
-    }
-
-    function resolveCountry() {
-      const typed = countryInput.value.trim().toLowerCase();
-      const match = COUNTRIES.find((c) => c.name.toLowerCase() === typed || c.code.toLowerCase() === typed);
-      countryHidden.value = match ? match.code : '';
-      const next = currencyForCountry(match?.code ?? countryHidden.value);
-      currency = isSupportedCurrency(next) ? next : 'EUR';
-      render();
-    }
-    countryInput.addEventListener('change', resolveCountry);
-    countryInput.addEventListener('input', resolveCountry);
-    countryInput.addEventListener('blur', resolveCountry);
-
-    function toggleVat() {
-      const show = companyInput.value.trim().length > 0;
-      vatField.hidden = !show;
-      if (!show) vatInput.value = '';
-    }
-    companyInput.addEventListener('input', toggleVat);
-
-    for (const el of bumpEls.values()) {
-      el.querySelector('input')?.addEventListener('change', render);
-    }
-
-    // Hide the add-ons this address already owns. Best-effort: a failed or
-    // slow lookup leaves both on offer.
-    let lookedUp = '';
-    async function checkOwned() {
-      const email = emailInput.value.trim().toLowerCase();
-      if (!EMAIL_RE.test(email) || email === lookedUp) return;
-      lookedUp = email;
-      try {
-        const res = await fetch('/api/courses/bump-offers', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, country: countryHidden.value }),
-        });
-        if (!res.ok) return;
-        const body = (await res.json()) as { bumps?: Array<{ slug: string }> };
-        if (email !== emailInput.value.trim().toLowerCase()) return;
-        const offered = new Set<string>((body.bumps ?? []).map((b) => b.slug));
-        owned = new Set(BUMP_ORDER.filter((s) => !offered.has(s)));
-        for (const slug of owned) {
-          const input = bumpEls.get(slug)?.querySelector<HTMLInputElement>('input');
-          if (input) input.checked = false;
-        }
-        render();
-      } catch {}
-    }
-    emailInput.addEventListener('change', checkOwned);
-    emailInput.addEventListener('blur', checkOwned);
-
-    // ?email= / ?first_name= / ?last_name= (the abandoned-checkout email, the
-    // member app) fill the form in.
-    try {
-      const q = new URLSearchParams(window.location.search);
-      const fill = (name: string, value: string | null, ok = (v: string) => v.length > 0) => {
-        const field = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
-        const v = (value ?? '').trim().slice(0, 100);
-        if (field && !field.value && ok(v)) field.value = v;
-      };
-      fill('email', q.get('email'), (v) => EMAIL_RE.test(v));
-      fill('first_name', q.get('first_name'));
-      fill('last_name', q.get('last_name'));
-    } catch {}
-
-    toggleVat();
-    resolveCountry();
-    void checkOwned();
-
-    // PayPal is offered only when the gateway is live.
-    if (paypalBtn) {
-      fetch('/api/payments/availability')
-        .then((r) => r.json())
-        .then((d: any) => { if (d?.paypal) paypalBtn.hidden = false; })
-        .catch(() => {});
-    }
-    let nextProvider: 'stripe' | 'paypal' = 'stripe';
-    paypalBtn?.addEventListener('click', () => {
-      nextProvider = 'paypal';
-      form.requestSubmit();
-    });
-
     function fail(msg: string) {
       errorEl.textContent = msg;
-      errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try {
+        errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch {
+        errorEl.scrollIntoView();
+      }
     }
 
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      errorEl.textContent = '';
-      const get = (name: string) => String(form.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? '').trim();
+    // ── Submitting: wired first, before any rendering ────────────────────────
+    // Anything that throws further down this script must not leave the button
+    // to the browser's own submit. And if this handler itself can't get as far
+    // as calling preventDefault, the form posts to the checkout without us
+    // (method="post"), which redirects — it never just reloads the page.
+    type Payload = Record<string, unknown>;
+    function collect(provider: 'stripe' | 'paypal'): { payload?: Payload; error?: string } {
+      const get = (name: string) => String(field(name)?.value ?? '').trim();
       const first_name = get('first_name');
       const last_name = get('last_name');
       const email = get('email');
-      const country = countryHidden.value.trim();
+      // Read the visible field again rather than trust the set-up to have run.
+      const country = findCountryByName(countryInput.value)?.code ?? '';
+      if (country) countryHidden.value = country;
       const company_name = get('company_name');
       const vat_number = get('vat_number');
-      const consent = form.querySelector<HTMLInputElement>('[name="consent_terms"]')!.checked;
+      const consent = !!field('consent_terms')?.checked;
 
-      if (!first_name || !last_name) return fail('Please add your first and last name.');
-      if (!EMAIL_RE.test(email)) return fail('Please enter a valid email address.');
-      if (!country) return fail('Please select your country from the list.');
-      if (vat_number && !company_name) return fail('Please add your company name to use a VAT number.');
-      if (!consent) return fail('Please agree to the terms to continue.');
+      if (!first_name || !last_name) return { error: 'Please add your first and last name.' };
+      if (!EMAIL_RE.test(email)) return { error: 'Please enter a valid email address.' };
+      if (!country) return { error: 'Please choose your country from the list (for example Belgium).' };
+      if (vat_number && !company_name) return { error: 'Please add your company name to use a VAT number.' };
+      if (!consent) return { error: 'Please agree to the terms to continue.' };
 
-      const provider = nextProvider;
-      nextProvider = 'stripe';
       const bumps = free ? [] : tickedBumps();
-      const original = cta.innerHTML;
-      cta.disabled = true;
-      if (paypalBtn) paypalBtn.disabled = true;
-      cta.innerHTML = '<span>Opening secure checkout…</span>';
-      const restore = () => {
-        cta.disabled = false;
-        if (paypalBtn) paypalBtn.disabled = false;
-        cta.innerHTML = original;
-      };
-
-      try {
-        const res = await postJsonResilient('/api/courses/forgiveness-checkout', {
+      return {
+        payload: {
           first_name,
           last_name,
           email,
@@ -426,7 +302,26 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
           ...(bumps.length ? { bumps } : {}),
           ...(publicPct > 0 ? { discount_percent: publicPct } : {}),
           ...(secretPct > 0 ? { adiscount_percent: secretPct } : {}),
-        });
+        },
+      };
+    }
+
+    let busy = false;
+    async function send(payload: Payload) {
+      busy = true;
+      const original = cta.innerHTML;
+      cta.disabled = true;
+      if (paypalBtn) paypalBtn.disabled = true;
+      cta.innerHTML = '<span>Opening secure checkout…</span>';
+      const restore = () => {
+        busy = false;
+        cta.disabled = false;
+        if (paypalBtn) paypalBtn.disabled = false;
+        cta.innerHTML = original;
+      };
+
+      try {
+        const res = await postJsonResilient('/api/courses/forgiveness-checkout', payload);
         let body: { checkout_url?: string; error?: string } = {};
         try { body = (await res.json()) as typeof body; } catch {}
         if (!res.ok || !body.checkout_url) {
@@ -437,6 +332,7 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
         const fbq = (window as any).fbq;
         if (fbq) {
           try {
+            const bumps = (payload.bumps as string[] | undefined) ?? [];
             fbq('track', 'InitiateCheckout', {
               content_ids: ['forgiveness-course', ...bumps.map((b) => (b === 'grief' ? 'grief-course' : b))],
               content_type: 'product',
@@ -449,6 +345,192 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
         fail('We could not reach the server. Please try again.');
         restore();
       }
+    }
+
+    // Returns false when it could not take the submit over (the caller then
+    // leaves it to the browser).
+    function startCheckout(provider: 'stripe' | 'paypal', e?: Event): boolean {
+      let result: ReturnType<typeof collect>;
+      try {
+        result = collect(provider);
+      } catch {
+        return false;
+      }
+      e?.preventDefault();
+      if (busy) return true;
+      errorEl.textContent = '';
+      if (result.error || !result.payload) {
+        fail(result.error || 'Please check the form and try again.');
+        return true;
+      }
+      void send(result.payload);
+      return true;
+    }
+
+    form.addEventListener('submit', (e) => {
+      startCheckout('stripe', e);
     });
+    // PayPal runs the same path directly: form.requestSubmit() is missing
+    // before Safari 16, where it threw and the button did nothing.
+    paypalBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      startCheckout('paypal');
+    });
+
+    // ── Set-up: prices, country, add-ons. Best-effort from here on ───────────
+    try {
+      const amountEl = $('[data-fc-amount]');
+      const strikeEl = $('[data-fc-strike]');
+      const badgeEl = $('[data-fc-discount-badge]');
+      const summaryEl = $('[data-fc-summary]');
+      const summaryLabelEl = $('[data-fc-summary-label]');
+      const linesEl = $('[data-fc-lines]');
+      const currencyNoteEl = $('[data-fc-currency-note]');
+      const bumpsWrap = $('[data-fc-bumps-wrap]');
+      const vatField = $('[data-fc-vat]');
+
+      const pctOff = (cents: number) => (discountPct > 0 ? Math.round((cents * (100 - discountPct)) / 100) : cents);
+
+      const render = () => {
+        const base = FORGIVENESS_PRICE[currency] * 100;
+        const course = pctOff(base);
+        strikeEl.hidden = discountPct <= 0;
+        badgeEl.hidden = discountPct <= 0;
+        if (discountPct > 0) {
+          strikeEl.textContent = formatMoney(base, currency);
+          badgeEl.textContent = `${discountPct}% off`;
+        }
+        amountEl.textContent = formatMoney(course, currency);
+
+        // A comp (?adiscount=100) carries no add-ons: there is nothing to charge.
+        bumpsWrap.hidden = free || BUMP_ORDER.every((s) => owned.has(s));
+        for (const slug of BUMP_ORDER) {
+          const el = bumpEls.get(slug);
+          if (!el) continue;
+          el.hidden = owned.has(slug);
+          const o = bumpOffer(slug, currency);
+          const pct = o.compare_at_cents ? Math.round((1 - o.price_cents / o.compare_at_cents) * 100) : 0;
+          el.querySelector('[data-fc-bump-price]')!.innerHTML =
+            (o.compare_at_cents ? `<s class="fc-bump-was">${formatMoney(o.compare_at_cents, currency)}</s> ` : '') +
+            formatMoney(o.price_cents, currency) +
+            (pct > 0 ? ` <span class="fc-bump-save">Save ${pct}%</span>` : '');
+          el.classList.toggle('fc-bump--selected', !el.hidden && !!el.querySelector<HTMLInputElement>('input')?.checked);
+        }
+        const ticked = free ? [] : tickedBumps();
+        const bumpTotal = ticked.reduce((s, slug) => s + bumpOffer(slug, currency).price_cents, 0);
+        // With an add-on ticked, the order is listed line by line over the total.
+        // (Emptied child by child: Element.replaceChildren is missing before Safari 14.)
+        linesEl.hidden = ticked.length === 0;
+        while (linesEl.firstChild) linesEl.removeChild(linesEl.firstChild);
+        if (ticked.length) {
+          const rows: Array<[string, number]> = [['The Forgiveness Course', course]];
+          for (const slug of ticked) {
+            const name = bumpEls.get(slug)?.querySelector('[data-fc-bump-title]')?.textContent?.trim() || 'Add-on';
+            rows.push([name, bumpOffer(slug, currency).price_cents]);
+          }
+          for (const [name, cents] of rows) {
+            const row = document.createElement('div');
+            row.className = 'fc-checkout-line';
+            const a = document.createElement('span');
+            a.textContent = name;
+            const b = document.createElement('span');
+            b.textContent = formatMoney(cents, currency);
+            row.appendChild(a);
+            row.appendChild(b);
+            linesEl.appendChild(row);
+          }
+        }
+        summaryLabelEl.textContent = ticked.length ? 'Total' : 'The Forgiveness Course';
+        summaryEl.textContent = formatMoney(course + bumpTotal, currency);
+
+        currencyNoteEl.hidden = currency === 'EUR';
+        currencyNoteEl.textContent = currency === 'EUR' ? '' : `Shown and charged in ${CURRENCY_LABEL[currency]} (${currency}).`;
+      };
+
+      // A country typed or autofilled in any language counts ("België",
+      // "Belgique"); once the field is left, it reads as the list's own name.
+      const resolveCountry = (tidy: boolean) => {
+        const match = findCountryByName(countryInput.value);
+        countryHidden.value = match ? match.code : '';
+        if (tidy && match && countryInput.value !== match.name) countryInput.value = match.name;
+        const next = currencyForCountry(match?.code ?? '');
+        currency = isSupportedCurrency(next) ? next : 'EUR';
+        render();
+      };
+      countryInput.addEventListener('input', () => resolveCountry(false));
+      countryInput.addEventListener('change', () => resolveCountry(true));
+      countryInput.addEventListener('blur', () => resolveCountry(true));
+
+      const toggleVat = () => {
+        const show = companyInput.value.trim().length > 0;
+        vatField.hidden = !show;
+        if (!show) vatInput.value = '';
+      };
+      companyInput.addEventListener('input', toggleVat);
+
+      for (const el of bumpEls.values()) {
+        el.querySelector('input')?.addEventListener('change', render);
+      }
+
+      // Hide the add-ons this address already owns. Best-effort: a failed or
+      // slow lookup leaves both on offer.
+      let lookedUp = '';
+      const checkOwned = async () => {
+        const email = emailInput.value.trim().toLowerCase();
+        if (!EMAIL_RE.test(email) || email === lookedUp) return;
+        lookedUp = email;
+        try {
+          const res = await fetch('/api/courses/bump-offers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, country: countryHidden.value }),
+          });
+          if (!res.ok) return;
+          const body = (await res.json()) as { bumps?: Array<{ slug: string }> };
+          if (email !== emailInput.value.trim().toLowerCase()) return;
+          const offered = new Set<string>((body.bumps ?? []).map((b) => b.slug));
+          owned = new Set(BUMP_ORDER.filter((s) => !offered.has(s)));
+          for (const slug of owned) {
+            const input = bumpEls.get(slug)?.querySelector<HTMLInputElement>('input');
+            if (input) input.checked = false;
+          }
+          render();
+        } catch {}
+      };
+      emailInput.addEventListener('change', checkOwned);
+      emailInput.addEventListener('blur', checkOwned);
+
+      // ?email= / ?first_name= / ?last_name= (a broadcast, the abandoned-checkout
+      // email, the member app, a refused form post) fill the form in.
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const fill = (name: string, value: string | null, ok = (v: string) => v.length > 0) => {
+          const input = field(name);
+          const v = (value ?? '').trim().slice(0, 100);
+          if (input && !input.value && ok(v)) input.value = v;
+        };
+        fill('email', q.get('email'), (v) => EMAIL_RE.test(v));
+        fill('first_name', q.get('first_name'));
+        fill('last_name', q.get('last_name'));
+      } catch {}
+
+      toggleVat();
+      resolveCountry(false);
+      void checkOwned();
+
+      // PayPal is offered only when the gateway is live.
+      if (paypalBtn) {
+        fetch('/api/payments/availability')
+          .then((r) => r.json())
+          .then((d: any) => { if (d?.paypal) paypalBtn.hidden = false; })
+          .catch(() => {});
+      }
+
+      // Back from a refused form post: show where the message is.
+      if (errorEl.textContent?.trim()) fail(errorEl.textContent.trim());
+    } catch (err) {
+      // The prices may read as served, but the form still submits.
+      try { console.error('Forgiveness form set-up failed', err); } catch {}
+    }
   }
 </script>

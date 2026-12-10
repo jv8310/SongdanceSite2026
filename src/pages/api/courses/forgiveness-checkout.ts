@@ -14,6 +14,13 @@
 //
 // Registration closes when the last session has ended (forgivenessRegistrationOpen).
 // Every failure returns JSON, never an HTML 500.
+//
+// Two doors (December 2026, src/lib/courses/checkout-form.ts): the page's script
+// posts JSON and gets JSON back, as always; a browser whose script did not run
+// (an older iPhone or iPad) posts the form itself and gets a 303 — to the
+// payment page, or back to the form with an error code. Every refusal is logged
+// as `course.checkout.refused` (reason, address, browser), so a buyer who says
+// the button did nothing can be looked up.
 
 import type { APIRoute } from 'astro';
 import {
@@ -33,7 +40,14 @@ import {
   createOrder as createPaypalOrder,
 } from '../../../lib/payments/paypal';
 import { encodeCustomId, parseProvider } from '../../../lib/payments/provider';
-import { findCountry } from '../../../lib/countries';
+import { findCountry, findCountryByName } from '../../../lib/countries';
+import {
+  isFormPost,
+  checkoutBodyFromForm,
+  checkoutErrorMessage,
+  checkoutFormReturnPath,
+  type CheckoutErrorCode,
+} from '../../../lib/courses/checkout-form';
 import {
   FORGIVENESS_PRODUCT_SLUG,
   forgivenessOffer,
@@ -60,6 +74,7 @@ type Body = {
   last_name?: string;
   email?: string;
   country?: string; // ISO-2
+  country_search?: string; // the visible country field (form posts only)
   company_name?: string;
   vat_number?: string;
   consent_terms?: boolean;
@@ -77,26 +92,59 @@ function applyDiscount(cents: number, pct: number): number {
 
 export const POST: APIRoute = async ({ request, locals }) => {
   const env = locals.runtime.env;
+  // The browser's own form submit (no script): answer with redirects, not JSON.
+  const viaForm = isFormPost(request.headers.get('content-type'));
+  const userAgent = (request.headers.get('user-agent') ?? '').slice(0, 300);
+  let payload: Body = {};
+  let countryCode = '';
+
+  const refuse = async (code: CheckoutErrorCode, status = 400) => {
+    await logEventSafe(env.DB, {
+      registration_id: null,
+      kind: 'course.checkout.refused',
+      source: 'system',
+      payload: {
+        product: FORGIVENESS_PRODUCT_SLUG,
+        reason: code,
+        email: String(payload.email ?? '').trim().toLowerCase().slice(0, 254) || null,
+        country: countryCode || String(payload.country ?? '').slice(0, 60) || null,
+        country_typed: String(payload.country_search ?? '').slice(0, 60) || null,
+        via: viaForm ? 'form' : 'script',
+        user_agent: userAgent,
+      },
+    });
+    if (viaForm) return redirect(checkoutFormReturnPath(PAGE_PATH, code, payload as never, countryCode));
+    return json({ error: checkoutErrorMessage(code) }, status);
+  };
+  const answer = (checkoutUrl: string, registrationId: number) =>
+    viaForm
+      ? redirect(checkoutUrl)
+      : json({ checkout_url: checkoutUrl, course_registration_id: registrationId });
 
   try {
-    let payload: Body;
     try {
-      payload = (await request.json()) as Body;
+      payload = viaForm
+        ? (checkoutBodyFromForm(await request.formData()) as Body)
+        : ((await request.json()) as Body);
+      if (!payload || typeof payload !== 'object') throw new Error('not an object');
     } catch {
-      return json({ error: 'Invalid JSON' }, 400);
+      payload = {};
+      return refuse('invalid');
     }
 
-    if (!forgivenessRegistrationOpen()) {
-      return json(
-        { error: 'Registration for the December sessions has closed. Write to support@songdance.co and we will help.' },
-        400,
-      );
-    }
+    if (!forgivenessRegistrationOpen()) return refuse('closed');
 
     const firstName = (payload.first_name ?? '').trim();
     const lastName = (payload.last_name ?? '').trim();
     const email = (payload.email ?? '').trim().toLowerCase();
-    const countryCode = (payload.country ?? '').trim().toUpperCase();
+    // The visible field wins when it names a country (a form post whose hidden
+    // code is the page's guess); a name in any language is read, not refused.
+    const rawCountry = String(payload.country ?? '').trim();
+    countryCode = (
+      findCountryByName(payload.country_search) ??
+      findCountry(rawCountry) ??
+      findCountryByName(rawCountry)
+    )?.code ?? '';
     const companyName = (payload.company_name ?? '').trim() || null;
     const vatNumberRaw = (payload.vat_number ?? '').trim().replace(/\s+/g, '');
     const vatNumber = vatNumberRaw ? vatNumberRaw.toUpperCase() : null;
@@ -105,34 +153,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       adiscount: payload.adiscount_percent,
     });
     const provider = parseProvider(payload.provider);
-    if (provider === 'paypal' && !paypalConfigured(env)) {
-      return json({ error: 'PayPal is not available right now. Please pay by card.' }, 400);
-    }
+    if (provider === 'paypal' && !paypalConfigured(env)) return refuse('paypal');
 
-    if (!firstName || !lastName || !email) {
-      return json({ error: 'First name, last name and email are required.' }, 400);
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return json({ error: 'Please enter a valid email address.' }, 400);
-    }
-    if (!countryCode || !findCountry(countryCode)) {
-      return json({ error: 'Please select your country from the list.' }, 400);
-    }
-    if (!payload.consent_terms) {
-      return json({ error: 'Please agree to the terms to continue.' }, 400);
-    }
-    if (vatNumber && !companyName) {
-      return json({ error: 'Please add your company name to use a VAT number.' }, 400);
-    }
-    if (vatNumber && !/^[A-Z]{2}[A-Z0-9]{6,14}$/.test(vatNumber)) {
-      return json(
-        {
-          error:
-            'That VAT number does not look right. It should start with the two-letter country code (e.g. BE0123456789).',
-        },
-        400,
-      );
-    }
+    if (!firstName || !lastName || !email) return refuse('name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return refuse('email');
+    if (!countryCode) return refuse('country');
+    if (!payload.consent_terms) return refuse('consent');
+    if (vatNumber && !companyName) return refuse('vat_company');
+    if (vatNumber && !/^[A-Z]{2}[A-Z0-9]{6,14}$/.test(vatNumber)) return refuse('vat_format');
 
     // The buyer's country decides the currency; the client-sent one is never
     // trusted, so the headline price and the charge always agree.
@@ -171,7 +199,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         },
         { thanksPath: THANKS_PATH, originalAmountCents: offer.price_cents },
       );
-      return json(result);
+      return answer(result.checkout_url, result.course_registration_id);
     }
 
     const effectivePct = withLaunchPromo(discountPct);
@@ -253,7 +281,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           bumps: selectedBumps,
         },
       });
-      return json({ checkout_url: order.approveUrl, course_registration_id: registrationId });
+      return answer(order.approveUrl, registrationId);
     }
 
     // ── Stripe ─────────────────────────────────────────────────────────────
@@ -360,23 +388,38 @@ export const POST: APIRoute = async ({ request, locals }) => {
         vat_number: vatNumber,
         discount_percent: effectivePct,
         original_amount_cents: offer.price_cents,
+        via: viaForm ? 'form' : 'script',
       },
     });
 
-    return json({ checkout_url: session.url, course_registration_id: registrationId });
+    return answer(session.url, registrationId);
   } catch (err) {
     try {
       await locals.runtime.env.DB.prepare(
         `INSERT INTO events (registration_id, kind, source, payload_json)
          VALUES (NULL, 'course.checkout.error', 'system', ?)`,
       )
-        .bind(JSON.stringify({ error: String(err), product: FORGIVENESS_PRODUCT_SLUG }))
+        .bind(
+          JSON.stringify({
+            error: String(err),
+            product: FORGIVENESS_PRODUCT_SLUG,
+            email: String(payload.email ?? '').trim().toLowerCase().slice(0, 254) || null,
+            via: viaForm ? 'form' : 'script',
+            user_agent: userAgent,
+          }),
+        )
         .run();
     } catch {}
+    if (viaForm) return redirect(checkoutFormReturnPath(PAGE_PATH, 'server', payload as never, countryCode));
     const message = String(err).replace(/^Error:\s*/, '');
     return json({ error: `Could not start checkout: ${message}` }, 500);
   }
 };
+
+// 303: the browser follows it with a GET, whatever it posted.
+function redirect(location: string) {
+  return new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store' } });
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {

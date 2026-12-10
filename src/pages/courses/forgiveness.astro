@@ -20,6 +20,7 @@ import FCClasses from '../../components/forgiveness/FCClasses.astro';
 import FCTestimonials from '../../components/forgiveness/FCTestimonials.astro';
 import FCGuides from '../../components/forgiveness/FCGuides.astro';
 import FCRegister from '../../components/forgiveness/FCRegister.astro';
+import { findCountry } from '../../lib/countries';
 import FCFaq from '../../components/forgiveness/FCFaq.astro';
 import FCFooter from '../../components/forgiveness/FCFooter.astro';
 import DiscoverMore from '../../components/DiscoverMore.astro';
@@ -43,7 +44,10 @@ export const prerender = false;
 
 const env = Astro.locals.runtime.env;
 const tz = edgeTimezone(Astro.locals);
-const country = edgeCountry(Astro.locals);
+const params = Astro.url.searchParams;
+// A refused form post (the form without its script) comes back with the
+// country it sent; otherwise the visitor's edge country.
+const country = findCountry(params.get('country'))?.code ?? edgeCountry(Astro.locals);
 const sessions = forgivenessSessionsIn(tz);
 const brusselsNote = sessions[0].time !== forgivenessSessionsIn('Europe/Brussels')[0].time;
 const currency = forgivenessCurrencyForCountry(country);
@@ -81,7 +85,15 @@ const sessionHours = FORGIVENESS_SESSION_MINUTES / 60;
     <FCClasses />
     <FCTestimonials />
     <FCGuides />
-    <FCRegister open={open} currency={currency} country={country} firstSession={sessions[0].short} />
+    <FCRegister
+      open={open}
+      currency={currency}
+      country={country}
+      firstSession={sessions[0].short}
+      errorCode={params.get('checkout_error')}
+      discount={params.get('discount')}
+      adiscount={params.get('adiscount')}
+    />
     <FCFaq sessionLines={sessions.map((s) => `${s.weekday} ${s.date}, ${s.time}`)} sessionHours={sessionHours} />
     <DiscoverMore currentHref="/courses/forgiveness" />
     <FCFooter />
