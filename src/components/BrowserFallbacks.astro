@@ -1,0 +1,118 @@
+---
+// Older browsers, the checkouts and the buttons that "did nothing" (December 2026).
+//
+// A Belgian buyer pressed "Continue to payment" on the Forgiveness Course and
+// nothing happened: on Safari before 14 the form's script called
+// Element.replaceChildren, threw, and never attached its submit handler, so
+// the browser's own submit reloaded the page. Twelve checkout forms used that
+// call or form.requestSubmit (Safari 16). This script, first in every page's
+// <head> (Layout.astro), does two things:
+//
+//   1. Fills in replaceChildren, requestSubmit and queueMicrotask where the
+//      browser lacks them, before any page script runs. The bundles themselves
+//      are lowered to Safari 12 syntax (astro.config.mjs, vite.build.target).
+//   2. The net: a form marked data-checkout-form="<name>" is always submitted
+//      by its own script, which calls preventDefault first. A submit that
+//      reaches the document with nobody having done so means that script never
+//      ran. Instead of the reload, the buyer reads what to do, and the site is
+//      told (/api/client-report → `client.checkout.blocked` in events).
+//
+// Written as plain ES5 on purpose and left untranspiled (is:inline): it has to
+// run on the very browsers whose other scripts fail. tests/checkout-form.test.mjs
+// keeps it that way.
+---
+
+<script is:inline>
+  (function () {
+    function fillReplaceChildren(proto) {
+      if (!proto || proto.replaceChildren) return;
+      proto.replaceChildren = function () {
+        while (this.lastChild) this.removeChild(this.lastChild);
+        for (var i = 0; i < arguments.length; i++) {
+          var n = arguments[i];
+          this.appendChild(typeof n === 'string' ? document.createTextNode(n) : n);
+        }
+      };
+    }
+    try {
+      fillReplaceChildren(window.Element && Element.prototype);
+      fillReplaceChildren(window.Document && Document.prototype);
+      fillReplaceChildren(window.DocumentFragment && DocumentFragment.prototype);
+    } catch (e) {}
+
+    try {
+      var F = window.HTMLFormElement && HTMLFormElement.prototype;
+      if (F && !F.requestSubmit) {
+        // The usual fill: a hidden submit button, clicked, so the submit event
+        // (and the browser's own checks) happen as with the real thing.
+        F.requestSubmit = function (submitter) {
+          if (submitter) {
+            submitter.click();
+            return;
+          }
+          var b = document.createElement('input');
+          b.type = 'submit';
+          b.hidden = true;
+          b.style.display = 'none';
+          this.appendChild(b);
+          b.click();
+          this.removeChild(b);
+        };
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof window.queueMicrotask !== 'function') {
+        window.queueMicrotask = function (cb) {
+          Promise.resolve().then(cb)['catch'](function (err) {
+            setTimeout(function () { throw err; });
+          });
+        };
+      }
+    } catch (e) {}
+
+    var MESSAGE =
+      'Your browser could not open our payment page. Please try again in another browser, ' +
+      'or write to support@songdance.co and we will register you.';
+
+    document.addEventListener('submit', function (e) {
+      try {
+        var form = e.target;
+        if (!form || !form.getAttribute || e.defaultPrevented) return;
+        var name = form.getAttribute('data-checkout-form');
+        if (!name) return;
+        e.preventDefault();
+
+        var note = form.querySelector('[data-checkout-blocked]');
+        if (!note) {
+          note = document.createElement('p');
+          note.setAttribute('data-checkout-blocked', '');
+          note.setAttribute('role', 'alert');
+          note.style.cssText =
+            'margin:12px 0;padding:12px 14px;border-radius:8px;background:#fff4e5;color:#5a3200;' +
+            'font:15px/1.5 system-ui,sans-serif;text-align:left;';
+          note.appendChild(document.createTextNode(MESSAGE));
+          form.appendChild(note);
+        }
+        if (form.hidden) form.hidden = false;
+        if (note.scrollIntoView) note.scrollIntoView();
+
+        var emailField = form.querySelector('input[type="email"], input[name="email"]');
+        var body = JSON.stringify({
+          form: name,
+          page: location.pathname,
+          email: emailField ? String(emailField.value || '').slice(0, 254) : ''
+        });
+        if (navigator.sendBeacon) {
+          var blob = window.Blob ? new Blob([body], { type: 'application/json' }) : body;
+          navigator.sendBeacon('/api/client-report', blob);
+        } else {
+          var x = new XMLHttpRequest();
+          x.open('POST', '/api/client-report', true);
+          x.setRequestHeader('Content-Type', 'application/json');
+          x.send(body);
+        }
+      } catch (err) {}
+    });
+  })();
+</script>

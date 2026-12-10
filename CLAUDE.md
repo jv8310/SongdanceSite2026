@@ -493,6 +493,19 @@ announcement follow.
   joins by adding its selector to `TARGETS`; a one-off sequence takes `data-fc-on` and
   styles on `.is-on`.
 - Registrants: `/admin/courses/forgiveness-course`.
+- **The form works without its script** (10 Dec 2026, after a Belgian buyer's "Continue to
+  payment did nothing" on 9 Dec): on Safari before 14 (iPhones and iPads stuck on iOS 12–13) the
+  form's first render threw on `Element.replaceChildren`, its submit handler was never attached,
+  and the browser's own submit reloaded the page, which refilled itself from `?email=`. No order
+  row, no event. Now `FCRegister` attaches its submit handler before any set-up (and no longer
+  uses `replaceChildren` or `requestSubmit`), and the form carries `method="post"` to the
+  checkout, which also takes a browser form post and answers with a 303: to the payment page, or
+  back to `#register` with `?checkout_error=<code>` (a code, never words;
+  [`checkout-form.ts`](src/lib/courses/checkout-form.ts)). The country field reads a name typed
+  or autofilled in any language (`findCountryByName` in `countries.ts`: "België", "Belgique").
+  Every refused checkout is logged as **`course.checkout.refused`** (reason, address, browser);
+  before, a 400 left no trace. The other checkout forms are covered site-wide: see "Older
+  browsers" below.
 - **Its ads, and the Forgiveness box** (17 Nov 2026): a Meta campaign with **"Forgiveness"** in
   its name (`isForgivenessCampaign` in [`campaigns.ts`](src/lib/ads/campaigns.ts)) is the course's.
   Its money stays in **total** ad spend and blended ROAS (the course's sales are in the revenue)
@@ -604,6 +617,27 @@ Stripe Customer (the name reads "Company (First Last)", the VAT number as
 `tax_id_data`, from which Quaderno decides reverse charge) and on the line item
 ("… · Billed to Company"). **A new checkout carries the box too**, through that
 helper.
+
+## Older browsers — no checkout button may "do nothing" (December 2026)
+
+After the Forgiveness case above, the audit found twelve checkout forms on `replaceChildren`
+(Safari 14) or `requestSubmit` (Safari 16), and 30 of 41 browser bundles carrying `?.` / `??`,
+which Safari only parses from 13.1: on an iPhone or iPad stuck on iOS 12–13 those scripts never
+ran at all. Three pieces now, all site-wide:
+
+- **Syntax**: `vite.build.target` is `['es2018', 'safari12']` in `astro.config.mjs`, so every
+  browser bundle parses on Safari 12.
+- **APIs**: [`BrowserFallbacks.astro`](src/components/BrowserFallbacks.astro), first in
+  `Layout.astro`'s `<head>`, fills in `replaceChildren`, `requestSubmit` and `queueMicrotask`
+  where missing. It is plain **ES5** and `is:inline` on purpose (a test keeps it so). A new
+  modern API in a checkout script needs a fill there or a guard where it is used.
+- **The net**: a form marked **`data-checkout-form="<name>"`** is only ever submitted by its own
+  script, which calls `preventDefault` first. A submit that reaches the document unprevented
+  means that script never ran: the page says so to the buyer (another browser, or
+  support@songdance.co) instead of reloading, and beacons `/api/client-report`, logged as
+  **`client.checkout.blocked`** (form, page, address typed, browser). **Mark every new
+  script-only checkout form**; don't mark a form that should submit natively (the Forgiveness
+  form, which now posts to its checkout without a script).
 
 ## Typography law — inline italics must be sized UP
 

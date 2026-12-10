@@ -356,3 +356,112 @@ export function isEuCountry(code: string | null | undefined): boolean {
   if (!code) return false;
   return EU_COUNTRY_CODES.has(code.toUpperCase());
 }
+
+// ── Typed country names ─────────────────────────────────────────────────────
+// The text-input pickers (a datalist of English names) used to accept only the
+// exact English name or the ISO code. A phone set to Dutch or French autofills
+// a `country-name` field in its own language — "België", "Belgique",
+// "Nederland", "Deutschland" — and a visitor typing their own country does the
+// same, so the form answered "Please select your country from the list" to a
+// Belgian typing Belgium in Dutch (December 2026). `findCountryByName` reads a
+// typed or autofilled name in the languages our audience writes, accents and
+// case ignored. The browser's own Intl.DisplayNames (where it has one) widens
+// that to every language; the table below is what an older browser without it
+// still understands.
+
+// Local names of the countries we sell to most, in Dutch, French, German,
+// Spanish, Italian and Portuguese, plus the usual English shorthands. Written
+// as typed (accents are folded away on lookup).
+const NAME_ALIASES: Record<string, string[]> = {
+  BE: ['België', 'Belgie', 'Belgique', 'Belgien', 'Bélgica', 'Belgio'],
+  NL: ['Nederland', 'The Netherlands', 'Holland', 'Pays-Bas', 'Niederlande', 'Países Bajos', 'Paesi Bassi', 'Países Baixos'],
+  DE: ['Duitsland', 'Allemagne', 'Deutschland', 'Alemania', 'Germania', 'Alemanha'],
+  FR: ['Frankrijk', 'Frankreich', 'Francia', 'França'],
+  LU: ['Luxemburg', 'Luxemburgo', 'Lussemburgo'],
+  AT: ['Oostenrijk', 'Autriche', 'Österreich', 'Austria'],
+  CH: ['Zwitserland', 'Suisse', 'Schweiz', 'Suiza', 'Svizzera', 'Suíça'],
+  IT: ['Italië', 'Italie', 'Italien', 'Italia', 'Itália'],
+  ES: ['Spanje', 'Espagne', 'Spanien', 'España', 'Spagna', 'Espanha'],
+  PT: ['Portugal', 'Portogallo'],
+  IE: ['Ierland', 'Irlande', 'Irland', 'Irlanda'],
+  GB: ['UK', 'U.K.', 'Great Britain', 'Britain', 'England', 'Scotland', 'Wales', 'Northern Ireland',
+    'Verenigd Koninkrijk', 'Royaume-Uni', 'Vereinigtes Königreich', 'Reino Unido', 'Regno Unito'],
+  DK: ['Denemarken', 'Danemark', 'Dänemark', 'Dinamarca', 'Danimarca', 'Danmark'],
+  SE: ['Zweden', 'Suède', 'Schweden', 'Suecia', 'Svezia', 'Suécia', 'Sverige'],
+  NO: ['Noorwegen', 'Norvège', 'Norwegen', 'Noruega', 'Norvegia', 'Norge'],
+  FI: ['Finland', 'Finlande', 'Finnland', 'Finlandia', 'Finlândia', 'Suomi'],
+  GR: ['Griekenland', 'Grèce', 'Griechenland', 'Grecia', 'Grécia'],
+  PL: ['Polen', 'Pologne', 'Polonia', 'Polónia', 'Polska'],
+  CZ: ['Tsjechië', 'Czechia', 'Tchéquie', 'Tschechien', 'Chequia', 'Cechia'],
+  US: ['USA', 'U.S.A.', 'US', 'U.S.', 'America', 'United States of America',
+    'Verenigde Staten', 'États-Unis', 'Vereinigte Staaten', 'Estados Unidos', 'Stati Uniti'],
+  CA: ['Canada', 'Kanada', 'Canadá'],
+  AU: ['Australië', 'Australie', 'Australien'],
+  ZA: ['Zuid-Afrika', 'Afrique du Sud', 'Südafrika', 'Sudáfrica'],
+};
+
+// Lower case, accents and punctuation folded away, spaces collapsed:
+// "  België " → "belgie", "Pays-Bas" → "pays bas", "🇧🇪 Belgium" → "belgium".
+export function foldCountryName(text: string): string {
+  return String(text ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const DISPLAY_NAME_LOCALES = ['nl', 'fr', 'de', 'es', 'it', 'pt', 'da', 'sv', 'nb', 'fi', 'pl'];
+let byFoldedName: Map<string, Country> | null = null;
+
+function foldedNameIndex(): Map<string, Country> {
+  if (byFoldedName) return byFoldedName;
+  const map = new Map<string, Country>();
+  const add = (name: string | undefined, c: Country) => {
+    const key = name ? foldCountryName(name) : '';
+    if (key && !map.has(key)) map.set(key, c);
+  };
+  // English names first, so they win any clash with another language.
+  for (const c of ALL) add(c.name, c);
+  for (const [code, names] of Object.entries(NAME_ALIASES)) {
+    const c = BY_CODE.get(code);
+    if (c) for (const n of names) add(n, c);
+  }
+  // Every other language the browser (or Node) knows. Missing in Safari < 14.1:
+  // the table above is then the whole answer.
+  try {
+    const DN = (Intl as unknown as { DisplayNames?: new (l: string[], o: { type: string }) => { of(c: string): string | undefined } }).DisplayNames;
+    if (DN) {
+      const locales = [...DISPLAY_NAME_LOCALES];
+      if (typeof navigator !== 'undefined' && navigator.language) locales.unshift(navigator.language);
+      for (const locale of locales) {
+        let dn: { of(c: string): string | undefined };
+        try {
+          dn = new DN([locale], { type: 'region' });
+        } catch {
+          continue;
+        }
+        for (const c of ALL) {
+          try {
+            add(dn.of(c.code), c);
+          } catch {}
+        }
+      }
+    }
+  } catch {}
+  byFoldedName = map;
+  return map;
+}
+
+// The country a typed or autofilled value names: an ISO-2 code, the English
+// name the datalist offers, or the name in another language. Undefined when it
+// names none (a half-typed "Belg" is not Belgium yet).
+export function findCountryByName(text: string | null | undefined): Country | undefined {
+  const folded = foldCountryName(text ?? '');
+  if (!folded) return undefined;
+  if (/^[a-z]{2}$/.test(folded)) {
+    const byCode = BY_CODE.get(folded.toUpperCase());
+    if (byCode) return byCode;
+  }
+  return foldedNameIndex().get(folded);
+}

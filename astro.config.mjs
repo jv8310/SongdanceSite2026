@@ -23,4 +23,15 @@ export default defineConfig({
     },
   }),
   integrations: [react()],
+  vite: {
+    build: {
+      // The browser bundles are lowered to what Safari 12 parses (iOS 12, the
+      // last version older iPhones and iPads get). Vite's default keeps ?. and
+      // ??, which Safari only reads from 13.1: on those devices a page's
+      // scripts never ran, and a checkout button fell back to the browser's own
+      // submit, which reloaded the page as if nothing happened (December 2026).
+      // Missing browser APIs are filled in by BrowserFallbacks.astro.
+      target: ['es2018', 'safari12'],
+    },
+  },
 });
