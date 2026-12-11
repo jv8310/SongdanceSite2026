@@ -11,6 +11,11 @@
 // Windows that overlap or touch are read as one. When a moment is blocked the
 // next one starts on the first quarter hour after the blocking appointment and
 // its buffer, so a short appointment costs as little of the window as it can.
+// The window's own edges are Jacob's word: an appointment that ends where a
+// window starts (or starts where it ends) does not reach into it through its
+// buffer. Until December 2026 it did — a meeting 13:00–14:00 before a
+// "Boekingen" 14:00–16:00 pushed the first moment to 14:15, which left room for
+// one session instead of 14:00 and 15:00.
 
 export type Interval = { start: number; end: number }; // epoch ms
 
@@ -73,6 +78,8 @@ export function computeSlots(input: SlotInput): Slot[] {
 
   const out: Slot[] = [];
   for (const w of mergeWindows(input.windows)) {
+    // Only what lies inside the window blocks it (buffer then included).
+    const inside = busy.filter((b) => b.start < w.end && b.end > w.start);
     let t = w.start;
     // Never offer a moment before the notice period, but keep the window's own
     // rhythm where it can: jump to the first quarter hour at/after it.
@@ -80,7 +87,7 @@ export function computeSlots(input: SlotInput): Slot[] {
     while (t + dur <= w.end && t <= latest) {
       const end = t + dur;
       let blockedUntil = 0;
-      for (const b of busy) {
+      for (const b of inside) {
         if (t < b.end + buf && end > b.start - buf) blockedUntil = Math.max(blockedUntil, b.end + buf);
       }
       if (blockedUntil) {

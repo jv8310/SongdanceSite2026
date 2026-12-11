@@ -330,7 +330,9 @@ next 14 days, every booking).
   touches, buffer included (all-day events only when set to Busy; declined events and our
   own entry for a session being moved don't count); so do bookings held or made on the site
   (the database is the truth for those). A blocked moment resumes on the first quarter hour
-  after the blocker. Minimum notice and horizon are settings. The page shows the moments on
+  after the blocker. Only what lies **inside** a window blocks it: an appointment that ends
+  where the window starts (or starts where it ends) does not reach in through its buffer
+  (11 Dec 2026: a meeting 13:00–14:00 before a 14:00–16:00 window offered only 14:15). Minimum notice and horizon are settings. The page shows the moments on
   the visitor's own clock ([`session-picker.ts`](src/lib/client/session-picker.ts), shared
   with the move picker); styles are global in `src/styles/sessions.css` because the picker
   writes its buttons with innerHTML.
