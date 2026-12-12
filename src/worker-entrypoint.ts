@@ -16,6 +16,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { createExports as baseCreateExports } from '@astrojs/cloudflare/entrypoints/server.js';
 import { ordersForApp, refundFromApp } from './lib/app-bridge/refund';
 import { unsubscribeFromApp } from './lib/app-bridge/unsubscribe';
+import { deleteContactForApp } from './lib/app-bridge/delete-contact';
 import { grantLivePassFromApp } from './lib/app-bridge/live-pass';
 import { appleOrderFromApp, appleRefundFromApp } from './lib/app-bridge/apple';
 import { cardLinkForApp } from './lib/app-bridge/card-link';
@@ -194,6 +195,16 @@ export class AppBridge extends WorkerEntrypoint<Env> {
   // does (src/lib/app-bridge/unsubscribe.ts). `actor` is who asked in the app.
   unsubscribe(input: { email: string; actor: string }) {
     return unsubscribeFromApp(this.env, input);
+  }
+
+  // Delete someone from the contact list, for a person who asked to be
+  // deleted (src/lib/app-bridge/delete-contact.ts): the contact, its tags and
+  // its unsent broadcast places go, the address stays on email_suppressions.
+  // Without `confirm` it changes nothing and says what it would do.
+  deleteContact(input: { email: string; confirm?: string; note?: string; actor: string }) {
+    return deleteContactForApp(this.env.DB, input, (payload) =>
+      logEventSafe(this.env.DB, { registration_id: null, kind: 'app.contact.deleted', source: 'app', payload }),
+    );
   }
 
   // A person's orders (their linked emails), with what each can still give
