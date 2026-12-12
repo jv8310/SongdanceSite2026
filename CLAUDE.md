@@ -219,6 +219,18 @@ of the person, since the app may still know them.
     set-aside: the certification is taken back on the admin page, with a reason. Notes log
     as `app.cert.note`; the rest logs as the admin's own events with actor `app:<connection>`.
 
+  - `deleteContact` ([`src/lib/app-bridge/delete-contact.ts`](src/lib/app-bridge/delete-contact.ts),
+    12 Dec 2026), behind the app's MCP tool `delete_contact`, so Claude carries out a "please
+    delete me" request instead of Jacob removing the record by hand: the `contacts` row, its
+    `contact_tags`, its **unsent** `broadcast_recipients` rows and its topic opt-outs go; the
+    address goes on (or stays on) `email_suppressions` with reason **`deleted`** (an earlier
+    reason is kept), so no import, sync or sign-up mails it again (the Songdeck opt-in only lifts
+    `unsubscribe`). Orders, seats, bookings, parcels, intakes, certification submissions and the
+    send history stay (counted in the answer as `kept`). **Without `confirm` it is a dry run**;
+    it applies only with `DELETE CONTACT <email>`. Logged as `app.contact.deleted` (what was
+    removed, never what the row held). Tested by `npm test` (`tests/delete-contact.test.mjs`).
+    **Deploy order: this site first.**
+
   The app never writes a site table itself, so anything else it should change here goes
   through a method on this entrypoint. **Deploy order: this site first**; the app's binding
   fails until `AppBridge` has the method.
