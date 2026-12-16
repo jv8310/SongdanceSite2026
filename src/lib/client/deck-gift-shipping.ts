@@ -289,3 +289,20 @@ export async function resolveShipping(
     },
   };
 }
+
+// `?songdeck=1` on the 12-week or certification page reopens the Song Deck
+// gift once its hour has passed (DECK_GIFT_REOPEN_PARAM in
+// src/lib/courses/deck-promo.ts, which decides whether the address may have
+// it). Read here, sent on to the status and checkout calls as `songdeck`.
+export function songdeckReopenRequested(search: string): boolean {
+  let raw: string | null = null;
+  try {
+    raw = new URLSearchParams(search).get('songdeck');
+  } catch {
+    return false;
+  }
+  if (raw == null) return false;
+  const v = raw.trim().toLowerCase();
+  // A bare ?songdeck counts too; only an explicit "no" turns it off.
+  return !['0', 'false', 'no', 'off'].includes(v);
+}

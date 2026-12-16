@@ -38,7 +38,7 @@ import {
   deriveTwelveWeekDiscount,
   germanCertOffer,
 } from '../../../lib/courses/path';
-import { deriveDeckGift } from '../../../lib/courses/deck-promo';
+import { deriveDeckGift, deckGiftReopenRequested } from '../../../lib/courses/deck-promo';
 import { eligibleBumpOffers } from '../../../lib/courses/bumps';
 
 export const prerender = false;
@@ -48,6 +48,8 @@ type Body = {
   currency?: string;
   country?: string;
   discount_percent?: number | string;
+  // ?songdeck=1 on the page: reopen the Song Deck gift (deck-promo.ts).
+  songdeck?: boolean | string;
 };
 
 function detectCurrency(locals: App.Locals, request: Request): Currency {
@@ -127,7 +129,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         ? await pathPricingFor(decision.currency)
         : undefined;
     // Post-workshop Song Deck gift window (display truth; checkout re-derives).
-    const deckGift = await deriveDeckGift(env.DB, email);
+    const deckGift = await deriveDeckGift(env.DB, email, Date.now(), {
+      reopen: deckGiftReopenRequested(payload.songdeck),
+    });
     // Order bumps the buyer doesn't already own, priced in their currency —
     // the same ASJ + Grief add-ons the 12-week checkout offers.
     const bumps = eligibleBumpOffers(decision.currency, sub?.tags ?? null);

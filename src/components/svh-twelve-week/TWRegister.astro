@@ -337,6 +337,7 @@ const includes = [
     prefillShipping,
     wireShippingReset,
     resolveShipping,
+    songdeckReopenRequested,
   } from '../../lib/client/deck-gift-shipping';
   import { dealHtml, paintClocks } from '../../lib/client/checkout-deal';
 
@@ -418,6 +419,9 @@ const includes = [
   // the 12-week price (overriding the automatic workshop discount).
   const urlParams = new URLSearchParams(location.search);
   const forcePro = (urlParams.get('audience') ?? '').trim().toLowerCase() === 'pro';
+  // ?songdeck=1 reopens the Song Deck gift after its hour (deck-promo.ts); the
+  // server decides whether this address may have it.
+  const urlSongdeck = songdeckReopenRequested(location.search);
   const urlDiscount = (() => {
     const n = parseInt(urlParams.get('discount') ?? '', 10);
     return Number.isInteger(n) && n >= 1 && n <= 99 ? n : 0;
@@ -534,6 +538,7 @@ const includes = [
           country,
           force_pro: forcePro || undefined,
           discount_percent: urlDiscount || undefined,
+          songdeck: urlSongdeck || undefined,
         }),
       });
       try { return (await res.json()) as Status; } catch { return { error: 'Bad response' }; }
@@ -1229,6 +1234,7 @@ const includes = [
                 consent_terms: true,
                 provider,
                 ...shippingPayload,
+                songdeck: urlSongdeck || undefined,
                 discount_percent: urlDiscount || undefined,
                 adiscount_percent: urlAdiscount || undefined,
               })
@@ -1239,6 +1245,7 @@ const includes = [
                 payment_plan: selectedPlan, consent_terms: true,
                 provider,
                 ...shippingPayload,
+                songdeck: urlSongdeck || undefined,
                 discount_percent: urlDiscount || undefined,
                 adiscount_percent: urlAdiscount || undefined,
                 bumps: selectedBumpOffers().map((b) => b.slug),

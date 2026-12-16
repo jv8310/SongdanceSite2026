@@ -10,6 +10,14 @@
 // window closing simply reveals the 48h countdown again (the 20%/30% course
 // discount itself is untouched by any of this).
 //
+// **Reopened by link** (16 Dec 2026, Jacob): `?songdeck=1` on the 12-week or
+// certification page opens the gift again for someone whose hour has passed,
+// so a buyer who decides the next morning can still have it. It only opens for
+// an address holding a secured seat on a session that started in the last
+// DECK_GIFT_REOPEN_DAYS days (the link can be passed on, the gift can't), and
+// while open it reads as DECK_GIFT_REOPEN_HOLD_MS from now, re-derived on every
+// call, so the countdown never runs out under the buyer.
+//
 // The window is re-derived server-side at checkout time from the same
 // email↔workshop link the discount uses, so the gift can't be spoofed by a
 // tampered client. The gift is recorded as a zero-amount row in the
@@ -21,9 +29,22 @@
 
 import { DEFAULT_DURATION_MS } from '../workshops/time';
 import { listSecuredWorkshopLinksByEmail } from '../workshops/db';
+import {
+  deckGiftWindow,
+  DECK_GIFT_INACTIVE,
+  type DeckGiftOptions,
+  type DeckGiftStatus,
+} from './deck-gift-window';
 
-// How long the gift stays claimable after the session ends.
-export const DECK_GIFT_AFTER_END_MS = 60 * 60 * 1000;
+export {
+  DECK_GIFT_AFTER_END_MS,
+  DECK_GIFT_INACTIVE,
+  DECK_GIFT_REOPEN_DAYS,
+  DECK_GIFT_REOPEN_HOLD_MS,
+  DECK_GIFT_REOPEN_PARAM,
+  deckGiftReopenRequested,
+} from './deck-gift-window';
+export type { DeckGiftOptions, DeckGiftStatus } from './deck-gift-window';
 
 // The zero-amount `bumps` row that marks a registration as carrying the gift.
 // NOT a real order bump (no price, no Drip tag) — parsePurchasedBumps carries
@@ -36,13 +57,6 @@ export const DECK_GIFT_LABEL = 'Song Deck — free gift, ships free worldwide';
 // The Shopify coupon the gift used while the deck was sold on songdeck.shop
 // (until December 2026). Only the old Shopify repair tool still names it.
 export const DECK_GIFT_COUPON_CODE = 'SVH-BONUS';
-
-export type DeckGiftStatus = {
-  active: boolean;
-  // Epoch ms the gift window closes at (the latest live window when the buyer
-  // sits in several). null when inactive.
-  ends_at_ms: number | null;
-};
 
 // The shipping address the buyer enters on the course checkout while the gift
 // window is live, so the free Song Deck can be shipped to them. Stored as JSON
@@ -109,29 +123,14 @@ export function parseDeckGiftShipping(raw: string | null | undefined): DeckGiftS
   }
 }
 
-export const DECK_GIFT_INACTIVE: DeckGiftStatus = { active: false, ends_at_ms: null };
-
-// Decide the gift window from a person's secured workshop seats: live from
-// each session's start until an hour past its end (end defaults to start+60min
-// when the workshop carries no explicit end).
+// The window itself is decided in deck-gift-window.ts (pure, tested by
+// `npm test`); this is it with the workshops' default length.
 export function deckGiftStatus(
   links: Array<{ starts_at_utc: string; ends_at_utc: string | null }>,
   nowMs: number = Date.now(),
+  opts: DeckGiftOptions = {},
 ): DeckGiftStatus {
-  let latest: number | null = null;
-  for (const l of links) {
-    const start = Date.parse(l.starts_at_utc);
-    if (!Number.isFinite(start)) continue;
-    const endRaw = l.ends_at_utc ? Date.parse(l.ends_at_utc) : NaN;
-    const end = Number.isFinite(endRaw) ? endRaw : start + DEFAULT_DURATION_MS;
-    const windowEnd = end + DECK_GIFT_AFTER_END_MS;
-    if (nowMs >= start && nowMs <= windowEnd) {
-      if (latest == null || windowEnd > latest) latest = windowEnd;
-    }
-  }
-  return latest != null
-    ? { active: true, ends_at_ms: latest }
-    : DECK_GIFT_INACTIVE;
+  return deckGiftWindow(links, nowMs, DEFAULT_DURATION_MS, opts);
 }
 
 // Server-side derivation by email — the authoritative check the checkout
@@ -141,10 +140,11 @@ export async function deriveDeckGift(
   db: D1Database,
   email: string,
   nowMs: number = Date.now(),
+  opts: DeckGiftOptions = {},
 ): Promise<DeckGiftStatus> {
   try {
     const links = await listSecuredWorkshopLinksByEmail(db, email);
-    return deckGiftStatus(links, nowMs);
+    return deckGiftStatus(links, nowMs, opts);
   } catch {
     return DECK_GIFT_INACTIVE;
   }
