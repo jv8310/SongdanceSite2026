@@ -1,6 +1,5 @@
 ---
 import '../../styles/admin.css';
-import { dripReadConfig } from '../../lib/contacts/subscriber';
 import Layout from '../../layouts/Layout.astro';
 import { readCookie, verifySession } from '../../lib/registrations/auth';
 import {
@@ -23,8 +22,6 @@ import { CAMPAIGN_AUDIENCE_LABEL } from '../../lib/ads/campaigns';
 import { syncTodayAdSpend } from '../../lib/ads/meta-insights';
 import ChartKit from '../../components/charts/ChartKit.astro';
 import LatestSessions from '../../components/admin/LatestSessions.astro';
-import ForgivenessBox from '../../components/admin/ForgivenessBox.astro';
-import { computeForgivenessReport } from '../../lib/ads/forgiveness-report';
 import {
   PERIOD_PRESETS,
   resolvePeriod,
@@ -98,11 +95,6 @@ const courseCash = await computeCourseCashIn(env.DB, { from, to, money });
 // The live pass box: the monthlies as they stand now, and what sold in the window.
 const livePass = await computeLivePassStats(env.DB, { from, to, money });
 const days = mergeDailyStreams(report, courses, from, to);
-// The Forgiveness Course against its own campaigns — the box at the top.
-const forgiveness = await computeForgivenessReport(env.DB, {
-  from, to, money,
-  drip: dripReadConfig(env),
-});
 const campaignSpend = await computeAdSpendByCampaign(env.DB, { from, to });
 // Per-workshop funnel + workshop-only (TOF) ROAS. Not narrowed by the workshop
 // filter — this is the acquisition view across every workshop in the window.
@@ -637,8 +629,6 @@ const fcMax = Math.max(...fcMonths.map((m) => m.totalEurMinor), 1);
       </p>
     </section>
 
-    {forgiveness.show && <ForgivenessBox report={forgiveness} />}
-
     <LatestSessions rows={latestPerf.rows} note="each session over its whole life, whatever the period above" />
 
     <!-- ─── Hero band ─── -->
@@ -1140,7 +1130,7 @@ const fcMax = Math.max(...fcMonths.map((m) => m.totalEurMinor), 1);
       <div class="st-ads">
         {campaignSpend.length > 0 && (
           <div class="st-ads-col">
-            <p class="adm-sub"><strong>By campaign</strong> — this window. Cost per registration counts <strong>prospecting</strong> (a campaign with “TOF” in its name) only; the rest is retargeting and is excluded from it (but still in total spend + blended ROAS). <strong>Charged to</strong> is the product a campaign buys registrations for, taken from its name — its money is only ever charged to those sessions, so the workshop and masterclass seat prices stay each other’s business. A campaign naming neither is charged across both. A campaign naming <strong>Forgiveness</strong> is charged to no session: it sits in total spend and is measured against the course’s own sales in the Forgiveness box at the top.</p>
+            <p class="adm-sub"><strong>By campaign</strong> — this window. Cost per registration counts <strong>prospecting</strong> (a campaign with “TOF” in its name) only; the rest is retargeting and is excluded from it (but still in total spend + blended ROAS). <strong>Charged to</strong> is the product a campaign buys registrations for, taken from its name — its money is only ever charged to those sessions, so the workshop and masterclass seat prices stay each other’s business. A campaign naming neither is charged across both. A campaign naming <strong>Forgiveness</strong> is charged to no session: it sits in total spend only.</p>
             <table class="adm-table st-table">
               <thead><tr><th>Campaign</th><th>Type</th><th>Charged to</th><th class="num">Spend (EUR)</th></tr></thead>
               <tbody>
