@@ -17,6 +17,11 @@
 
 const ENDPOINT = 'https://addressvalidation.googleapis.com/v1:validateAddress';
 
+// The checkout waits on this call (the buyer's pay button says "Checking your
+// address…"), so a slow Google answer is no answer. The browser gives up a
+// little later (VERIFY_TIMEOUT_MS in client/deck-gift-shipping.ts).
+export const GOOGLE_VALIDATE_TIMEOUT_MS = 4500;
+
 export type GoogleAddressEnv = {
   GOOGLE_ADDRESS_VALIDATION_KEY?: string;
 };
@@ -123,11 +128,14 @@ export async function validateAddress(
     },
   };
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GOOGLE_VALIDATE_TIMEOUT_MS);
   try {
     const res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
     if (!res.ok) {
       return {
@@ -173,5 +181,7 @@ export async function validateAddress(
       formatted: null,
       issue: 'error',
     };
+  } finally {
+    clearTimeout(timer);
   }
 }

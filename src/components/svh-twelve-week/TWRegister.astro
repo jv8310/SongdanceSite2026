@@ -330,7 +330,8 @@ const includes = [
 </section>
 
 <script>
-  import { COUNTRIES, findCountry, dialLabel } from '../../lib/countries';
+  import { COUNTRIES, findCountry, findCountryByName, dialLabel } from '../../lib/countries';
+  import { reportCheckoutProblem } from '../../lib/client/checkout-report';
   import { postJsonResilient } from '../../lib/client/resilient-fetch';
   import {
     prefillShipping,
@@ -1101,8 +1102,8 @@ const includes = [
       // Changing country re-prices (currency may change). Debounced.
       let repriceTimer: number | undefined;
       const resolveCountry = () => {
-        const typed = countrySearch.value.trim().toLowerCase();
-        const match = COUNTRIES.find((c) => c.name.toLowerCase() === typed || c.code.toLowerCase() === typed);
+        // A name typed or autofilled in another language counts too ("België").
+        const match = findCountryByName(countrySearch.value);
         if (match) {
           countryHidden.value = match.code;
           if (!phoneSel.value) setPhoneCountry(match.code);
@@ -1136,21 +1137,47 @@ const includes = [
           .catch(() => {});
       }
       const errSlot = q('[data-slot="error"]') as HTMLElement;
-      // Which gateway the next submit uses. The PayPal button flips it for one
-      // submit; the primary CTA stays on Stripe.
-      let nextProvider: 'stripe' | 'paypal' = 'stripe';
-      paypalBtn?.addEventListener('click', () => {
-        nextProvider = 'paypal';
-        cta.click();
-      });
-      cta.addEventListener('click', async () => {
-        errSlot.textContent = '';
+      // Both buttons start the same checkout, each with its own gateway. A
+      // press must always answer (15 Dec 2026: after a live workshop a buyer
+      // pressed both and nothing happened): while anything runs, the buttons
+      // say so; whatever goes wrong, they come back with a message beside them.
+      const ctaLabel = cta.innerHTML;
+      let busy = false;
+      const setBusy = (text: string) => {
+        busy = true;
+        cta.disabled = true; cta.innerHTML = `<span>${text}</span>`;
+        if (paypalBtn) paypalBtn.disabled = true;
+      };
+      const restore = () => {
+        busy = false;
+        cta.disabled = false; cta.innerHTML = ctaLabel;
+        if (paypalBtn) paypalBtn.disabled = false;
+      };
+      const say = (m: string) => { errSlot.textContent = m; };
+      const fail = (m: string) => {
+        say(m);
+        try { errSlot.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {
+          try { errSlot.scrollIntoView(); } catch {}
+        }
+      };
+      const startCheckout = (provider: 'stripe' | 'paypal') => {
+        if (busy) return;
+        runCheckout(provider).catch(() => {
+          // Something in this page's own code broke: never leave the buttons dead.
+          restore();
+          fail('Something went wrong on this page. Please try again, or write to support@songdance.co and we will register you.');
+          reportCheckoutProblem('twelve-week-script', email);
+        });
+      };
+      cta.addEventListener('click', () => startCheckout('stripe'));
+      paypalBtn?.addEventListener('click', () => startCheckout('paypal'));
+      const runCheckout = async (provider: 'stripe' | 'paypal') => {
+        say('');
         const val = (n: string) => String(root.querySelector<HTMLInputElement>(`[name="${n}"]`)?.value ?? '').trim();
-        const fail = (m: string) => { errSlot.textContent = m; errSlot.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
         const first = val('first_name'), last = val('last_name');
         const country = val('country'), phoneCountry = val('phone_country'), phone = val('phone');
         const company = val('company_name'), vat = val('vat_number');
-        const consent = root.querySelector<HTMLInputElement>('[name="consent_terms"]')!.checked;
+        const consent = !!root.querySelector<HTMLInputElement>('[name="consent_terms"]')?.checked;
         if (!first || !last) return fail('Please add your first and last name.');
         if (!country) return fail('Please select your country from the list.');
         if (!phoneCountry || !phone) return fail('Please enter a phone number with country code.');
@@ -1161,19 +1188,20 @@ const includes = [
         // is live, collect + Google-verify a shipping address so the free deck
         // order is placed automatically; blank falls back to the emailed claim
         // link. A 'pending' result means a "did you mean" suggestion is showing
-        // (its buttons re-invoke this checkout) — stop here before we touch the
-        // gateway choice.
+        // (scrolled into view; its buttons, or a second press here, go on).
         let shippingPayload: Record<string, string | boolean> = {};
         const giftPanel = q('[data-slot="gift"]') as HTMLElement | null;
         if (giftPanel && !giftPanel.hidden) {
+          setBusy('Checking your address…');
           const ship = await resolveShipping(root, {
             billingCountry: country,
             first,
             last,
-            resubmit: () => cta.click(),
+            resubmit: () => startCheckout(provider),
           });
+          restore();
           if (ship.status === 'error') return fail(ship.message);
-          if (ship.status === 'pending') return;
+          if (ship.status === 'pending') return say(ship.message);
           if (ship.status === 'ok') shippingPayload = ship.payload;
         }
 
@@ -1182,16 +1210,7 @@ const includes = [
           root.querySelector<HTMLInputElement>('[name="activate_choice"]:checked')?.value ?? 'wait',
         );
 
-        // Capture + reset the gateway for this one submit.
-        const provider = nextProvider;
-        nextProvider = 'stripe';
-        const label = cta.innerHTML;
-        cta.disabled = true; cta.innerHTML = '<span>Opening secure checkout…</span>';
-        if (paypalBtn) paypalBtn.disabled = true;
-        const restore = () => {
-          cta.disabled = false; cta.innerHTML = label;
-          if (paypalBtn) paypalBtn.disabled = false;
-        };
+        setBusy('Opening secure checkout…');
         try {
           // Path selected → the shared course checkout (cc-bundle): cert at its
           // standard price + the workshop-discounted 12-week, re-derived
@@ -1251,7 +1270,7 @@ const includes = [
           fail('We could not reach the server. Please try again.');
           restore();
         }
-      });
+      };
 
       renderOffers();
       // The picker (offer cards) is shown to everyone now; the soft "Tell me
