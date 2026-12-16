@@ -730,10 +730,20 @@
   margin-top: var(--sp-5); padding-top: var(--sp-4);
   border-top: 1px solid var(--co-accent-line);
 }
-/* A label that wraps ("State / Province — optional") must not push its input
-   below its neighbour's: line the inputs up along the bottom of the row. */
+/* Each field sits at the top of its row (16 Dec 2026). They were lined up
+   along the bottom, so whatever a browser or password manager adds under an
+   input (an autofill icon, a suggestion strip) pushed that input and its
+   label up while typing, out of line with its neighbour. The labels stay on
+   one line instead, so two inputs in a row still line up; on a phone the
+   fields are one column and a label may wrap. */
 .cc-gift-ship .cc-variant-fields,
-.tw-reg-gift-ship .tw-reg-fields { align-items: end; }
+.tw-reg-gift-ship .tw-reg-fields { align-items: start; }
+@media (min-width: 521px) {
+  .cc-gift-ship .cc-variant-field > span,
+  .tw-reg-gift-ship .tw-reg-field > span {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
 .cc-gift-ship-label,
 .tw-reg-gift-ship-label {
   margin-bottom: var(--sp-3);
