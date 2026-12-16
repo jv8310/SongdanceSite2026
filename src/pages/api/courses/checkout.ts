@@ -78,6 +78,7 @@ import { fulfilFreeCourseRegistration } from '../../../lib/courses/free-checkout
 import { edgeTimezone } from '../../../lib/geo';
 import {
   deriveDeckGift,
+  deckGiftReopenRequested,
   DECK_GIFT_BUMP_SLUG,
   normalizeDeckGiftShipping,
 } from '../../../lib/courses/deck-promo';
@@ -114,6 +115,8 @@ type Body = {
   currency?: string;
   discount_percent?: number | string;
   adiscount_percent?: number | string;
+  // ?songdeck=1 on the page: reopen the Song Deck gift (deck-promo.ts).
+  songdeck?: boolean | string;
   provider?: string; // 'stripe' (default) | 'paypal'
   // Order-bump slugs the buyer ticked ('asj' | 'grief'). Validated + priced
   // server-side; never discounted.
@@ -462,7 +465,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // a shipping address so, on payment, the free deck order is placed directly
     // on Shopify (falling back to the SVH-BONUS claim email when Shopify isn't
     // configured or no address was given) — see src/lib/courses/deck-promo.ts.
-    const deckGift = await deriveDeckGift(env.DB, email);
+    const deckGift = await deriveDeckGift(env.DB, email, Date.now(), {
+      reopen: deckGiftReopenRequested(payload.songdeck),
+    });
     const deckShipping = deckGift.active
       ? normalizeDeckGiftShipping({
           name: payload.shipping_name || `${firstName} ${lastName}`,

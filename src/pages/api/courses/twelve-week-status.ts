@@ -41,7 +41,7 @@ import { buildCertificationPathPricing } from '../../../lib/courses/path';
 import type { EffectiveDiscount } from '../../../lib/courses/twelve-week';
 import { lookupSubscriber } from '../../../lib/contacts/subscriber';
 import { eligibleBumpOffers } from '../../../lib/courses/bumps';
-import { deckGiftStatus, DECK_GIFT_INACTIVE } from '../../../lib/courses/deck-promo';
+import { deckGiftStatus, deckGiftReopenRequested, DECK_GIFT_INACTIVE } from '../../../lib/courses/deck-promo';
 
 export const prerender = false;
 
@@ -50,6 +50,8 @@ type Body = {
   country?: string;
   force_pro?: boolean;
   discount_percent?: number | string;
+  // ?songdeck=1 on the page: reopen the Song Deck gift (deck-promo.ts).
+  songdeck?: boolean | string;
 };
 
 // The certification course is only priced in EUR/USD/GBP; everything else maps
@@ -159,7 +161,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       // The post-workshop Song Deck gift window (start → end + 1h of the
       // buyer's live session). The checkout re-derives it, so this is display
       // truth only.
-      deck_gift: deckGiftStatus(links),
+      deck_gift: deckGiftStatus(links, Date.now(), {
+        reopen: deckGiftReopenRequested(payload.songdeck),
+      }),
       first_name: firstName || undefined,
       last_name: lastName || undefined,
       country: countryCode || undefined,

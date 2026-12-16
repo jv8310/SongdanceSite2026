@@ -762,6 +762,12 @@ counts, nothing manufactured), not governed by the copy book.
   countdown replaces the 48h discount countdown while live (the % discount
   itself stays). Server re-derives the window at checkout; when live it records
   a zero-amount `songdeck-gift` row in the registration's `bumps` JSON.
+  **Reopened by link** (16 Dec 2026, Jacob): `?songdeck=1` on `/courses/12-week` or
+  `/courses/certification` opens the gift again after its hour, for an address with a
+  secured seat on a session that started in the last 90 days (no seat, no gift: the link
+  can be passed on). While open it reads as a day from now, re-derived on every call; the
+  forms send `songdeck` to the status and checkout endpoints, which re-check it. Pure
+  window logic in `deck-gift-window.ts`, tested by `tests/songdeck-reopen.test.mjs`.
   **Fulfilment (since December 2026): the site's own Songdeck shipping list**
   — see "The Songdeck — sold and shipped from the site" below. With an address
   the gift joins `/admin/songdeck`; without one the buyer gets a signed claim

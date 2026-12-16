@@ -333,6 +333,7 @@ const countriesOther = COUNTRIES_OTHER;
     prefillShipping,
     wireShippingReset,
     resolveShipping,
+    songdeckReopenRequested,
   } from '../../lib/client/deck-gift-shipping';
   import { dealHtml, paintClocks } from '../../lib/client/checkout-deal';
 
@@ -457,6 +458,9 @@ const countriesOther = COUNTRIES_OTHER;
     shownPct: shownDiscountPct,
     isFreeComp,
   } = readCourseUrlDiscount(window.location.search);
+  // ?songdeck=1 reopens the Song Deck gift after its hour (deck-promo.ts); the
+  // server decides whether this address may have it.
+  const urlSongdeck = songdeckReopenRequested(window.location.search);
 
   // The complimentary-place banner for a 100% ?adiscount link. Reused on the
   // email-entry screen AND re-inserted into each rendered variant — the variant
@@ -645,7 +649,7 @@ const countriesOther = COUNTRIES_OTHER;
     try {
       const res = await postJsonResilient(
         '/api/courses/subscriber-status',
-        { email, discount_percent: shownDiscountPct || undefined },
+        { email, discount_percent: shownDiscountPct || undefined, songdeck: urlSongdeck || undefined },
         {
           onAttempt: (attempt) => {
             if (attempt > 1) setStatus('Reconnecting…');
@@ -901,6 +905,7 @@ const countriesOther = COUNTRIES_OTHER;
             currency: target,
             country: code,
             discount_percent: shownDiscountPct || undefined,
+            songdeck: urlSongdeck || undefined,
           },
           // Background price refresh — keep it snappy and quiet; on failure we
           // simply leave the existing prices in place.
@@ -1802,6 +1807,7 @@ const countriesOther = COUNTRIES_OTHER;
 
     try {
       const res = await postJsonResilient('/api/courses/checkout', {
+        songdeck: urlSongdeck || undefined,
         product_slug: productSlug,
         payment_plan: paymentPlan,
         currency: decision.currency ?? 'EUR',
@@ -1929,7 +1935,7 @@ const countriesOther = COUNTRIES_OTHER;
     try {
       const res = await postJsonResilient(
         '/api/courses/subscriber-status',
-        { email, discount_percent: shownDiscountPct || undefined },
+        { email, discount_percent: shownDiscountPct || undefined, songdeck: urlSongdeck || undefined },
         { onAttempt: (attempt) => { if (attempt > 1) setStatus('Reconnecting…'); } },
       );
       const body = (await res.json()) as Decision | { error: string };
