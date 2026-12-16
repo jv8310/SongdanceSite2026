@@ -1730,17 +1730,36 @@ const countriesOther = COUNTRIES_OTHER;
     // claim link. A 'pending' result means a "did you mean" suggestion is showing
     // and its buttons will re-invoke this checkout — so we stop here.
     let shippingPayload: Record<string, string | boolean> = {};
+    // The suggestion box is far above the buttons: say so beside them, and a
+    // second press goes on with what was typed (deck-gift-shipping.ts). While
+    // the address is checked the buttons say so (15 Dec 2026: "frozen").
     const giftPanel = root.querySelector<HTMLElement>('[data-slot="gift"]');
     if (giftPanel && !giftPanel.hidden) {
-      const ship = await resolveShipping(root, {
-        billingCountry: country,
-        first: first_name,
-        last: last_name,
-        resubmit: () =>
-          startCheckout(root, email, decision, productSlug, paymentPlan, btn, paypalBtn),
-      });
+      if (btn.disabled) return;
+      const checkingLabel = btn.innerHTML;
+      btn.disabled = true;
+      if (paypalBtn) paypalBtn.disabled = true;
+      btn.innerHTML = '<span>Checking your address…</span>';
+      let ship: Awaited<ReturnType<typeof resolveShipping>>;
+      try {
+        ship = await resolveShipping(root, {
+          billingCountry: country,
+          first: first_name,
+          last: last_name,
+          resubmit: () =>
+            startCheckout(root, email, decision, productSlug, paymentPlan, btn, paypalBtn),
+        });
+      } finally {
+        btn.disabled = false;
+        if (paypalBtn) paypalBtn.disabled = false;
+        btn.innerHTML = checkingLabel;
+      }
       if (ship.status === 'error') return fail(ship.message);
-      if (ship.status === 'pending') return;
+      if (ship.status === 'pending') {
+        errorSlot.textContent = ship.message;
+        if (ship.message) errorSlot.classList.add('is-visible');
+        return;
+      }
       if (ship.status === 'ok') shippingPayload = ship.payload;
     }
 

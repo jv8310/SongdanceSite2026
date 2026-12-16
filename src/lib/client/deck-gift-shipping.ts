@@ -13,6 +13,18 @@
 // submit the suggestion buttons trigger:
 //   data-ship-confirmed = "1"   the address has been checked / the buyer chose
 //   data-ship-verified  = "1|0" whether Google confirmed it (recorded, not gating)
+//   data-ship-asked     = "1"   a suggestion has been shown for this address
+//
+// A pay button must never "do nothing" (15 Dec 2026). The suggestion box sits in
+// the gift panel, about 1,500 px above the pay buttons on a phone, and the gate
+// used to answer every press with that box again and nothing beside the button:
+// a buyer pressed "Continue to payment" and "Pay with PayPal" after a live
+// workshop, nothing happened, and no order was made. Now:
+//   - a 'pending' result carries a message for the caller to show by the button,
+//     and the box is scrolled into view;
+//   - a second press with the box still open keeps what the buyer typed and goes
+//     on to payment (the address is recorded as not verified, as with "Keep");
+//   - the check is given VERIFY_TIMEOUT_MS and then fails open, like any error.
 
 type Suggestion = {
   line1?: string;
@@ -27,8 +39,15 @@ type Suggestion = {
 export type ShippingResult =
   | { status: 'skip' }
   | { status: 'error'; message: string }
-  | { status: 'pending' }
+  | { status: 'pending'; message: string }
   | { status: 'ok'; payload: Record<string, string | boolean> };
+
+// How long the address check may take before the checkout goes on without it.
+export const VERIFY_TIMEOUT_MS = 6000;
+
+// Shown beside the pay buttons while the suggestion waits for a choice.
+export const SUGGESTION_PENDING_MESSAGE =
+  'We tidied up your Songdeck address above. Choose one there, or press the button again to keep what you typed.';
 
 function q(root: HTMLElement, name: string): HTMLInputElement | HTMLSelectElement | null {
   return root.querySelector(`[name="${name}"]`);
@@ -97,6 +116,7 @@ export function wireShippingReset(root: HTMLElement): void {
   root.querySelectorAll<HTMLElement>('[name^="shipping_"]').forEach((el) => {
     const reset = () => {
       root.removeAttribute('data-ship-confirmed');
+      root.removeAttribute('data-ship-asked');
       const slot = root.querySelector('[data-slot="gift-verify"]');
       if (slot) slot.innerHTML = '';
     };
@@ -105,7 +125,8 @@ export function wireShippingReset(root: HTMLElement): void {
   });
 }
 
-function renderSuggestion(root: HTMLElement, suggestion: Suggestion, resubmit: () => void): void {
+// Shows the suggestion; false when the page has no place for it.
+function renderSuggestion(root: HTMLElement, suggestion: Suggestion, resubmit: () => void): boolean {
   const slot = root.querySelector('[data-slot="gift-verify"]');
   const oneLine =
     (suggestion.formatted && suggestion.formatted.trim()) ||
@@ -119,13 +140,8 @@ function renderSuggestion(root: HTMLElement, suggestion: Suggestion, resubmit: (
       .map((s) => (s ?? '').trim())
       .filter(Boolean)
       .join(', ');
-  if (!slot) {
-    // No place to show the suggestion — don't trap the buyer; just proceed.
-    root.setAttribute('data-ship-confirmed', '1');
-    root.setAttribute('data-ship-verified', '0');
-    resubmit();
-    return;
-  }
+  // No place to show the suggestion: don't trap the buyer, go on as typed.
+  if (!slot) return false;
   slot.innerHTML = `
     <div style="margin-top:10px;padding:12px 14px;border:1px solid rgba(0,0,0,0.18);border-radius:10px;background:rgba(255,255,255,0.55);">
       <p style="margin:0 0 6px;font-size:13px;opacity:0.75;">We tidied up your address — use this?</p>
@@ -145,15 +161,66 @@ function renderSuggestion(root: HTMLElement, suggestion: Suggestion, resubmit: (
     if (suggestion.country) setVal(root, 'shipping_country', suggestion.country.toUpperCase());
     root.setAttribute('data-ship-confirmed', '1');
     root.setAttribute('data-ship-verified', '1');
+    root.removeAttribute('data-ship-asked');
     slot.innerHTML = '';
     resubmit();
   });
   slot.querySelector('[data-dg="keep"]')?.addEventListener('click', () => {
     root.setAttribute('data-ship-confirmed', '1');
     root.setAttribute('data-ship-verified', '0');
+    root.removeAttribute('data-ship-asked');
     slot.innerHTML = '';
     resubmit();
   });
+  root.setAttribute('data-ship-asked', '1');
+  try {
+    (slot as HTMLElement).scrollIntoView({ block: 'center' });
+  } catch {
+    // An old browser that only takes a boolean: show it at the top instead.
+    try { (slot as HTMLElement).scrollIntoView(); } catch {}
+  }
+  return true;
+}
+
+// The address check, bounded: an answer that takes longer than `timeoutMs`
+// (or never comes) counts as no answer, and the checkout ships what was typed.
+async function verifyAddress(fields: ShippingFields, timeoutMs: number): Promise<{
+  needsConfirmation?: boolean;
+  suggestion?: Suggestion | null;
+  configured?: boolean;
+  ok?: boolean;
+} | null> {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      try { controller?.abort(); } catch {}
+      resolve(null);
+    }, timeoutMs);
+  });
+  const call = (async () => {
+    try {
+      const res = await fetch('/api/courses/verify-address', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fields),
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      return (await res.json()) as {
+        needsConfirmation?: boolean;
+        suggestion?: Suggestion | null;
+        configured?: boolean;
+        ok?: boolean;
+      };
+    } catch {
+      return null;
+    }
+  })();
+  try {
+    return await Promise.race([call, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 // The gate the checkout runs before submitting while the gift panel is live.
@@ -161,7 +228,13 @@ function renderSuggestion(root: HTMLElement, suggestion: Suggestion, resubmit: (
 // (a suggestion was shown; its buttons call `resubmit`), or 'ok' with the payload.
 export async function resolveShipping(
   root: HTMLElement,
-  opts: { billingCountry: string; first: string; last: string; resubmit: () => void },
+  opts: {
+    billingCountry: string;
+    first: string;
+    last: string;
+    resubmit: () => void;
+    timeoutMs?: number;
+  },
 ): Promise<ShippingResult> {
   const s = read(root, opts.billingCountry);
 
@@ -177,29 +250,29 @@ export async function resolveShipping(
   }
 
   if (root.getAttribute('data-ship-confirmed') !== '1') {
-    let data: {
-      needsConfirmation?: boolean;
-      suggestion?: Suggestion | null;
-      configured?: boolean;
-      ok?: boolean;
-    } | null = null;
-    try {
-      const res = await fetch('/api/courses/verify-address', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(s),
-      });
-      data = await res.json();
-    } catch {
-      // Fail open — if the check can't run, ship what the buyer typed.
-      data = null;
+    // Pressed again with the suggestion still open: the buyer goes on with
+    // what they typed, as "Keep what I entered" does.
+    if (root.getAttribute('data-ship-asked') === '1') {
+      root.removeAttribute('data-ship-asked');
+      root.setAttribute('data-ship-confirmed', '1');
+      root.setAttribute('data-ship-verified', '0');
+      const slot = root.querySelector('[data-slot="gift-verify"]');
+      if (slot) slot.innerHTML = '';
+    } else {
+      // Fail open: no answer, a slow answer or an error ships what was typed.
+      const data = await verifyAddress(s, opts.timeoutMs ?? VERIFY_TIMEOUT_MS);
+      if (
+        data && data.needsConfirmation && data.suggestion &&
+        renderSuggestion(root, data.suggestion, opts.resubmit)
+      ) {
+        return { status: 'pending', message: SUGGESTION_PENDING_MESSAGE };
+      }
+      root.setAttribute('data-ship-confirmed', '1');
+      root.setAttribute(
+        'data-ship-verified',
+        data && data.configured && !data.needsConfirmation ? (data.ok ? '1' : '0') : '0',
+      );
     }
-    if (data && data.needsConfirmation && data.suggestion) {
-      renderSuggestion(root, data.suggestion, opts.resubmit);
-      return { status: 'pending' };
-    }
-    root.setAttribute('data-ship-confirmed', '1');
-    root.setAttribute('data-ship-verified', data && data.configured ? (data.ok ? '1' : '0') : '0');
   }
 
   return {

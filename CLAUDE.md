@@ -652,6 +652,15 @@ ran at all. Three pieces now, all site-wide:
   **`client.checkout.blocked`** (form, page, address typed, browser). **Mark every new
   script-only checkout form**; don't mark a form that should submit natively (the Forgiveness
   form, which now posts to its checkout without a script).
+- **A pay button always answers** (16 Dec 2026, after a buyer on `/courses/12-week` pressed both
+  buttons in the Songdeck gift's hour and nothing happened): Google's "use this address?" box
+  sat in the gift panel far above the buttons and every press only showed it again. Now
+  `resolveShipping` ([`deck-gift-shipping.ts`](src/lib/client/deck-gift-shipping.ts)) scrolls
+  the box into view and returns a message for beside the buttons, a second press keeps what was
+  typed, and the check gives up after 6 s (Google's call on the server after 4.5 s), failing
+  open. `TWRegister` and `CCRegister` say "Checking your address…" while it runs; the 12-week
+  form also restores its buttons on any error in its own script and reports it as
+  `client.checkout.blocked` (form `twelve-week-script`). Tests: `tests/checkout-buttons.test.mjs`.
 
 ## Typography law — inline italics must be sized UP
 
