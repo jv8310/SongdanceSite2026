@@ -28,6 +28,7 @@ import {
 } from './paid-handler';
 import { setSubscriptionCancelAtPeriodEnd } from '../registrations/stripe';
 import { notifyCourseOrder, type OrderEnv } from '../orders/notification';
+import { countsAsInstallment } from '../payments/installment-schedule';
 
 // The union of everything the fulfilment side effects need: the Drip handoff
 // (CoursePaidHandlerEnv) and the SD-ORDER notification (OrderEnv). The worker's
@@ -115,6 +116,45 @@ export async function recordCourseInvoiceIfNew(
     .bind(invoiceId)
     .first<{ one: number }>();
   if (already) return false;
+
+  // Every installment of a fixed plan is already recorded: this invoice is the
+  // remainder of a final period Stripe billed short, or a charge made by hand
+  // in Stripe (installment-schedule.ts, countsAsInstallment). Remember it, so no
+  // later caller records it either, but never count it as installment N+1.
+  if (!countsAsInstallment(courseReg)) {
+    await logEvent(env.DB, {
+      registration_id: null,
+      kind: 'course.installment.recorded',
+      source: 'system',
+      external_id: invoiceId,
+      payload: {
+        course_registration_id: courseReg.id,
+        invoice_id: invoiceId,
+        payment_intent: paymentIntent,
+        amount_paid: amountPaid ?? null,
+        counted: false,
+        reason: 'beyond_plan',
+        installments_paid: courseReg.installments_paid,
+        installments_total: courseReg.installments_total,
+      },
+    });
+    await logEvent(env.DB, {
+      registration_id: null,
+      kind: 'course.installment.beyond_plan',
+      source: 'stripe',
+      payload: {
+        course_registration_id: courseReg.id,
+        invoice_id: invoiceId,
+        amount_paid: amountPaid ?? null,
+      },
+    });
+    if (courseReg.status === 'refunded' || courseReg.status === 'cancelled') {
+      await closePlanAtGateway(env as any, courseReg.id, 'charged_after_close');
+    } else {
+      await stopSubscriptionAtPeriodEnd(env, courseReg.id);
+    }
+    return false;
+  }
 
   const wasFirstPayment = courseReg.installments_paid === 0;
   // Same guard as the PayPal recorder: a charge on a plan already closed here.
