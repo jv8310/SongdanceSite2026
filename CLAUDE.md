@@ -527,8 +527,9 @@ announcement follow.
   `general`, never in a cost per registration or a session's cost (both `computeStats` and
   `computeWorkshopPerformance` set it aside as `forgivenessAdSpendEurMinor` /
   `forgivenessSpendEurMinor`; the headline spend lines say "· €N Forgiveness"). It is measured on
-  its own in the **Forgiveness box at the top of `/ads`** (it was on `/admin/stats` too until
-  16 Dec 2026, when Jacob had it taken off there: the course is no longer on sale)
+  its own in the **Forgiveness box** — **shown nowhere since 16–17 Dec 2026** (Jacob had it
+  taken off `/admin/stats` and `/ads`: the course is no longer on sale; the files stay, so it
+  can go back on a page for a next run)
   ([`forgiveness-report.ts`](src/lib/ads/forgiveness-report.ts) +
   [`ForgivenessBox.astro`](src/components/admin/ForgivenessBox.astro)): sales (free places and full
   refunds apart), revenue net of VAT with the bumps, ad spend (prospecting · retargeting), profit,
