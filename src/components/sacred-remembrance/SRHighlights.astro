@@ -1,0 +1,61 @@
+---
+import { SR_MAX_GUESTS } from '../../lib/registrations/sacred-remembrance';
+
+const highlights = [
+  {
+    icon: 'ph-fire-simple',
+    title: 'A Ganga Aarti of our own',
+    body: 'The fire offering to the river at dusk, held for our group alone at the house where we stay, with its own priest.',
+  },
+  {
+    icon: 'ph-music-notes-simple',
+    title: 'Mantra at the source',
+    body: 'A grounding chant on the first evening, kirtan through the week, and the Purnamadah mantra to close the circle.',
+  },
+  {
+    icon: 'ph-user-sound',
+    title: 'Sounding by the river',
+    body: 'Sounding is not singing. One tone, the tone of what is here, with the Ganga moving past.',
+  },
+  {
+    icon: 'ph-waveform',
+    title: 'Nada Yoga and sound',
+    body: 'An evening of Nada Yoga, the yoga of sound. Yoga nidra with a sound bath. Yoga and breathwork to live sound.',
+  },
+  {
+    icon: 'ph-flower-lotus',
+    title: 'Three days of ashram life',
+    body: 'Prayer, pranayama, meditation, silent meals, karma yoga, philosophy and hatha yoga at Swami Rama Sadhaka Grama.',
+  },
+  {
+    icon: 'ph-users-three',
+    title: 'A small circle',
+    body: `${SR_MAX_GUESTS} travellers, and for the first days a riverside house that is ours alone.`,
+  },
+];
+---
+
+<section class="sr-section sr-section--paper2" id="what-it-is">
+  <div class="sr-wrap">
+    <div class="sr-highlights-head">
+      <span class="sr-eyebrow sr-eyebrow--center">What the week holds</span>
+      <h2 class="sr-h2 sr-reveal">River, temple, <em>ashram</em></h2>
+    </div>
+
+    <div class="sr-hl-grid">
+      {highlights.map((h) => (
+        <article class="sr-hl-card">
+          <div class="sr-hl-ico"><i class={`ph-light ${h.icon}`}></i></div>
+          <h3>{h.title}</h3>
+          <p>{h.body}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="sr-center-cta">
+      <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg">
+        Reserve your place <i class="ph-light ph-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</section>

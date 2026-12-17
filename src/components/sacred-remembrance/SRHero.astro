@@ -1,0 +1,36 @@
+---
+import { SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../../lib/registrations/sacred-remembrance';
+---
+
+<header class="sr-hero" id="top">
+  <div class="sr-hero-bg" aria-hidden="true">
+    <img src="/images/sacred-remembrance/ganga-dusk.webp" alt="" fetchpriority="high" />
+  </div>
+  <div class="sr-hero-inner sr-wrap">
+    <img class="sr-hero-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+    <p class="sr-hero-eyebrow">Pilgrimage · {SR_WHEN} · {SR_WHERE}</p>
+    <h1 class="sr-hero-head">
+      Sacred
+      <span class="sr-underline">
+        <em>Remembrance</em>
+        <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M4 12 C 60 4, 110 17, 170 10 S 290 5, 396 11" />
+        </svg>
+      </span>
+    </h1>
+    <p class="sr-hero-sub">A journey to the motherland of sound.</p>
+    <div class="sr-hero-when">
+      <span>Seven days on the banks of the Ganga</span>
+      <span class="dot"></span>
+      <span>A riverside house, then an ashram</span>
+      <span class="dot"></span>
+      <span>{SR_MAX_GUESTS} travellers</span>
+    </div>
+    <div class="sr-hero-cta-row">
+      <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg" aria-label="Reserve your place on Sacred Remembrance">
+        Reserve your place <i class="ph-light ph-arrow-right"></i>
+      </a>
+      <a href="#why" class="sr-btn sr-btn--ghost sr-btn--lg">The journey</a>
+    </div>
+  </div>
+</header>

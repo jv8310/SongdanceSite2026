@@ -114,7 +114,13 @@ export function rowToCard(row: EventRow): EventCard {
     status: row.status,
     summary: row.summary,
     href: row.href,
-    imageUrl: row.image_key ? `/media/${row.image_key}` : null,
+    // An R2 key (the usual case) is served from /media; a key that starts with
+    // a slash is a file shipped with the site (public/), used as it is.
+    imageUrl: row.image_key
+      ? row.image_key.startsWith('/')
+        ? row.image_key
+        : `/media/${row.image_key}`
+      : null,
     productSlug: row.product_slug,
     bookedPercent: null, // filled in by listPublicEvents for linked products
     ongoing: row.ongoing === 1,

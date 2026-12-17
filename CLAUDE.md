@@ -1928,6 +1928,65 @@ is the one place to change.
   `email_sends` (labelled on `/admin/emails/stats`). Sequence mail is from
   `MARKETING_FROM` (Jacob); confirmations from the transactional sender.
 
+## Sacred Remembrance — India, February 2027 (a retreat in US dollars)
+
+`/retreats/sacred-remembrance` (short: `/sacred-remembrance`, `/india`) sells **Sacred
+Remembrance: a pilgrimage and ashram immersion in Rishikesh, 23 February – 1 March 2027**,
+held by **Vandana Sharma** (The Resonant Collective, Florida; she trains in SVH with Jacob)
+with Selestine Overholser, offered by Songdance (Jacob, 17 Dec 2026). The Dolphin & Sound
+pattern: product `sacred-remembrance-2027` (migration 0118), rooms as tiers + inventory units,
+"free until paid", the waiting list, the balance link. One file holds the facts the page, the
+form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/lib/registrations/sacred-remembrance.ts).
+
+- **Jacob's decisions**: base price **US$2,222, charged in USD**; a **15% deposit**; **no VAT**
+  (`vat_rate 0.0`, held in India, like the boat in Egypt); **14 guests**; room prices in steps
+  of $222; **no private room** ("don't have the capacity"), so every place is one of two
+  sharing a room.
+- **Rooms**: three nights at **Sri Bhagvatam** (Laxman Jhula, the whole house is the group's),
+  three at the ashram **Swami Rama Sadhaka Grama** (part of every price, no inventory). The
+  seven double rooms are sold by the place (`shared_tier_id`, no `solo_tier_id`): Deluxe,
+  mountain view (Rama, Kalki) **$2,222**; Super Deluxe, Ganga view (Parshurama, Vamana)
+  **$2,444**; Suites, Ganga view (Matsya, Kurma, Krishna) **$2,666**. The eighth room, the
+  **Buddha** royal suite (sleeps three), is the team's: `status 'reserved'`, never sold. To
+  sell it after all, set it to available on `/admin/retreats/sacred-remembrance-2027`. What is
+  charged is the tier's price in the database; `priceUsd` / `label` in the facts file are what
+  the static page prints, and `tests/sacred-remembrance.test.mjs` keeps the two the same.
+- **Checkout** (`/api/registrations/sacred-remembrance-checkout`): the dolphin checkout with the
+  deposit at 15% (the form's default choice), every amount through `formatMoney` with the
+  product's currency, Company + VAT number, and **no bank transfer** (the Songdance account is
+  a euro account): card through Stripe, or PayPal. The balance date
+  (`SR_BALANCE_DUE_LABEL`, "by 23 January 2027") is a **default put in while building, to be
+  confirmed**; once it has passed, `srDepositOpen` is false, the form hides the deposit and
+  the checkout charges in full whatever was posted.
+- **The balance follows the booking's currency** (`balance.ts`, `balance-email.ts`,
+  `registrations/balance.astro`): the amount is printed with `formatMoney`, and for a booking
+  that is not in euros the bank-transfer block is left out of the email and the page
+  (`balanceOffersBankTransfer`), which then offer the online link alone. The euro retreats read
+  as before.
+- **The guest gets a confirmation from the site** ("Your place on Sacred Remembrance is
+  reserved", [`sacred-remembrance-email.ts`](src/lib/registrations/sacred-remembrance-email.ts),
+  from `notifyRetreatOrder`, so every first-payment path sends it; claim
+  `retreat-confirmation-<id>`, previewed on `/admin/emails`). Drip is cancelled, so without it
+  a retreat guest hears nothing. The other retreats have none yet.
+- **The page** (`src/components/sacred-remembrance/SR*.astro`, `src/styles/sacred-remembrance.css`,
+  everything under `.sr-site`, colours from the brand tokens): hero, Jacob's note "The
+  motherland of sound" (mantra and sounding as two doors), what the week holds, a plum band
+  with Vandana's line, the arc of the week, the Ganga Aarti on night, where we stay with the
+  room cards, photographs, guides, practical, questions, the form, the waiting list. Rules that
+  hold for its words: Vandana's phone number stays off the page; nobody from her circle is
+  named without Jacob's yes; a facilitator who is not confirmed is not promised; her programme's
+  phase names are left out (one of them is "Release"); what is still being arranged (a kirtan
+  at Neem Karoli Baba's ashram, the Kunjapuri sunrise) stands under the timeline as "hoped
+  for". "Included" lists only what her messages and the hotel's quote carry: lunch at the house
+  and airport transfers were not confirmed, so they are not promised.
+- **Photographs** are Vandana's own (her brief: real photography only, never generated), shipped
+  in `public/images/sacred-remembrance/`. Her folder holds **no picture of Sri Bhagvatam**, so
+  no image is captioned as the hotel. The `/events` card points at one of them: an `image_key`
+  that starts with `/` is a site path used as it is, anything else is still an R2 key under
+  `/media/` (`imageUrl` in `events/db.ts`).
+- **A new retreat's staff rows must be `host = 1`** here too (Vandana, Selestine), or they read
+  as guests in the intake and the capacity table.
+
 ## Retreat price — two discounts, neither of them a coupon
 
 A retreat has no coupon codes. A booking charged less than its tier price came

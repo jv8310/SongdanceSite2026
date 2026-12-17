@@ -81,6 +81,7 @@ export const OPEN_STATUSES: WaitlistStatus[] = ['waiting', 'invited'];
 export const RETREAT_PAGE_PATHS: Record<string, string> = {
   'ritual-of-belonging-2026': '/retreats/ritual-of-belonging',
   'dolphin-and-sound-2026': '/retreats/dolphin-and-sound',
+  'sacred-remembrance-2027': '/retreats/sacred-remembrance',
 };
 
 export function retreatPagePath(productSlug: string): string | null {

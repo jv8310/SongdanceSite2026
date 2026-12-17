@@ -104,6 +104,8 @@ const MOVED_URLS: Record<string, string> = {
   '/courses/songdeck': '/music/songdeck',
   '/ritual-of-belonging': '/retreats/ritual-of-belonging',
   '/dolphin-retreat': '/retreats/dolphin-and-sound',
+  '/sacred-remembrance': '/retreats/sacred-remembrance',
+  '/india': '/retreats/sacred-remembrance',
   '/workshop-deutsch': '/workshop/deutsch',
   // The stats dashboard covers the whole business (courses, music, ads), so it
   // moved out of the workshops nest (July 2026). Query string (filters) rides

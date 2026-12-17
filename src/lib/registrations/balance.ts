@@ -31,6 +31,7 @@ import {
 import { encodeCustomId, type PaymentProvider } from '../payments/provider';
 import { retreatPagePath } from './waitlist';
 import { buildBalancePayUrl } from './balance-link';
+import { formatMoney } from '../workshops/currency';
 import {
   BALANCE_REPLY_TO,
   balancePaymentReference,
@@ -67,10 +68,20 @@ const REPLY_TO = BALANCE_REPLY_TO;
 
 // The amount as the guest reads it in the email — exported so the pay page
 // prints the same string as the mail that sent them there.
-export function formatBalanceAmount(cents: number): string {
-  return `€${(cents / 100).toFixed(2).replace(/\.00$/, '')}`;
+//
+// In the booking's own currency: a retreat sold in US dollars (Sacred
+// Remembrance, India 2027) owes dollars, and "€1,888.70" there would be a
+// different sum. Euro bookings read exactly as before.
+export function formatBalanceAmount(cents: number, currency: string = 'EUR'): string {
+  return formatMoney(cents, currency);
 }
-const eur = formatBalanceAmount;
+
+// The Songdance account is a euro account in Belgium, so the bank transfer is
+// only offered for a balance in euros. Anything else is settled by the online
+// link, which charges the booking's own currency.
+export function balanceOffersBankTransfer(currency: string | null | undefined): boolean {
+  return (currency || 'EUR').toUpperCase() === 'EUR';
+}
 
 // What a balance charge needs to know about the booking: the retreat it is
 // for, the tier that priced it, and where a guest who backs out should land.
@@ -270,7 +281,8 @@ export async function sendBalanceInvite(
   const email = buildBalanceEmail({
     first_name: reg.first_name ?? (reg.name ? reg.name.split(' ')[0] : null),
     event_name: product.name,
-    amount_label: eur(balanceCents),
+    amount_label: formatBalanceAmount(balanceCents, product.currency),
+    bank_transfer: balanceOffersBankTransfer(product.currency),
     link,
     reference: balancePaymentReference(reg.id),
   });

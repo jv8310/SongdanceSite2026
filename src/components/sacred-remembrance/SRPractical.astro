@@ -1,0 +1,116 @@
+---
+// Practical information. "Included" lists only what Vandana's own messages
+// and the hotel's quote carry (lodging, breakfast and dinner at the house,
+// the ashram's meals, the programme). Lunch at the house and airport
+// transfers were not confirmed when this was written, so they are not
+// promised here.
+import {
+  SR_BALANCE_DUE_LABEL,
+  SR_DEPOSIT_PERCENT,
+  SR_MAX_GUESTS,
+  SR_ROOMS,
+  srUsd,
+} from '../../lib/registrations/sacred-remembrance';
+
+const included = [
+  'Six nights, two sharing a room: three at Sri Bhagvatam, three at the ashram',
+  'Breakfast and dinner at Sri Bhagvatam',
+  'The meals of the ashram',
+  'The whole programme: mantra, sounding, Nada Yoga, yoga and breathwork',
+  'The Ganga Aarti held for our group, and the fire ritual on the riverbank',
+  'Vandana and Selestine with you all week',
+];
+
+const notIncluded = [
+  'Flights to India, and the road from the airport to Rishikesh',
+  'Your visa for India. Most travellers apply for an e-visa online before they leave.',
+  'Travel insurance',
+  'Lunches during the days at the river house',
+  'Treatments at the house, offerings and personal expenses',
+];
+
+const fromPrice = srUsd(SR_ROOMS[0].priceUsd);
+---
+
+<section class="sr-section" id="practical">
+  <div class="sr-wrap">
+    <div class="sr-practical-head">
+      <span class="sr-eyebrow sr-eyebrow--center">Practical information</span>
+      <h2 class="sr-h2 sr-reveal">Everything you need <em>to know</em></h2>
+    </div>
+
+    <div class="sr-fact-grid">
+      <div class="sr-fact">
+        <h3><i class="ph-light ph-calendar-blank"></i> When</h3>
+        <p><strong>Arrival:</strong> Tuesday, 23 February 2027</p>
+        <p><strong>Departure:</strong> Monday, 1 March 2027</p>
+      </div>
+
+      <div class="sr-fact">
+        <h3><i class="ph-light ph-map-pin"></i> Where</h3>
+        <p><strong>Rishikesh</strong>, Uttarakhand, India</p>
+        <p>Sri Bhagvatam at Laxman Jhula, then Swami Rama Sadhaka Grama.</p>
+      </div>
+
+      <div class="sr-fact">
+        <h3><i class="ph-light ph-users-three"></i> Group</h3>
+        <p>
+          <strong>{SR_MAX_GUESTS} travellers</strong>, 18 and older. On your own, as a couple or
+          with a friend.
+        </p>
+      </div>
+
+      <div class="sr-fact sr-fact--wide">
+        <h3><i class="ph-light ph-check-circle"></i> Included</h3>
+        <ul class="sr-incl-list">
+          {included.map((it) => (<li>{it}</li>))}
+        </ul>
+      </div>
+
+      <div class="sr-fact sr-fact--wide">
+        <h3><i class="ph-light ph-airplane-tilt"></i> How to get there</h3>
+        <p>
+          Fly to <strong>Dehradun</strong> (Jolly Grant airport), usually by way of Delhi. From
+          there Rishikesh is under an hour by road. You book your own flights.
+        </p>
+        <p>
+          After you register we send you the arrival and departure times to aim for, and how to
+          get from the airport to the house.
+        </p>
+      </div>
+
+      <div class="sr-fact sr-fact--half">
+        <h3><i class="ph-light ph-tag"></i> Price</h3>
+        <div class="sr-price-row">
+          <span class="sr-price-amt">from {fromPrice}</span>
+          <span class="sr-price-unit">per person, in US dollars</span>
+        </div>
+        <ul class="sr-price-list">
+          {SR_ROOMS.map((r) => (
+            <li>
+              <span>{r.label}</span>
+              <strong>{srUsd(r.priceUsd)}</strong>
+            </li>
+          ))}
+        </ul>
+        <p style="margin-top:12px;">
+          Reserve with a {SR_DEPOSIT_PERCENT}% deposit and pay the rest {SR_BALANCE_DUE_LABEL}.
+          No VAT is added.
+        </p>
+      </div>
+
+      <div class="sr-fact sr-fact--half">
+        <h3><i class="ph-light ph-prohibit"></i> Not included</h3>
+        <ul class="sr-excl-list">
+          {notIncluded.map((it) => (<li>{it}</li>))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="sr-center-cta">
+      <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg">
+        Reserve your place <i class="ph-light ph-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</section>

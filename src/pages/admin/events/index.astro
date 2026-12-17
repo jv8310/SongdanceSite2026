@@ -80,7 +80,7 @@ function facilitatorsText(row: EventRow): string {
                 <div class="adm-event-top">
                   <div class="adm-event-thumb" data-img-dropzone title="Drag an image here, or click to choose">
                     {e.image_key ? (
-                      <img src={`/media/${e.image_key}`} alt="" />
+                      <img src={e.image_key.startsWith('/') ? e.image_key : `/media/${e.image_key}`} alt="" />
                     ) : (
                       <span class="adm-event-thumb-empty">drag image<br />or click</span>
                     )}

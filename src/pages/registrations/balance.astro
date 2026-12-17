@@ -23,6 +23,7 @@
 import Layout from '../../layouts/Layout.astro';
 import {
   BANK_TRANSFER,
+  balanceOffersBankTransfer,
   balancePaymentReference,
   createBalanceCheckout,
   formatBalanceAmount,
@@ -50,7 +51,9 @@ type Panel = {
   heading: string;
   lines: string[];
   // Present only while there is something to pay.
-  pay?: { amount: string; href: string; reference: string };
+  // `bank` is false for a balance that is not in euros (the Songdance account
+  // is a euro account): the page then offers the online checkout alone.
+  pay?: { amount: string; href: string; reference: string; bank: boolean };
   backHref: string;
   backLabel: string;
 };
@@ -108,12 +111,13 @@ if (!reg) {
           backLabel: 'back to the retreat page',
         };
   } else {
-    const amount = formatBalanceAmount(loaded.ctx.balanceCents);
+    const amount = formatBalanceAmount(loaded.ctx.balanceCents, loaded.ctx.product.currency);
     const payHref = `${Astro.url.pathname}?${BALANCE_TOKEN_PARAM}=${encodeURIComponent(token ?? '')}`;
     const pay = {
       amount,
       href: payHref,
       reference: balancePaymentReference(reg.id),
+      bank: balanceOffersBankTransfer(loaded.ctx.product.currency),
     };
 
     if (stay) {
@@ -138,8 +142,14 @@ if (!reg) {
           heading: `Your remaining balance — ${amount}`,
           lines: [
             `For ${loaded.ctx.product.name}. Nothing has been charged.`,
-            'The card checkout would not open just now. A bank transfer settles it either way, and the details are below.',
-            `You can also try the card again in a minute, or write to ${SUPPORT}.`,
+            ...(pay.bank
+              ? [
+                  'The card checkout would not open just now. A bank transfer settles it either way, and the details are below.',
+                  `You can also try the card again in a minute, or write to ${SUPPORT}.`,
+                ]
+              : [
+                  `The card checkout would not open just now. Please try the button below again in a minute, or write to ${SUPPORT}.`,
+                ]),
           ],
           pay,
           backHref,
@@ -164,6 +174,7 @@ const p = panel!;
 
     {p.pay && (
       <>
+        {p.pay.bank && (
         <section class="bal-bank">
           <h2>Bank transfer — preferred</h2>
           <dl>
@@ -178,11 +189,12 @@ const p = panel!;
             take the reference, your own name is enough.
           </p>
         </section>
+        )}
 
-        <p class="bal-or">Or pay online</p>
+        <p class="bal-or">{p.pay.bank ? 'Or pay online' : 'Pay online'}</p>
         <p><a class="bal-cta" href={p.pay.href}>Pay {p.pay.amount} &rarr;</a></p>
         <p class="bal-note">
-          Card, PayPal and the usual European methods. This button opens a fresh
+          Card{p.pay.bank ? ', PayPal and the usual European methods' : ' or PayPal'}. This button opens a fresh
           checkout every time, so it keeps working however long you leave it.
         </p>
       </>

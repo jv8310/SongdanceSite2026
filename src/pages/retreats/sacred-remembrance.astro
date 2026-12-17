@@ -1,0 +1,101 @@
+---
+// Sacred Remembrance — a pilgrimage and ashram immersion in Rishikesh, India,
+// 23 February – 1 March 2027. Offered by Songdance, held by Vandana Sharma
+// and Selestine Overholser. The facts (dates, rooms, deposit) live in
+// src/lib/registrations/sacred-remembrance.ts; see CLAUDE.md, "Sacred
+// Remembrance".
+import '../../styles/sacred-remembrance.css';
+import Layout from '../../layouts/Layout.astro';
+import SRNav from '../../components/sacred-remembrance/SRNav.astro';
+import SRHero from '../../components/sacred-remembrance/SRHero.astro';
+import SRWhy from '../../components/sacred-remembrance/SRWhy.astro';
+import SRHighlights from '../../components/sacred-remembrance/SRHighlights.astro';
+import SRLyric from '../../components/sacred-remembrance/SRLyric.astro';
+import SRArc from '../../components/sacred-remembrance/SRArc.astro';
+import SRAarti from '../../components/sacred-remembrance/SRAarti.astro';
+import SRStay from '../../components/sacred-remembrance/SRStay.astro';
+import SRGallery from '../../components/sacred-remembrance/SRGallery.astro';
+import SRGuides from '../../components/sacred-remembrance/SRGuides.astro';
+import SRPractical from '../../components/sacred-remembrance/SRPractical.astro';
+import SRFAQ from '../../components/sacred-remembrance/SRFAQ.astro';
+import SRRegister from '../../components/sacred-remembrance/SRRegister.astro';
+import SRFooter from '../../components/sacred-remembrance/SRFooter.astro';
+import RetreatWaitlist from '../../components/RetreatWaitlist.astro';
+import DiscoverMore from '../../components/DiscoverMore.astro';
+import {
+  SR_PAGE_PATH,
+  SR_PRODUCT_SLUG,
+  SR_ROOMS,
+  SR_WHEN,
+  SR_WHERE,
+} from '../../lib/registrations/sacred-remembrance';
+---
+
+<Layout
+  title="Sacred Remembrance — A Pilgrimage & Ashram Immersion in India, 2027 | Songdance"
+  description="Seven days on the banks of the Ganga in Rishikesh, 23 February – 1 March 2027, with Vandana Sharma: mantra at the source, sounding by the river, a Ganga Aarti of our own and three days of ashram life. 14 travellers, from $2,222."
+  image="/images/sacred-remembrance/ganga-dusk.webp"
+>
+  <div class="sr-site">
+    <SRNav />
+    <SRHero />
+    <SRWhy />
+    <SRHighlights />
+    <SRLyric />
+    <SRArc />
+    <SRAarti />
+    <SRStay />
+    <SRGallery />
+    <div class="sr-divider-wrap" aria-hidden="true">
+      <svg class="sr-divider" viewBox="0 0 520 22" preserveAspectRatio="none">
+        <path d="M3 12 C 46 3, 88 19, 132 11 S 214 4, 262 12 S 348 20, 396 10 S 478 6, 517 13" />
+      </svg>
+    </div>
+    <SRGuides />
+    <SRPractical />
+    <SRFAQ />
+    <SRRegister />
+    <RetreatWaitlist
+      product={SR_PRODUCT_SLUG}
+      when={`${SR_WHEN} · ${SR_WHERE}`}
+      noun="room"
+      tiers={SR_ROOMS.map((r) => ({ slug: r.slug, label: r.label }))}
+    />
+    <DiscoverMore currentHref={SR_PAGE_PATH} />
+    <SRFooter />
+  </div>
+</Layout>
+
+<script>
+  // Selective scroll reveals: headlines and imagery only (the elements marked
+  // .sr-reveal). Without JavaScript, or with "reduce motion" on, everything
+  // simply shows: the stylesheet only hides .sr-reveal once this has marked
+  // the page as ready.
+  const root = document.querySelector('.sr-site');
+  const reduce =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (root && !reduce && 'IntersectionObserver' in window) {
+    const marks = Array.from(root.querySelectorAll('.sr-reveal')) as HTMLElement[];
+    const vh = window.innerHeight || 800;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('is-in');
+          io.unobserve(e.target);
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    );
+    marks.forEach((el) => {
+      // What is already on screen when the script starts stays as it is.
+      if (el.getBoundingClientRect().top < vh * 0.92) {
+        el.classList.add('is-in');
+        return;
+      }
+      io.observe(el);
+    });
+    root.classList.add('sr-reveals');
+  }
+</script>
