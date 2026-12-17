@@ -68,11 +68,19 @@ export type PlanAudit = {
     paidMinor: number;
     expectedMinor: number;
   }>;
+  // Paid invoices beyond the plan's length (a short final cycle's remainder,
+  // or a charge made by hand): never counted as installments.
+  extraInvoices: Array<{
+    id: string;
+    number: string | null;
+    date: string;
+    paidMinor: number;
+  }>;
   // Schedule health.
   cancelAt: number | null;
   correctCancelAt: number | null;
   scheduleOk: boolean;
-  issues: string[]; // 'unrecorded' | 'undercharged' | 'schedule'
+  issues: string[]; // 'unrecorded' | 'undercharged' | 'extra' | 'schedule'
   error?: string;
 };
 
@@ -198,6 +206,7 @@ export async function auditStripeInstallmentPlans(
       expectedChargedMinor: 0,
       shortfallMinor: 0,
       shortInvoices: [],
+      extraInvoices: [],
       cancelAt: null,
       correctCancelAt: null,
       scheduleOk: true,
@@ -215,15 +224,21 @@ export async function auditStripeInstallmentPlans(
 
       base.settled = invoices.length;
       base.chargedMinor = invoices.reduce((s, inv) => s + inv.amount_paid, 0);
-      base.expectedChargedMinor = perInstallment * invoices.length;
+      // Invoices past the plan's length are not installments: the remainder of
+      // a final period Stripe billed short (a stop set inside it, then moved to
+      // the period end), or a charge made by hand. installment-schedule.ts.
+      const planInvoices = invoices.slice(0, total);
+      const extraInvoices = invoices.slice(total);
+      base.expectedChargedMinor = perInstallment * planInvoices.length;
 
       // Per-cycle shortfall. Only under-payment counts: invoice 1 legitimately
       // carries any one-off order bumps bought at checkout, so it can be larger
       // than one installment without anything being wrong.
-      for (const inv of invoices) {
+      let shortGross = 0;
+      for (const inv of planInvoices) {
         const short = perInstallment - inv.amount_paid;
         if (short > 1) {
-          base.shortfallMinor += short;
+          shortGross += short;
           base.shortInvoices.push({
             id: inv.id,
             number: inv.number,
@@ -233,8 +248,21 @@ export async function auditStripeInstallmentPlans(
           });
         }
       }
+      for (const inv of extraInvoices) {
+        base.extraInvoices.push({
+          id: inv.id,
+          number: inv.number,
+          date: new Date(inv.created * 1000).toISOString().slice(0, 10),
+          paidMinor: inv.amount_paid,
+        });
+      }
+      // A remainder charge pays back what the short cycle left out, so only
+      // what is still missing after it is a shortfall.
+      const extraGross = extraInvoices.reduce((s, inv) => s + inv.amount_paid, 0);
+      base.shortfallMinor = Math.max(0, shortGross - extraGross);
       if (base.shortfallMinor > 0) base.issues.push('undercharged');
-      if (base.settled > base.recorded) base.issues.push('unrecorded');
+      if (extraInvoices.length > 0) base.issues.push('extra');
+      if (planInvoices.length > base.recorded) base.issues.push('unrecorded');
 
       // Schedule: cancel_at must sit exactly on the boundary after the last
       // installment. Only meaningful while the plan still has charges to come.
@@ -273,7 +301,7 @@ export async function auditStripeInstallmentPlans(
       totalShortfallByCurrency[p.currency] =
         (totalShortfallByCurrency[p.currency] ?? 0) + p.shortfallMinor;
     }
-    unrecordedInstallments += Math.max(0, p.settled - p.recorded);
+    unrecordedInstallments += Math.max(0, Math.min(p.settled, p.expectedTotal) - p.recorded);
   }
 
   // Problems first, then the plans that are fine.

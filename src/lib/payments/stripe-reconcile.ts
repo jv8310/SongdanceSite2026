@@ -30,9 +30,11 @@
 // that invoice (the plans created before the fix were charging ~30-50% of the
 // final installment); past the boundary, it bills one more time. Every open plan
 // we touch gets its cancel_at re-pinned to `billing_cycle_anchor + N months`
-// (N = the effective plan length, honouring an admin-scheduled early stop), so
-// live plans created under the old math are corrected before their final
-// invoice is generated.
+// (N = the effective plan length, honouring an admin-scheduled early stop), and
+// since December 2026 a third pass checks EVERY live plan's stop once, healthy
+// ones included — until then a plan the webhook kept up to date was never
+// touched, so plans bought before the July fix still prorated their final
+// installment (C-316; see installment-schedule.ts).
 //
 // SAFETY. Read-only against Stripe except for that cancel_at repair (which can
 // only ever move the stop TO the correct boundary — it never extends a plan
@@ -65,7 +67,8 @@ import {
   recordCourseInvoiceIfNew,
   type StripeCourseFulfillEnv,
 } from '../courses/stripe-fulfill';
-import { logEvent } from '../registrations/db';
+import { logEvent, logEventSafe } from '../registrations/db';
+import { decideScheduleRepair } from './installment-schedule';
 
 export type StripeReconcileEnv = StripeCourseFulfillEnv & {
   STRIPE_SECRET_KEY?: string;
@@ -92,9 +95,6 @@ const DEFAULT_CAP = 25;
 // immediately; a couple of days' grace keeps a healthy plan out of the sweep
 // while still catching a stall on the next tick.
 const OVERDUE_GRACE_DAYS = 2;
-// cancel_at within this many seconds of the correct boundary is left alone
-// (clock/rounding noise, not drift).
-const SCHEDULE_TOLERANCE_S = 120;
 
 // Stripe's live Subscription.status enum — the values we're willing to mirror
 // onto the row. (We deliberately never let the sweep apply 'canceled' /
@@ -234,102 +234,54 @@ async function recordSettledInvoices(
   return recorded;
 }
 
-// Does this cancel_at look like one of the two timestamps the old (buggy)
-// scheduling math produced?
-//
-// This test is what makes the repair safe to run unattended. A cancel_at we
-// don't recognise may be a deliberate stop the owner set by hand in the Stripe
-// dashboard, and pushing that one out to the plan's full length would re-enable
-// charges they cancelled. So we only ever correct a timestamp that is
-// recognisably the bug:
-//
-//   • checkout   — `subscription created + ((N-1)×30 + 15) days`, set by the
-//     webhook from its own clock a beat after the subscription was created
-//     (hence the generous upper tolerance);
-//   • admin stop — `paid_at + (total-1) months + 15 days`, the same "a fortnight
-//     after the last charge" idea in installment-cancel.ts.
-//
-// Both sit ~10-16 days inside the final billing period, nowhere near the correct
-// boundary, so the tolerance windows can't collide with a healthy schedule.
-function looksLikeLegacyCancelAt(
-  cancelAt: number,
-  anchorUnix: number,
-  paidAtUnix: number | null,
-  fullTotal: number,
-  effTotal: number,
-): boolean {
-  const near = (base: number) => cancelAt >= base - 60 && cancelAt <= base + 1800;
-  if (near(anchorUnix + ((fullTotal - 1) * 30 + 15) * 86400)) return true;
-  if (
-    paidAtUnix != null &&
-    near(addMonthsUnix(paidAtUnix, effTotal - 1) + 15 * 86400)
-  ) {
-    return true;
-  }
-  return false;
-}
+// What one schedule check did: 'repaired' (Stripe changed), 'ok' (the stop was
+// right, or the plan no longer needs one), 'left' (a stop we did not make and
+// cannot recognise: a human's, never moved). The rules are pure, in
+// installment-schedule.ts (decideScheduleRepair).
+type ScheduleOutcome = 'repaired' | 'ok' | 'left';
 
 // Re-pin the subscription's cancel_at to the billing boundary after the plan's
-// last installment. Returns true if Stripe was actually changed.
+// last installment.
 async function repairSchedule(
   env: StripeReconcileEnv,
   row: CourseRegistration,
   subscriptionId: string,
-): Promise<boolean> {
+): Promise<ScheduleOutcome> {
   const fresh = (await getCourseRegistrationById(env.DB, row.id)) ?? row;
+  if (fresh.installments_total <= 1) return 'ok';
+  if (fresh.status === 'refunded') return 'ok';
   const total = effectiveTotal(fresh);
-  if (fresh.installments_total <= 1) return false;
-  if (fresh.status === 'refunded') return false;
 
   const sub = await retrieveSubscriptionWithLatestInvoice(
     env.STRIPE_SECRET_KEY as string,
     subscriptionId,
   );
-  // Nothing to schedule on a subscription that has already stopped, and never
-  // touch one the owner has explicitly told Stripe to end at the period end.
-  if (sub.status === 'canceled' || sub.status === 'incomplete_expired') {
-    return false;
-  }
-  if (sub.cancel_at_period_end) return false;
-  if (!sub.billing_cycle_anchor) return false;
+  const paidAtUnix = fresh.paid_at ? Math.floor(Date.parse(fresh.paid_at) / 1000) : NaN;
+  const decision = decideScheduleRepair({
+    subStatus: sub.status,
+    cancelAt: sub.cancel_at ?? null,
+    cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+    anchorUnix: sub.billing_cycle_anchor ?? null,
+    installmentsPaid: fresh.installments_paid,
+    installmentsTotal: fresh.installments_total,
+    effectiveTotal: total,
+    paidAtUnix: Number.isFinite(paidAtUnix) ? paidAtUnix : null,
+    nowUnix: Math.floor(Date.now() / 1000),
+  });
 
-  // The plan has taken everything it owes. If Stripe already has a stop
-  // scheduled, leave it exactly as it is — it will end on its own, and moving
-  // a live subscription's end date buys nothing once the money is in. Only a
-  // plan with no stop at all needs one, at the current period end
-  // (proration-free, and valid where a past timestamp would be rejected).
-  if (fresh.installments_paid >= total) {
-    if (sub.cancel_at != null) return false;
+  if (decision.action === 'ok') return 'ok';
+  if (decision.action === 'leave') return 'left';
+  if (decision.action === 'period_end') {
     await setSubscriptionCancelAtPeriodEnd(
       env.STRIPE_SECRET_KEY as string,
       subscriptionId,
     );
-    return true;
-  }
-
-  const correct = addMonthsUnix(sub.billing_cycle_anchor, total);
-  if (correct <= Math.floor(Date.now() / 1000) + 60) return false;
-  if (sub.cancel_at != null) {
-    if (Math.abs(sub.cancel_at - correct) <= SCHEDULE_TOLERANCE_S) return false;
-    // Only correct a stop we can positively identify as the old math's — see
-    // looksLikeLegacyCancelAt. Anything else is left for a human.
-    const paidAtUnix = fresh.paid_at ? Math.floor(Date.parse(fresh.paid_at) / 1000) : null;
-    if (
-      !looksLikeLegacyCancelAt(
-        sub.cancel_at,
-        sub.billing_cycle_anchor,
-        Number.isFinite(paidAtUnix as number) ? paidAtUnix : null,
-        fresh.installments_total,
-        total,
-      )
-    ) {
-      return false;
-    }
+    return 'repaired';
   }
   await setSubscriptionCancelAt(
     env.STRIPE_SECRET_KEY as string,
     subscriptionId,
-    correct,
+    decision.at,
   );
   await logEvent(env.DB, {
     registration_id: null,
@@ -339,11 +291,62 @@ async function repairSchedule(
       course_registration_id: fresh.id,
       subscription_id: subscriptionId,
       was: sub.cancel_at,
-      now: correct,
+      now: decision.at,
       installments_total: total,
     },
   });
-  return true;
+  return 'repaired';
+}
+
+// Every live Stripe plan with charges still to come whose stop has not been
+// checked yet. The July 2026 repair only reached plans the sweep was already
+// polling (stranded or overdue), so a healthy plan bought under the old math
+// kept its prorating stop (see installment-schedule.ts). Each plan is checked
+// once per plan length (an admin early stop changes the length, and with it the
+// boundary): the check is remembered in `events`, so steady state costs one
+// query and no Stripe call.
+async function uncheckedScheduleRows(
+  db: D1Database,
+  dayModifier: string,
+  cap: number,
+): Promise<CourseRegistration[]> {
+  const res = await db
+    .prepare(
+      `SELECT * FROM course_registrations cr
+        WHERE provider = 'stripe'
+          AND status = 'paid'
+          AND installments_total > 1
+          AND installments_paid >= 1
+          AND installments_paid < COALESCE(MIN(cancel_after_installment, installments_total), installments_total)
+          AND stripe_subscription_id IS NOT NULL
+          AND COALESCE(subscription_status, 'active') NOT IN ('canceled', 'incomplete_expired')
+          AND created_at >= datetime('now', ?)
+          AND NOT EXISTS (
+            SELECT 1 FROM events e
+             WHERE e.kind = 'course.subscription.schedule_checked'
+               AND e.external_id = 'schedule-checked-' || cr.id || '-' ||
+                   COALESCE(MIN(cr.cancel_after_installment, cr.installments_total), cr.installments_total))
+        ORDER BY paid_at ASC
+        LIMIT ?`,
+    )
+    .bind(dayModifier, cap)
+    .all<CourseRegistration>();
+  return res.results ?? [];
+}
+
+async function markScheduleChecked(
+  db: D1Database,
+  row: CourseRegistration,
+  outcome: ScheduleOutcome,
+): Promise<void> {
+  const total = effectiveTotal(row);
+  await logEventSafe(db, {
+    registration_id: null,
+    kind: 'course.subscription.schedule_checked',
+    source: 'system',
+    external_id: `schedule-checked-${row.id}-${total}`,
+    payload: { course_registration_id: row.id, outcome, installments_total: total },
+  });
 }
 
 export async function reconcileStripeCourseOrders(
@@ -387,7 +390,7 @@ export async function reconcileStripeCourseOrders(
           // Status mirror is cosmetic; the money is already recorded.
         }
       }
-      if (await repairSchedule(env, row, subscriptionId)) {
+      if ((await repairSchedule(env, row, subscriptionId)) === 'repaired') {
         result.schedulesRepaired += 1;
       }
     } catch {
@@ -413,10 +416,28 @@ export async function reconcileStripeCourseOrders(
         result.subscriptions += 1;
         result.installments += recorded;
       }
-      if (await repairSchedule(env, row, subscriptionId)) {
+      if ((await repairSchedule(env, row, subscriptionId)) === 'repaired') {
         result.schedulesRepaired += 1;
       }
     } catch {
+      continue;
+    }
+  }
+
+  // ── Pass 3: every live plan's stop, checked once ──
+  // A healthy plan never enters passes 1 or 2, so this is the only place a
+  // plan bought under the old cancel_at math gets its stop moved before its
+  // final invoice prorates (installment-schedule.ts). Remembered per plan, so
+  // it costs nothing once every plan has been seen.
+  for (const row of await uncheckedScheduleRows(env.DB, openMod, cap)) {
+    const subscriptionId = row.stripe_subscription_id;
+    if (!subscriptionId) continue;
+    try {
+      const outcome = await repairSchedule(env, row, subscriptionId);
+      if (outcome === 'repaired') result.schedulesRepaired += 1;
+      await markScheduleChecked(env.DB, row, outcome);
+    } catch {
+      // Stripe unreadable this tick: not marked, so the next tick tries again.
       continue;
     }
   }

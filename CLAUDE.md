@@ -2815,6 +2815,25 @@ The rules now, all in [`src/lib/registrations/stripe.ts`](src/lib/registrations/
   (`looksLikeLegacyCancelAt`), so a stop the owner set by hand in the Stripe
   dashboard is never pushed back out.
 
+**The repair now reaches every plan** (December 2026, C-316). Until then it
+ran only on plans the reconcile was already polling (stuck at 0/N, or an
+installment two days overdue), so a healthy plan bought before 28 July 2026
+kept its old stop: its final period was billed short (C-316: CAD 72.58 of
+167.50), then `recordCourseInvoiceIfNew` flipped `cancel_at_period_end`, the
+stop moved to the period end and Stripe billed the rest a month later as a
+separate charge (CAD 94.92), which was counted as installment 4 of 3. Now a
+third pass checks **every** live plan with charges still to come once
+(remembered as `course.subscription.schedule_checked`, keyed on the row and its
+effective length), and the rules are pure in
+[`installment-schedule.ts`](src/lib/payments/installment-schedule.ts)
+(`decideScheduleRepair`, tested by `tests/installment-schedule.test.mjs`). **A
+paid invoice after the last installment is never counted** (`countsAsInstallment`):
+it is logged with `counted: false` and `course.installment.beyond_plan`, so
+`installments_paid` never exceeds `installments_total` on a fixed plan
+(migration 0117 brought the rows already at "4 of 3" back, leaving a
+`course.installment.count_capped` event each). The audit lists such a charge as
+**charge past the plan** and nets it against the short cycle it completes.
+
 **Audit** (`/admin/courses/future-revenue` → **🔎 Audit plans**,
 [`src/lib/payments/stripe-audit.ts`](src/lib/payments/stripe-audit.ts)):
 read-only, checks every Stripe plan against Stripe's own paid invoices and

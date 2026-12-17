@@ -647,6 +647,7 @@ const hasAtRisk = months.some((m) => m.atRiskEurMinor > 0);
     .fr-issue--undercharged { background: rgba(181,61,61,0.15); color: var(--adm-danger); }
     .fr-issue--unrecorded { background: rgba(196,128,31,0.18); color: var(--adm-warn); }
     .fr-issue--schedule { background: rgba(201,96,58,0.14); color: var(--adm-ember-deep); }
+    .fr-issue--extra { background: rgba(196,128,31,0.18); color: var(--adm-warn); }
     .fr-issue--ok { background: rgba(47,122,76,0.13); color: var(--adm-success); }
     .fr-audit-note { font-size:11.5px; color: var(--adm-mute); margin-top:3px; }
 
@@ -767,12 +768,18 @@ const hasAtRisk = months.some((m) => m.atRiskEurMinor > 0);
           ? `<span class="fr-issue fr-issue--undercharged">error</span> <span class="adm-sub">${esc(p.error)}</span>`
           : p.issues.length
             ? p.issues.map((i: string) => `<span class="fr-issue fr-issue--${i}">${
-                i === 'undercharged' ? 'under-charged' : i === 'unrecorded' ? 'not recorded' : 'stop date'
+                i === 'undercharged' ? 'under-charged'
+                  : i === 'unrecorded' ? 'not recorded'
+                  : i === 'extra' ? 'charge past the plan'
+                  : 'stop date'
               }</span>`).join('')
             : '<span class="fr-issue fr-issue--ok">ok</span>';
         const shortLines = p.shortInvoices.map((inv) =>
           `<div class="fr-audit-note">${esc(inv.number || inv.id)} · ${esc(inv.date)} · paid ${
             money(inv.paidMinor, p.currency)} of ${money(inv.expectedMinor, p.currency)}</div>`).join('');
+        const extraLines = (p.extraInvoices || []).map((inv) =>
+          `<div class="fr-audit-note">${esc(inv.number || inv.id)} · ${esc(inv.date)} · ${
+            money(inv.paidMinor, p.currency)} after the last installment</div>`).join('');
         const stops = p.scheduleOk
           ? day(p.cancelAt)
           : `<span class="fr-risk">${day(p.cancelAt)}</span>${
@@ -782,12 +789,14 @@ const hasAtRisk = months.some((m) => m.atRiskEurMinor > 0);
           <td><strong>${esc(p.name)}</strong><br /><span class="adm-sub" style="text-transform:none;letter-spacing:0;">${esc(p.email)}</span></td>
           <td>${esc(p.plan)}<div class="fr-audit-note">${money(p.perInstallmentMinor, p.currency)} / charge</div></td>
           <td>${p.recorded} / ${p.settled}${
-            p.settled > p.recorded ? ` <span class="fr-risk">(+${p.settled - p.recorded})</span>` : ''
+            Math.min(p.settled, p.expectedTotal) > p.recorded
+              ? ` <span class="fr-risk">(+${Math.min(p.settled, p.expectedTotal) - p.recorded})</span>`
+              : ''
           }<div class="fr-audit-note">of ${p.expectedTotal} · ${esc(p.subscriptionStatus || '—')}</div></td>
           <td class="num">${money(p.chargedMinor, p.currency)}<div class="fr-audit-note">expected ${money(p.expectedChargedMinor, p.currency)}</div></td>
           <td class="num">${p.shortfallMinor > 0 ? `<span class="fr-risk">${money(p.shortfallMinor, p.currency)}</span>${shortLines}` : '—'}</td>
           <td>${stops}</td>
-          <td>${badges}</td>
+          <td>${badges}${extraLines}</td>
         </tr>`;
       }
       return html + '</tbody></table>';
