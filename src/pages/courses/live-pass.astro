@@ -46,6 +46,7 @@ import {
   type LivePassMonths,
 } from '../../lib/courses/live-pass';
 import { loadLivePassStatus, type LivePassStatus } from '../../lib/courses/live-pass-plan';
+import { SANGHA_PAGE_PATH } from '../../lib/sangha/rules';
 
 export const prerender = false;
 
@@ -243,7 +244,7 @@ const features: { icon: string; title: string; body: string }[] = [
   {
     icon: 'ph-ticket',
     title: 'Every session in your months',
-    body: 'A pass runs from the day it starts until the same day 1, 3, 6 or 12 months later, and opens every Q&A and deepening session of that time. You see its last day before you pay.',
+    body: 'A pass runs from the day it starts until the same day 1, 3, 6 or 12 months later, and opens every Q&A, every deepening session and every Saturday Sangha of that time. You see its last day before you pay.',
   },
   {
     icon: 'ph-calendar-plus',
@@ -271,7 +272,11 @@ const upgradeBenefits: { icon: string; lead: string; rest: string }[] = [
 const faq: { q: string; a: string }[] = [
   {
     q: 'How long does a pass last?',
-    a: 'For its months: 1, 3, 6 or 12, counted from the day it starts. In that time every Q&A and deepening session it opens is yours to join, also in a week that holds two Q&As. Each month of your pass has its deepening session: when one falls just after your last day, it is still yours. You keep the replays of your sessions for 2 months.',
+    a: 'For its months: 1, 3, 6 or 12, counted from the day it starts. In that time every Q&A, deepening session and Saturday Sangha it opens is yours to join, also in a week that holds two Q&As. Each month of your pass has its deepening session: when one falls just after your last day, it is still yours. You keep the replays of your sessions for 2 months.',
+  },
+  {
+    q: 'Is the Saturday Sangha included?',
+    a: 'Yes. Once a month Karen Evans gathers the Songdance community for the Saturday Sangha, and every Sangha inside your pass’s months is yours, with no ticket to buy. That holds for every pass, the monthly too. Without a pass, a Sangha has a ticket of its own for one gathering.',
   },
   {
     q: 'I bought my pass as a number of sessions',
@@ -306,7 +311,7 @@ const faq: { q: string; a: string }[] = [
 
 <SiteLayout
   title="Live pass — the weekly Q&As and monthly deepening sessions"
-  description="Sound with us live: a pass for 1, 3, 6 or 12 months of Q&As and deepening sessions, or monthly until you cancel. For anyone whose course no longer includes the live sessions, or never did."
+  description="Sound with us live: a pass for 1, 3, 6 or 12 months of Q&As, deepening sessions and the monthly Saturday Sangha, or monthly until you cancel. For anyone whose course no longer includes the live sessions, or never did."
 >
   <main class="lp">
     {welcome && (
@@ -360,6 +365,7 @@ const faq: { q: string; a: string }[] = [
         <ul class="lp-hero-meta">
           <li><i class="ph-light ph-chats-circle" aria-hidden="true"></i> A live Q&amp;A every week</li>
           <li><i class="ph-light ph-moon-stars" aria-hidden="true"></i> A 2-hour deepening session every month</li>
+          <li><i class="ph-light ph-users-three" aria-hidden="true"></i> The Saturday Sangha with Karen Evans, every month</li>
           <li><i class="ph-light ph-play-circle" aria-hidden="true"></i> Replays for 2 months</li>
         </ul>
         <div class="lp-hero-actions">
@@ -406,6 +412,18 @@ const faq: { q: string; a: string }[] = [
           </article>
         ))}
       </div>
+      <a class="lp-sangha" href={SANGHA_PAGE_PATH}>
+        <span class="lp-sangha-text">
+          <span class="lp-sangha-eyebrow">New · included in every pass</span>
+          <span class="lp-sangha-title">The Saturday Sangha, <em>once a month</em></span>
+          <span class="lp-sangha-body">
+            Karen Evans gathers the Songdance community for a Saturday of exploration, expression and
+            discovery: the Sound of the Moment, conversation, free writing, movement. Every Sangha in
+            your pass’s months is yours, with no ticket to buy.
+          </span>
+        </span>
+        <span class="lp-sangha-more">About the Saturday Sangha <i class="ph-light ph-arrow-right" aria-hidden="true"></i></span>
+      </a>
     </section>
 
     <section class="lp-quote" aria-label="Sounding together">
@@ -563,6 +581,7 @@ const faq: { q: string; a: string }[] = [
                       <span class="lp-plan-holds">
                         <span><i class="ph-light ph-chats-circle" aria-hidden="true"></i> Every live Q&amp;A</span>
                         <span><i class="ph-light ph-moon-stars" aria-hidden="true"></i> A deepening session each month</span>
+                        <span><i class="ph-light ph-users-three" aria-hidden="true"></i> The Saturday Sangha each month</span>
                       </span>
                       <span class="lp-plan-dates" data-lp-dates={o.months} hidden={!datesLine(o.months)}>{datesLine(o.months)}</span>
                     </label>
@@ -577,7 +596,7 @@ const faq: { q: string; a: string }[] = [
                   <span class="lp-monthly-icon" aria-hidden="true"><i class="ph-light ph-repeat"></i></span>
                   <span class="lp-monthly-main">
                     <span class="lp-plan-len">Monthly <span class="lp-save lp-save--plain">Cancel any time</span></span>
-                    <span class="lp-monthly-desc">Every Q&amp;A and deepening session while it runs. Renews each month until you cancel.</span>
+                    <span class="lp-monthly-desc">Every Q&amp;A, deepening session and Saturday Sangha while it runs. Renews each month until you cancel.</span>
                     <span class="lp-plan-dates" data-lp-monthly-starts hidden={!monthlyStartsOn || monthlyRunning}>
                       {monthlyStartsOn ? `Starts ${fmtDay(monthlyStartsOn)} — nothing charged until then` : ''}
                     </span>
@@ -1279,6 +1298,21 @@ const faq: { q: string; a: string }[] = [
   .lp-feature-body { font-size: 15.5px; line-height: 1.6; color: var(--ink-soft); margin: 0; }
   @media (min-width: 640px) { .lp-features { grid-template-columns: 1fr 1fr; } }
   @media (min-width: 980px) { .lp-features { grid-template-columns: repeat(3, 1fr); } }
+
+  /* The Saturday Sangha: a plum card under the grid, on purpose not a seventh tile. */
+  .lp-sangha {
+    display: grid; gap: 22px; align-items: end; margin-top: 16px; padding: 34px 28px;
+    border-radius: 18px; background: var(--plum); color: var(--paper); text-decoration: none;
+    transition: background 480ms var(--ease, ease);
+  }
+  .lp-sangha:hover { background: #55294A; }
+  .lp-sangha-text { display: grid; gap: 10px; }
+  .lp-sangha-eyebrow { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ember-glow); }
+  .lp-sangha-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(26px, 3.4vw, 34px); line-height: 1.2; }
+  .lp-sangha-title em { font-family: var(--font-lyric); font-style: italic; font-size: 1.08em; color: var(--ember-glow); }
+  .lp-sangha-body { font-size: 16px; line-height: 1.65; color: rgba(244, 236, 223, 0.86); max-width: 62ch; }
+  .lp-sangha-more { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; white-space: nowrap; border-bottom: 1px solid var(--ember); padding-bottom: 2px; justify-self: start; }
+  @media (min-width: 860px) { .lp-sangha { grid-template-columns: 1fr auto; padding: 40px 44px; } .lp-sangha-more { justify-self: end; } }
 
   .lp-quote { text-align: center; max-width: 760px; margin: 0 auto 80px; }
   .lp-quote-eyebrow { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-quiet); margin: 0 0 14px; }

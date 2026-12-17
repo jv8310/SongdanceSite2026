@@ -27,6 +27,7 @@ import { LIVE_PASS_MONTHLY_SLUG, LIVE_PASS_MONTHS, livePassLabelForSlug, livePas
 import { APPLE, BANK_TRANSFER, type OrderProvider } from '../payments/provider';
 import { getTaxRate, type QuadernoTaxConfig } from '../workshops/quaderno';
 import { LABEL_BY_SLUG, isJourneySlug } from '../courses/journeys';
+import { sanghaLabelForSlug } from '../sangha/rules';
 
 export type OrderSource = 'retreat' | 'course' | 'workshop';
 
@@ -141,7 +142,7 @@ export function courseLabel(slug: string): string {
   // Journeys (asj / mmj / inner-child / bundles) carry their own friendly names
   // in the journeys module — use them so the overview never shows a raw slug.
   if (isJourneySlug(slug)) return LABEL_BY_SLUG[slug];
-  return livePassLabelForSlug(slug) ?? slug;
+  return livePassLabelForSlug(slug) ?? sanghaLabelForSlug(slug) ?? slug;
 }
 
 // Compact display name for the orders table. The full marketing titles ("Somatic

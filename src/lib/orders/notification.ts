@@ -45,6 +45,8 @@ import { getSubscriber } from '../registrations/drip';
 import { formatMoney } from '../workshops/currency';
 import { sendEmail } from '../workshops/resend';
 import type { EmailContent } from '../workshops/emails';
+import { sanghaLabelForSlug } from '../sangha/rules';
+import { sendSanghaTicketEmail } from '../sangha/email';
 
 export type OrderEnv = {
   DB: D1Database;
@@ -61,6 +63,9 @@ export type OrderEnv = {
   ADMIN_SESSION_SECRET?: string;
   MARKETING_FROM?: string;
   MARKETING_REPLY_TO?: string;
+  // The member app (service binding): the Saturday Sangha ticket's email asks
+  // it for the session's hour. Optional: without it the email leaves the hour out.
+  APP_ADMIN?: unknown;
 } & ShopifyEnv &
   // An private session is confirmed from here (Zoom + calendar), so the
   // worker env's Zoom and Google settings ride along; all optional.
@@ -516,7 +521,7 @@ export async function notifyCourseOrder(
   opts?: { stripePaymentIntent?: string | null; stripeSubscriptionId?: string | null; notes?: string },
 ): Promise<void> {
   const productName =
-    COURSE_PRODUCT_LABELS[reg.product_slug] ?? livePassLabelForSlug(reg.product_slug) ?? reg.product_slug;
+    COURSE_PRODUCT_LABELS[reg.product_slug] ?? livePassLabelForSlug(reg.product_slug) ?? sanghaLabelForSlug(reg.product_slug) ?? reg.product_slug;
   // An private session is confirmed first (the moment, its Zoom meeting,
   // Jacob's calendar, the client's email), so the SD-ORDER below can say when
   // it is and whether everything landed. Idempotent; never throws.
@@ -601,6 +606,10 @@ export async function notifyCourseOrder(
   // A live pass: "your live pass is confirmed", with what it holds and the day
   // it starts. Same reasoning; no-op for every other product.
   await sendLivePassConfirmation(env, reg);
+
+  // A ticket for one Saturday Sangha: "your place", with the day and the way
+  // in. Same reasoning; no-op for every other product.
+  await sendSanghaTicketEmail(env, reg);
 
   // The buyer's own confirmation (and the sequence that follows it) — sent by
   // the site once that course is switched over from Drip on

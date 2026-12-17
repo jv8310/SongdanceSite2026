@@ -44,6 +44,7 @@ import { settleLivePassPeriod } from './live-pass-plan';
 import { isSessionProductSlug, SESSION_DRIP_EVENT, SESSION_PRODUCT_LABEL } from '../sessions/config';
 import { isSongdeckSlug, SONGDECK_DRIP_EVENT, SONGDECK_PRODUCT_LABEL } from '../songdeck/rules';
 import { brusselsToday } from '../workshops/periods';
+import { isSanghaSlug, sanghaLabelForSlug, SANGHA_DRIP_EVENT } from '../sangha/rules';
 
 // Readable order-item names for the known course products (Drip itemises the
 // order with these). Journeys fall back to their slug, which still carries the
@@ -176,6 +177,10 @@ export async function pushPaidCourseRegistrationToDrip(
     } else if (isSongdeckSlug(reg.product_slug)) {
       // The Songdeck card deck. `prod_Songdeck` (applied above) marks a buyer.
       eventName = SONGDECK_DRIP_EVENT;
+    } else if (isSanghaSlug(reg.product_slug)) {
+      // A ticket for one Saturday Sangha. `prod_Sangha` (applied above) marks a
+      // buyer; which date it opens is the member app's to say.
+      eventName = SANGHA_DRIP_EVENT;
     } else if (isAlbumProductSlug(reg.product_slug)) {
       // Direct music-album purchase. The tag (applied above) is the access key;
       // the event carries which album for any automation that wants it.
@@ -281,6 +286,7 @@ export async function pushPaidCourseRegistrationToDrip(
               album?.title ??
               COURSE_ITEM_LABELS[reg.product_slug] ??
               livePassLabelForSlug(reg.product_slug) ??
+              sanghaLabelForSlug(reg.product_slug) ??
               reg.product_slug,
             slug: reg.product_slug,
             amountCents: reg.amount_cents,

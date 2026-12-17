@@ -29,6 +29,7 @@ import {
   deckGiftClaimEmail,
   deckGiftConfirmedEmail,
   livePassConfirmedEmail,
+  sanghaTicketEmail,
   livePassMonthlyConfirmedEmail,
   livePassMonthlyScheduledEmail,
   livePassMonthlyStoppedEmail,
@@ -345,6 +346,23 @@ export function buildEmailSamples(base: string): EmailSample[] {
         untilLabel: '31 March 2027',
         courseUntilLabel: '31 December 2026',
         certWindowUntilLabel: '31 March 2027',
+        eventsUrl: 'https://circle.songdance.co/events',
+      }),
+    },
+
+    // ── Saturday Sangha — your place (transactional) ─────────────────────
+    // The real send asks the member app for the session's hour and prints it
+    // on the buyer's own clock — see src/lib/sangha/email.ts.
+    {
+      id: 'sangha_ticket',
+      group: 'Registration & reminders (transactional)',
+      label: 'Saturday Sangha — your place',
+      timing: 'On payment for a ticket to one Saturday Sangha (every fulfilment path + the hourly reconcile)',
+      audience: 'Anyone who buys a ticket on /sangha, or in the iPhone app',
+      content: sanghaTicketEmail({
+        name,
+        loginEmail: 'you@example.com',
+        when: 'Sat, 16 Jan 2027, 18:00 to 19:30 Brussels time',
         eventsUrl: 'https://circle.songdance.co/events',
       }),
     },

@@ -21,6 +21,7 @@ import {
   isLivePassMonthlySlug,
   LIVE_PASS_MONTHLY_DRIP_TAG,
 } from './live-pass';
+import { isSanghaSlug, SANGHA_DRIP_TAG } from '../sangha/rules';
 
 // Tagging differs by course, exactly as the paid-handler applies it:
 //   grief        → prod_Grief-sp
@@ -50,6 +51,9 @@ export function courseDripTags(reg: {
 
   // The Songdeck — its own tag, never the cert tags below.
   if (isSongdeckSlug(reg.product_slug)) return [SONGDECK_DRIP_TAG];
+
+  // A ticket for one Saturday Sangha: its own tag, never the cert tags below.
+  if (isSanghaSlug(reg.product_slug)) return [SANGHA_DRIP_TAG];
 
   // The monthly: the live pass tag (a pass holder, for any automation keyed on
   // it) plus its own, so the two can be told apart.

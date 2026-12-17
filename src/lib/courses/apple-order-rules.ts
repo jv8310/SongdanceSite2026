@@ -25,10 +25,17 @@ export const APPLE_ORDER_SLUGS = [
   'live-pass-6m',
   'live-pass-12m',
 ] as const;
-export type AppleOrderSlug = (typeof APPLE_ORDER_SLUGS)[number];
+// And, from the app's store build 1.0.3 (17 Dec 2026), a ticket for one Saturday
+// Sangha: `sangha-<the app's session id>`, the slug the /sangha checkout writes
+// (src/lib/sangha/rules.ts, which keeps the same shape; a test holds the two
+// together). One Apple product serves every date, so the slug is not a fixed
+// list: the app names the session the ticket is for.
+const APPLE_SANGHA_SLUG_RE = /^sangha-[a-z0-9][a-z0-9-]{5,63}$/;
+export type AppleOrderSlug = (typeof APPLE_ORDER_SLUGS)[number] | `sangha-${string}`;
 
 export function isAppleOrderSlug(slug: unknown): slug is AppleOrderSlug {
-  return typeof slug === 'string' && (APPLE_ORDER_SLUGS as readonly string[]).includes(slug);
+  if (typeof slug !== 'string') return false;
+  return (APPLE_ORDER_SLUGS as readonly string[]).includes(slug) || APPLE_SANGHA_SLUG_RE.test(slug);
 }
 
 // The columns a product needs beside its slug, as the web checkout stores them

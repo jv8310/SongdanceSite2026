@@ -19,6 +19,7 @@
 // *people*).
 
 import { livePassLabelForSlug } from '../courses/live-pass';
+import { sanghaLabelForSlug } from '../sangha/rules';
 
 // ── Notification taxonomy ───────────────────────────────────────────────────
 
@@ -170,7 +171,7 @@ const COURSE_LABELS: Record<string, string> = {
   songdeck: 'Songdeck',
 };
 function courseLabel(slug: string): string {
-  return COURSE_LABELS[slug] ?? livePassLabelForSlug(slug) ?? slug;
+  return COURSE_LABELS[slug] ?? livePassLabelForSlug(slug) ?? sanghaLabelForSlug(slug) ?? slug;
 }
 const IS_12W = (slug: string) => slug === 'svh-12week' || slug === '12w-course';
 const IS_CERT = (slug: string) => slug === 'cc-cert' || slug === 'cc-bundle' || slug === 'cert-course';

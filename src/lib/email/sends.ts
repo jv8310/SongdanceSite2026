@@ -52,6 +52,7 @@ export const EMAIL_TYPE_META: Record<string, { group: string; label: string }> =
   live_pass_monthly_confirmed: { group: 'Live pass', label: 'Monthly — running' },
   live_pass_monthly_stopped: { group: 'Live pass', label: 'Monthly — stopped (renewal failed)' },
   live_pass_manage_link: { group: 'Live pass', label: 'Monthly — manage link' },
+  sangha_ticket: { group: 'Saturday Sangha', label: 'Your place — ticket confirmed' },
   course_dunning_1: { group: 'Failed installment payments', label: "Reminder 1 — didn't go through" },
   course_dunning_2: { group: 'Failed installment payments', label: 'Reminder 2 — still open' },
   course_dunning_3: { group: 'Failed installment payments', label: 'Reminder 3 — last reminder' },

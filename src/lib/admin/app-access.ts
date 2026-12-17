@@ -122,6 +122,11 @@ export type AppAdminBinding = {
   // broadcasts aim at (the app's lib/broadcast-tags.ts; here,
   // src/lib/broadcasts/app-tags.ts). Absent from an app deployed before it.
   broadcastMembers?(): Promise<AppAnswer<AppBroadcastMembers>>;
+  // The Saturday Sanghas still to come, for /sangha and its checkout (the app's
+  // lib/sangha.ts; here, src/lib/sangha/). With an address: which are already
+  // that person's, and whether they are a student. The answer is read by
+  // readSanghaAnswer, so it is typed loosely. Absent from an app deployed before it.
+  sanghaSessions?(input: { email?: string | null }): Promise<AppAnswer<unknown>>;
 };
 
 export type AppBroadcastMember = { email: string; name: string | null; timezone: string | null; tags: string[] };

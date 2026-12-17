@@ -1209,7 +1209,7 @@ export function livePassConfirmedEmail(ctx: LivePassConfirmedCtx): EmailContent 
   const order = lines.join(' ');
   const where = 'You\'ll find the sessions under Events in the CiRCLE. Sign in with';
   const how =
-    'Every Q&A and deepening session you see open under Events in that time is yours to join, also in a week that holds two. Each month of your pass has its deepening session: when one falls just after your last day, it is still yours. The replays of your sessions stay there for 2 months. We\'ll write a week before your pass ends.';
+    'Every Q&A, deepening session and Saturday Sangha you see open under Events in that time is yours to join, also in a week that holds two Q&As. Each month of your pass has its deepening session: when one falls just after your last day, it is still yours. The replays of your sessions stay there for 2 months. We\'ll write a week before your pass ends.';
   const cert = ctx.certWindowUntilLabel
     ? `And your window to apply for certification now stays open until ${ctx.certWindowUntilLabel}.`
     : '';
@@ -1230,6 +1230,47 @@ export function livePassConfirmedEmail(ctx: LivePassConfirmedCtx): EmailContent 
     subject: `Your live pass is confirmed: ${ctx.contents}`,
     html,
     text: `${textGreeting(ctx.name)}\n\nThank you. Your live pass opens the live sessions for ${ctx.monthsLabel}: from ${from} until ${ctx.untilLabel}.\n${order ? `\n${order}\n` : ''}\n${where} ${ctx.loginEmail} and join from there when a session begins:\n\n${ctx.eventsUrl}\n\n${how}\n${cert ? `\n${cert}\n` : ''}\nQuestions? Just reply to this email — a person reads it.\n\nWarmly,\nJacob`,
+  };
+}
+
+// ── Saturday Sangha — your place (transactional) ───────────────────────────
+// Sent on payment for a ticket to one Saturday Sangha, Karen Evans' monthly
+// gathering (src/lib/sangha/email.ts). The session and its Zoom link live in
+// the member app, so the email names the day and sends the buyer to Events.
+// `when` is the session on the buyer's own clock, or null when the app did
+// not answer at that moment (the email then leaves the hour to the app).
+export type SanghaTicketCtx = {
+  name?: string | null;
+  loginEmail: string;
+  when: string | null; // "Sat, 16 Jan 2027, 18:00 to 19:30 Brussels time"
+  eventsUrl: string;
+};
+
+export function sanghaTicketEmail(ctx: SanghaTicketCtx): EmailContent {
+  const place = ctx.when
+    ? `Your place at the Saturday Sangha with Karen Evans is yours: ${ctx.when}.`
+    : 'Your place at the Saturday Sangha with Karen Evans is yours.';
+  const where = 'We gather on Zoom, and you join from the Songdance app. Open Events, sign in with';
+  const whereEnd = ctx.when
+    ? 'and the session is there, open for you. A few minutes before we begin, its Join button takes you in.'
+    : 'and the session is there, open for you, with its day and hour on your own clock. A few minutes before we begin, its Join button takes you in.';
+  const bring =
+    'There is nothing to prepare. A quiet place where you can make a sound helps, and something to write with if you like to write. Come as you are. Bring your voice, your questions, and a little curiosity.';
+  const html = shell({
+    preheader: ctx.when ? `Saturday Sangha with Karen Evans: ${ctx.when}.` : 'Your place at the Saturday Sangha with Karen Evans.',
+    heading: 'Your place at the Saturday Sangha',
+    bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
+      <p style="margin:0 0 14px;">Thank you. ${ctx.when ? `Your place at the Saturday Sangha with Karen Evans is yours: <strong>${escapeHtml(ctx.when)}</strong>.` : escapeHtml(place)}</p>
+      <p style="margin:0 0 14px;">${escapeHtml(where)} <strong>${escapeHtml(ctx.loginEmail)}</strong> ${escapeHtml(whereEnd)}</p>
+      <p style="margin:0 0 14px;">${escapeHtml(bring)}</p>
+      <p style="margin:0;">Questions? Just reply to this email — a person reads it.</p>`,
+    cta: { label: 'Open Events →', href: ctx.eventsUrl },
+    footerNote: 'Saturday Sangha — see you there.',
+  });
+  return {
+    subject: 'Your place at the Saturday Sangha',
+    html,
+    text: `${textGreeting(ctx.name)}\n\nThank you. ${place}\n\n${where} ${ctx.loginEmail} ${whereEnd}\n\n${ctx.eventsUrl}\n\n${bring}\n\nQuestions? Just reply to this email — a person reads it.\n\nWarmly,\nKaren and Jacob`,
   };
 }
 
@@ -1275,8 +1316,8 @@ export function livePassMonthlyConfirmedEmail(ctx: LivePassMonthlyConfirmedCtx):
     : 'You can cancel any time — just reply to this email. Nothing more is charged, and the sessions stay open until the end of the month you have already paid for.';
   const html = shell({
     preheader: stepsDown
-      ? `Every Q&A and deepening session, ${ctx.priceLabel} a month from the second month, cancel any time.`
-      : `Every Q&A and deepening session, ${ctx.priceLabel} a month, cancel any time.`,
+      ? `Every Q&A, deepening session and Saturday Sangha, ${ctx.priceLabel} a month from the second month, cancel any time.`
+      : `Every Q&A, deepening session and Saturday Sangha, ${ctx.priceLabel} a month, cancel any time.`,
     heading: 'Your monthly live pass is running',
     bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
       <p style="margin:0 0 14px;">Thank you — from today your monthly live pass opens <strong>every weekly Q&amp;A and every monthly deepening session</strong> for as long as it runs.</p>

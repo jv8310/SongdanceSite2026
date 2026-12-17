@@ -177,7 +177,10 @@ of the person, since the app may still know them.
     [`apple-order-rules.ts`](src/lib/courses/apple-order-rules.ts), tested by `npm test`):
     - **Thirteen slugs only** (`APPLE_ORDER_SLUGS`): `svh-12week`, `cc-cert`, `cc-bundle`,
       `grief-course`, `forgiveness-course`, `asj`, `mmj`, `inner-child`, `album-empowering-you`
-      and the four `live-pass-<n>m`. No extension add-on, no bumps, no plans, no monthly.
+      and the four `live-pass-<n>m`; plus, from the app's store build 1.0.3, a ticket for one
+      Saturday Sangha, `sangha-<the app's session id>` (not a fixed list: one Apple product
+      serves every date, see "The Saturday Sangha" below). No extension add-on, no bumps, no
+      plans, no monthly.
       `cc-cert` is stored with `activate_choice 'now'` and `cc-bundle` with `'wait'`, the
       values the web form posts for a buyer who chooses nothing; `asj` has no language choice
       (English).
@@ -1069,6 +1072,48 @@ purchase, a refund or a rule change restates everyone at once.
   always wins over the Drip tags, and pushing a site buyer removes
   `cert_no_certification`. They are listed on the same admin page.
 - Not handled: a refund after the push leaves the Drip tags in place.
+
+## The Saturday Sangha — a ticket for one session (December 2026)
+
+Karen Evans' monthly gathering for the Songdance community ("Saturday Sangha: Expressions of
+Being"), live on Zoom. Jacob, 17 Dec 2026. Page **`/sangha`**
+([`sangha.astro`](src/pages/sangha.astro), `src/styles/sangha.css`, words from Karen's own
+text), logic in [`src/lib/sangha/`](src/lib/sangha/). No migration and no table.
+
+- **The sessions live in the member app**, never here: Karen's dates are made on the app's
+  calendar with its `sangha` preset (from the planning page or `create_event`), and the site
+  asks which are coming through `APP_ADMIN.sanghaSessions({ email? })`
+  ([`sessions.ts`](src/lib/sangha/sessions.ts)). With an address the app also says which
+  sessions are already that person's and whether they are a **current student**. An app that
+  does not answer (not deployed with the method, local dev) = the page says the dates are on
+  their way and sells nothing. **Deploy order: the app first** for the dates to show; the page
+  itself is safe before it.
+- **Three ways in**: a **live pass** (any length, the monthly, the older Q&A plans) includes
+  every Sangha inside its months, and `/courses/live-pass` says so (hero, the plum card under
+  "What the pass opens", each pass card, its FAQ, the pass emails); a **ticket for one
+  session**, **€20 / $25** (`SANGHA_PRICE_CENTS` in [`rules.ts`](src/lib/sangha/rules.ts),
+  the other currencies by the albums' ratios); **current students pay half** (Jacob: "Only
+  current students get the discount": the 12-week or the certification course is running
+  now, the app's `isCurrentStudent`; a former student pays the full ticket). A course's own
+  live sessions do **not** include the Sangha.
+- **The ticket is an ordinary order**: `/api/sangha/checkout` writes `course_registrations`
+  with slug **`sangha-<the app's session id>`** (full payment, Stripe + PayPal, company/VAT,
+  the form marked `data-checkout-form="sangha"`), re-deriving date, price and the student
+  half from the app on the server; it refuses a date the address already holds (the app's
+  answer, or a paid row here for the minutes before the app has synced). The outbox carries
+  the order to the app, which opens exactly that session. `/api/sangha/status` (POST, so the
+  address stays out of URLs) repaints the dates on the visitor's clock and the price.
+  Drip/contacts tag `prod_Sangha`, event `Completed Saturday Sangha ticket purchase`; labels
+  through `sanghaLabelForSlug`. On payment `notifyCourseOrder` sends **"Your place at the
+  Saturday Sangha"** ([`email.ts`](src/lib/sangha/email.ts), claim `sangha-confirmed-<id>`,
+  previewed on `/admin/emails`): the session on the buyer's clock and the way in (Events in
+  the app; no Zoom link lives on the site).
+- **On the iPhone** the app sells the ticket through Apple and records it with
+  `AppBridge.appleOrder` under the same slug (`isAppleOrderSlug` accepts the shape; **deploy
+  this site first**).
+- Not built: a discount link, a waiting list, a reminder email (the app's own session
+  notices cover it), a menu entry (the page is reached from the app, the pass page and links).
+  Tested by `npm test` (`tests/sangha.test.mjs`).
 
 ## Live pass — a stretch of months, and the certification window
 
