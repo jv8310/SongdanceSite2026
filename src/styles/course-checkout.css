@@ -730,10 +730,20 @@
   margin-top: var(--sp-5); padding-top: var(--sp-4);
   border-top: 1px solid var(--co-accent-line);
 }
-/* A label that wraps ("State / Province — optional") must not push its input
-   below its neighbour's: line the inputs up along the bottom of the row. */
+/* Each field sits at the top of its row (16 Dec 2026). They were lined up
+   along the bottom, so whatever a browser or password manager adds under an
+   input (an autofill icon, a suggestion strip) pushed that input and its
+   label up while typing, out of line with its neighbour. The labels stay on
+   one line instead, so two inputs in a row still line up; on a phone the
+   fields are one column and a label may wrap. */
 .cc-gift-ship .cc-variant-fields,
-.tw-reg-gift-ship .tw-reg-fields { align-items: end; }
+.tw-reg-gift-ship .tw-reg-fields { align-items: start; }
+@media (min-width: 521px) {
+  .cc-gift-ship .cc-variant-field > span,
+  .tw-reg-gift-ship .tw-reg-field > span {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+}
 .cc-gift-ship-label,
 .tw-reg-gift-ship-label {
   margin-bottom: var(--sp-3);
@@ -903,3 +913,45 @@
 .cc-activate-now-msg:empty { display: none; }
 .cc-activate-now-msg.is-visible { opacity: 1; }
 .cc-activate-now-msg.is-error { color: var(--co-danger); }
+
+/* Google's address suggestions under the gift's street field
+   (src/lib/client/address-autocomplete.ts). The list hangs under the field and
+   over what follows, so nothing below moves while it is open. */
+.addr-ac-holder { position: relative; }
+.addr-ac {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  z-index: 30;
+  background: var(--co-fill);
+  border: 1px solid var(--co-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(42, 27, 42, 0.16);
+  overflow: hidden;
+}
+.addr-ac[hidden] { display: none; }
+.addr-ac ul { list-style: none; margin: 0; padding: 4px 0; }
+.addr-ac li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 14px;
+  cursor: pointer;
+  color: var(--co-ink);
+  font-family: var(--font-body);
+  text-align: left;
+}
+.addr-ac li:hover,
+.addr-ac li[aria-selected="true"] { background: var(--co-accent-wash); }
+.addr-ac-main { font-size: 15px; line-height: 1.3; }
+.addr-ac-sub { font-size: 13px; line-height: 1.3; color: var(--co-ink-quiet); }
+.addr-ac-credit {
+  padding: 5px 14px 7px;
+  border-top: 1px solid var(--co-line);
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--co-ink-quiet);
+  text-align: right;
+}

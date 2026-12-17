@@ -768,6 +768,14 @@ counts, nothing manufactured), not governed by the copy book.
   can be passed on). While open it reads as a day from now, re-derived on every call; the
   forms send `songdeck` to the status and checkout endpoints, which re-check it. Pure
   window logic in `deck-gift-window.ts`, tested by `tests/songdeck-reopen.test.mjs`.
+  **Address suggestions** (17 Dec 2026, Jacob): typing three letters in the gift's street
+  field lists Google's addresses under it, and a pick fills street, city, postal code, region
+  and country ([`google-places.ts`](src/lib/address/google-places.ts) through
+  `/api/courses/address-suggest`, so the key stays on the server; the list is
+  [`address-autocomplete.ts`](src/lib/client/address-autocomplete.ts), with the "Google Maps"
+  line Google requires). Needs **Places API (New)** on the key (`GOOGLE_PLACES_KEY`, else
+  `GOOGLE_ADDRESS_VALIDATION_KEY`); without it no list shows and the fields work as before.
+  It searches the country chosen first, then everywhere when that finds nothing.
   **Fulfilment (since December 2026): the site's own Songdeck shipping list**
   — see "The Songdeck — sold and shipped from the site" below. With an address
   the gift joins `/admin/songdeck`; without one the buyer gets a signed claim

@@ -189,3 +189,24 @@ test('the server gives Google a time limit', () => {
   assert.match(src, /signal: controller\.signal/);
   assert.match(src, /setTimeout\(\(\) => controller\.abort\(\), GOOGLE_VALIDATE_TIMEOUT_MS\)/);
 });
+
+// 16 Dec 2026: the gift's address fields shifted while typing (they were lined
+// up along the bottom, so whatever autofill adds under an input pushed it up),
+// and the browser did not offer the saved address for them.
+test('the gift address fields sit at the top of their row', () => {
+  const css = read('src/styles/course-checkout.css');
+  assert.match(css, /\.tw-reg-gift-ship \.tw-reg-fields \{ align-items: start; \}/);
+  assert.doesNotMatch(css, /gift-ship \.tw-reg-fields \{ align-items: end; \}/);
+});
+
+test('the gift address fields ask the browser for a shipping address', () => {
+  for (const f of [
+    'src/components/svh-twelve-week/TWRegister.astro',
+    'src/components/certification-course/CCRegister.astro',
+  ]) {
+    const src = read(f);
+    for (const tok of ['name', 'address-line1', 'address-line2', 'address-level2', 'postal-code', 'address-level1', 'country']) {
+      assert.match(src, new RegExp(`autocomplete="section-gift shipping ${tok}"`), `${f} ${tok}`);
+    }
+  }
+});

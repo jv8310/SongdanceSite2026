@@ -103,31 +103,31 @@ const countriesOther = COUNTRIES_OTHER;
             <div class="cc-variant-fields">
               <label class="cc-variant-field cc-variant-field--full">
                 <span>Recipient name</span>
-                <input type="text" name="shipping_name" autocomplete="name" placeholder="Who's it going to?" />
+                <input type="text" name="shipping_name" autocomplete="section-gift shipping name" placeholder="Who's it going to?" />
               </label>
               <label class="cc-variant-field cc-variant-field--full">
                 <span>Address</span>
-                <input type="text" name="shipping_line1" autocomplete="address-line1" placeholder="Street and number" />
+                <input type="text" name="shipping_line1" autocomplete="section-gift shipping address-line1" placeholder="Street and number" />
               </label>
               <label class="cc-variant-field cc-variant-field--full">
                 <span>Apartment, suite, etc. <span class="cc-field-note">— optional</span></span>
-                <input type="text" name="shipping_line2" autocomplete="address-line2" />
+                <input type="text" name="shipping_line2" autocomplete="section-gift shipping address-line2" />
               </label>
               <label class="cc-variant-field">
                 <span>City</span>
-                <input type="text" name="shipping_city" autocomplete="address-level2" />
+                <input type="text" name="shipping_city" autocomplete="section-gift shipping address-level2" />
               </label>
               <label class="cc-variant-field">
                 <span>Postal code</span>
-                <input type="text" name="shipping_postal_code" autocomplete="postal-code" />
+                <input type="text" name="shipping_postal_code" autocomplete="section-gift shipping postal-code" />
               </label>
               <label class="cc-variant-field">
                 <span>State / Province <span class="cc-field-note">— optional</span></span>
-                <input type="text" name="shipping_region" autocomplete="address-level1" />
+                <input type="text" name="shipping_region" autocomplete="section-gift shipping address-level1" />
               </label>
               <label class="cc-variant-field">
                 <span>Country</span>
-                <select name="shipping_country" autocomplete="country">
+                <select name="shipping_country" autocomplete="section-gift shipping country">
                   <option value="">—</option>
                   <optgroup label="Frequently chosen">
                     {countriesPriority.map((c) => (
@@ -335,6 +335,7 @@ const countriesOther = COUNTRIES_OTHER;
     resolveShipping,
     songdeckReopenRequested,
   } from '../../lib/client/deck-gift-shipping';
+  import { wireAddressAutocomplete } from '../../lib/client/address-autocomplete';
   import { dealHtml, paintClocks } from '../../lib/client/checkout-deal';
 
   type Currency =
@@ -872,6 +873,11 @@ const countriesOther = COUNTRIES_OTHER;
       billingCountry: countryHidden.value,
     });
     wireShippingReset(root);
+    // Google's addresses under the street field (google-places.ts).
+    wireAddressAutocomplete(root, {
+      country: () =>
+        (root.querySelector<HTMLSelectElement>('[name="shipping_country"]')?.value || countryHidden.value || '').toLowerCase(),
+    });
 
     // VAT field appears as soon as a company name has been entered, so any
     // business can add its VAT number. Keeps the form tidy for the B2C majority.

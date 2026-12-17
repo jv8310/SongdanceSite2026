@@ -129,31 +129,31 @@ const includes = [
             <div class="tw-reg-fields">
               <label class="tw-reg-field tw-reg-field--full">
                 <span>Recipient name</span>
-                <input type="text" name="shipping_name" autocomplete="name" placeholder="Who's it going to?" />
+                <input type="text" name="shipping_name" autocomplete="section-gift shipping name" placeholder="Who's it going to?" />
               </label>
               <label class="tw-reg-field tw-reg-field--full">
                 <span>Address</span>
-                <input type="text" name="shipping_line1" autocomplete="address-line1" placeholder="Street and number" />
+                <input type="text" name="shipping_line1" autocomplete="section-gift shipping address-line1" placeholder="Street and number" />
               </label>
               <label class="tw-reg-field tw-reg-field--full">
                 <span>Apartment, suite, etc. <span class="tw-reg-fieldnote">— optional</span></span>
-                <input type="text" name="shipping_line2" autocomplete="address-line2" />
+                <input type="text" name="shipping_line2" autocomplete="section-gift shipping address-line2" />
               </label>
               <label class="tw-reg-field">
                 <span>City</span>
-                <input type="text" name="shipping_city" autocomplete="address-level2" />
+                <input type="text" name="shipping_city" autocomplete="section-gift shipping address-level2" />
               </label>
               <label class="tw-reg-field">
                 <span>Postal code</span>
-                <input type="text" name="shipping_postal_code" autocomplete="postal-code" />
+                <input type="text" name="shipping_postal_code" autocomplete="section-gift shipping postal-code" />
               </label>
               <label class="tw-reg-field">
                 <span>State / Province <span class="tw-reg-fieldnote">— optional</span></span>
-                <input type="text" name="shipping_region" autocomplete="address-level1" />
+                <input type="text" name="shipping_region" autocomplete="section-gift shipping address-level1" />
               </label>
               <label class="tw-reg-field">
                 <span>Country</span>
-                <select name="shipping_country" autocomplete="country">
+                <select name="shipping_country" autocomplete="section-gift shipping country">
                   <option value="">—</option>
                   <optgroup label="Frequently chosen">
                     {COUNTRIES_PRIORITY.map((c) => (
@@ -339,6 +339,7 @@ const includes = [
     resolveShipping,
     songdeckReopenRequested,
   } from '../../lib/client/deck-gift-shipping';
+  import { wireAddressAutocomplete } from '../../lib/client/address-autocomplete';
   import { dealHtml, paintClocks } from '../../lib/client/checkout-deal';
 
   type Plan = 'full' | '3x' | '6x' | '12x';
@@ -1103,6 +1104,11 @@ const includes = [
         billingCountry: countryHidden.value,
       });
       wireShippingReset(root);
+      // Google's addresses under the street field (google-places.ts).
+      wireAddressAutocomplete(root, {
+        country: () =>
+          (root.querySelector<HTMLSelectElement>('[name="shipping_country"]')?.value || countryHidden.value || '').toLowerCase(),
+      });
 
       // Changing country re-prices (currency may change). Debounced.
       let repriceTimer: number | undefined;
