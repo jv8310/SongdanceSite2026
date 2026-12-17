@@ -146,6 +146,7 @@ type Env = {
   // is placed (see src/lib/address/google-validate.ts). Unset → verification is
   // skipped and the typed address is used as-is (the sale is never blocked).
   GOOGLE_ADDRESS_VALIDATION_KEY?: string;
+  GOOGLE_PLACES_KEY?: string;
   SVH_CERT_PORTAL_URL?: string;
   // Admin login is email + password, multi-user. ADMIN_PASSWORD is the original
   // owner login (paired with ADMIN_EMAIL, default jacob@songdance.co). Add
