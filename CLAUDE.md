@@ -660,6 +660,16 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   one lyric line on paper; the section takes `sd-ink-host`), **`SoundHorizon`** (a
   dune or shoulder as the edge into a dark section; `from` / `to` are token names),
   **`SoundGlow`** (two soft colours on a dark ground).
+- **`SoundPicture`** (17 Dec 2026) — made pictures after the same moodboard, the
+  only image files of the kit: `public/images/sound-art/<name>-800.webp` and
+  `-1600.webp` (a watercolour wash, sound circles, figures behind frosted glass,
+  pencil drawings with a wash; generated, originals in the project's files). In
+  the text as a figure, or `backdrop` behind a section that takes `sd-ink-host`.
+  `paper` marks one painted on paper: its paper was lifted to white when the file
+  was made and the wrapper multiplies it onto the page, so only the paint stays
+  (the blend sits on the wrapper, never the img). A new picture needs its size in
+  the component's `SIZES`. No face that performs an emotion; an alt text follows
+  the copy book like any string.
 - **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
   block at its end); the kit's file holds only the drawings.
 - **Motion**: each draws once when it comes into view and then holds a slow breath

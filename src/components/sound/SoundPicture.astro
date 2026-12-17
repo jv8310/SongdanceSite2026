@@ -1,0 +1,47 @@
+---
+// A made picture from the masterclass moodboard's four directions: a
+// watercolour wash, painted sound circles, a figure behind frosted glass, a
+// pencil line with a wash. The files live in public/images/sound-art/ at two
+// widths (<name>-800.webp, <name>-1600.webp); the sizes below keep the layout
+// still while one loads.
+//
+//   <SoundPicture name="glass-tone" alt="…" />          a figure in the text
+//   <SoundPicture name="wash-ember-rose" backdrop />    behind a section (the
+//                                                       section takes sd-ink-host)
+//
+// `paper` marks a picture painted on cream paper: it is multiplied onto the
+// page so its paper disappears into ours.
+const SIZES: Record<string, [number, number]> = {
+  'wash-ember-rose': [1600, 1159],
+  'wash-plum-ember': [1600, 872],
+  'circles-ember': [1600, 1209],
+  'circles-paper': [1600, 1600],
+  'glass-hands': [1600, 2143],
+  'glass-two': [1600, 1073],
+  'glass-tone': [1600, 1073],
+  'figure-hand-on-chest': [1600, 2143],
+  'figure-two-seated': [1600, 1073],
+  'figure-circle': [1600, 893],
+};
+interface Props {
+  name: keyof typeof SIZES | string;
+  alt?: string;
+  backdrop?: boolean;
+  paper?: boolean;
+  sizes?: string;
+  class?: string;
+}
+const { name, alt = '', backdrop = false, paper = false, sizes = '(max-width: 900px) 100vw, 880px', class: cls = '' } = Astro.props;
+const [w, h] = SIZES[name] ?? [1600, 1067];
+const base = `/images/sound-art/${name}`;
+---
+
+{backdrop ? (
+  <div class:list={['sd-pic-backdrop', paper && 'sd-pic--paper', cls]} aria-hidden="true" data-sd-art="once">
+    <img src={`${base}-1600.webp`} srcset={`${base}-800.webp 800w, ${base}-1600.webp 1600w`} sizes="100vw" width={w} height={h} alt="" loading="lazy" decoding="async" />
+  </div>
+) : (
+  <figure class:list={['sd-pic', paper && 'sd-pic--paper', cls]} data-sd-art="once">
+    <img src={`${base}-1600.webp`} srcset={`${base}-800.webp 800w, ${base}-1600.webp 1600w`} sizes={sizes} width={w} height={h} alt={alt} loading="lazy" decoding="async" />
+  </figure>
+)}

@@ -904,3 +904,18 @@ html, body { background: var(--paper); }
   .tw-cert-rings { right: -200px; top: -200px; --sd-rings-size: 440px; }
 }
 .tw-reg-h2 .sd-underline { white-space: normal; }
+
+/* Made pictures (SoundPicture). The opening's drawing is a sheet of paper,
+   not a photograph: no frame, no shadow, the paper multiplied away. */
+.tw-move-media--sheet {
+  aspect-ratio: 3 / 4;
+  max-width: 520px; justify-self: center; width: 100%;
+  background: transparent; box-shadow: none; border-radius: 0;
+  mix-blend-mode: multiply;
+}
+.tw-move-media--sheet .tw-move-img {
+  object-fit: contain; filter: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
+}
+.tw-phil-wash { --sd-pic-w: max(1500px, 135%); --sd-pic-opacity: 0.6; }

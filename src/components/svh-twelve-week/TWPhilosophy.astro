@@ -1,4 +1,5 @@
 ---
+import SoundPicture from '../sound/SoundPicture.astro';
 import SoundHorizon from '../sound/SoundHorizon.astro';
 import SoundRings from '../sound/SoundRings.astro';
 import SoundLine from '../sound/SoundLine.astro';
@@ -6,6 +7,7 @@ import SoundLine from '../sound/SoundLine.astro';
 
 <SoundHorizon from="paper" to="night" seed={2} />
 <section class="tw-phil tw-section">
+  <SoundPicture name="wash-plum-ember" backdrop class="tw-phil-wash" />
   <SoundRings count={7} seed={5} class="tw-phil-rings" />
   <div class="tw-phil-inner">
     <p class="tw-eyebrow tw-eyebrow--center" data-reveal>How we think about healing</p>

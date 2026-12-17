@@ -1681,3 +1681,7 @@ html, body { background: var(--paper); }
   .cc-app-rings { left: -220px; top: -200px; --sd-rings-size: 460px; }
   .cc-register-rings { left: -200px; bottom: -220px; --sd-rings-size: 420px; }
 }
+
+/* Made pictures (SoundPicture). */
+.sd-pic.cc-learn-pic { max-width: 680px; margin: calc(var(--sp-8) * -1) auto var(--sp-7); }
+.sd-pic.cc-unsure-pic { max-width: 560px; margin: 0 auto var(--sp-6); }

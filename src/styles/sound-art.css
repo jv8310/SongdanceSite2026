@@ -169,7 +169,7 @@
 
 /* ---- 3. Ink wash: a drop lands, and the paper changes ------------------- */
 .sd-ink-host { position: relative; overflow: hidden; }
-.sd-ink-host > :not(.sd-ink) { position: relative; z-index: 1; }
+.sd-ink-host > :not(.sd-ink):not(.sd-pic-backdrop) { position: relative; z-index: 1; }
 .sd-ink {
   position: absolute;
   z-index: 0;
@@ -241,4 +241,47 @@
   .sd-art-js .sd-glow-b { animation: sd-glow-hold 11s ease-in-out infinite alternate-reverse; animation-play-state: paused; }
   .sd-art-js .sd-glow.is-near .sd-glow-a,
   .sd-art-js .sd-glow.is-near .sd-glow-b { animation-play-state: running; }
+}
+
+/* ---- 7. Made pictures (SoundPicture) -------------------------------------
+   Painted and photographed pieces after the moodboard: a watercolour wash,
+   sound circles, a figure behind frosted glass, a pencil line with a wash.
+   A picture on cream paper (--paper) is multiplied onto the page and fades
+   at its edge, so the sheet disappears and only the paint stays. */
+.sd-pic { margin: var(--sp-7) auto; max-width: 880px; }
+.sd-pic img {
+  display: block; width: 100%; height: auto;
+  border-radius: var(--r-lg);
+  filter: var(--sd-img-filter);
+}
+/* The blend sits on the wrapper, not the img: the wrapper may be its own
+   stacking context (a backdrop is), and an img inside one would have only
+   the empty wrapper to blend with. */
+.sd-pic--paper { mix-blend-mode: multiply; }
+.sd-pic--paper img {
+  border-radius: 0;
+  filter: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%);
+          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 78%, transparent 100%);
+}
+.sd-pic-backdrop {
+  position: absolute; z-index: 0; inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sd-pic-backdrop img {
+  position: absolute;
+  left: var(--sd-pic-x, 50%); top: var(--sd-pic-y, 50%);
+  width: var(--sd-pic-w, min(1100px, 150%));
+  max-width: none; height: auto;
+  transform: translate(-50%, -50%);
+  opacity: var(--sd-pic-opacity, 0.5);
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, transparent 96%);
+          mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 40%, transparent 96%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sd-art-js .sd-pic,
+  .sd-art-js .sd-pic-backdrop { transition: opacity 1800ms var(--ease); }
+  .sd-art-js .sd-pic:not(.is-on),
+  .sd-art-js .sd-pic-backdrop:not(.is-on) { opacity: 0; }
 }
