@@ -5,11 +5,13 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
   SR_DEPOSIT_PERCENT,
+  SR_HOUSE_PHOTOS,
   SR_MAX_GUESTS,
+  SR_PHOTO_BASE,
   SR_PRODUCT_SLUG,
   SR_ROOMS,
   SR_TIER_SLUGS,
@@ -89,4 +91,19 @@ test('fourteen places are on sale, two to a room, and the team room is not', () 
   assert.equal(team.length, 1);
   assert.match(team[0].name, /Buddha/);
   assert.equal(team[0].status, 'reserved');
+});
+
+test('every room on sale has its photograph, and every listed picture is in the site', () => {
+  const files = [
+    ...SR_HOUSE_PHOTOS.map((p) => p.file),
+    ...SR_ROOMS.flatMap((r) => r.photos.map((p) => p.file)),
+  ];
+  for (const file of files) {
+    assert.ok(existsSync(new URL(`../public${SR_PHOTO_BASE}${file}`, import.meta.url)), file);
+  }
+  for (const room of SR_ROOMS) {
+    // One picture per room, named as the tier names its rooms.
+    assert.deepEqual(room.photos.map((p) => p.room), room.rooms.split(' · '), room.slug);
+  }
+  assert.equal(SR_ROOMS.reduce((n, r) => n + r.photos.length, 0), 7);
 });

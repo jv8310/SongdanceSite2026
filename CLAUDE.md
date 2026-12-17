@@ -1980,8 +1980,14 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   for". "Included" lists only what her messages and the hotel's quote carry: lunch at the house
   and airport transfers were not confirmed, so they are not promised.
 - **Photographs** are Vandana's own (her brief: real photography only, never generated), shipped
-  in `public/images/sacred-remembrance/`. Her folder holds **no picture of Sri Bhagvatam**, so
-  no image is captioned as the hotel. The `/events` card points at one of them: an `image_key`
+  in `public/images/sacred-remembrance/`. Her folder holds no picture of Sri Bhagvatam, so
+  **the house, its hall and its seven rooms are the hotel's own photographs** (`bhagvatam-*.webp`,
+  `room-*.webp`), taken from rishikesh.sribhagvatam.com on 17 Dec 2026 when Jacob asked for them:
+  the house and the hall as two splits, six pictures of the house (`SR_HOUSE_PHOTOS`), and one
+  band per room category with a picture of each of its rooms (`photos` on `SR_ROOMS`, the room's
+  name on the picture). The Buddha suite is the team's, so its room is not shown. The two
+  pictures on the hotel's wellness page are machine-made and were left out. A test keeps every
+  listed file present. The `/events` card points at one of Vandana's: an `image_key`
   that starts with `/` is a site path used as it is, anything else is still an R2 key under
   `/media/` (`imageUrl` in `events/db.ts`).
 - **A new retreat's staff rows must be `host = 1`** here too (Vandana, Selestine), or they read

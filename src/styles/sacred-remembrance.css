@@ -421,24 +421,51 @@ a.sr-textlink { color: var(--sr-accent); text-decoration-color: var(--sr-lift); 
 .sr-stay-facts li::before { content: ""; position: absolute; left: 0; top: 0.45em; width: 11px; height: 11px; background: url('/brand/symbol-orange.png') center / contain no-repeat; }
 @media (max-width: 560px) { .sr-stay-facts { grid-template-columns: 1fr; } }
 
-/* the rooms, as cards */
-.sr-roomcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(16px, 2vw, 24px); margin-top: clamp(40px, 6vw, 72px); }
-.sr-roomcard { display: flex; flex-direction: column; background: var(--paper-soft); border: 1px solid var(--sr-line); border-radius: var(--r-lg); padding: 26px 24px; }
+/* the whole house is ours: the one line that must not be missed */
+.sr-stay-ours { margin: 18px 0 0; padding: 14px 0 14px 18px; border-left: 2px solid var(--sr-ember); font-family: var(--font-lyric); font-style: italic; font-size: clamp(22px, 2.2vw, 27px); line-height: 1.3; color: var(--sr-ink); }
+.sr-split--ashram { margin-top: clamp(48px, 7vw, 90px); }
+
+/* the house in pictures: six of the hotel's own photographs */
+.sr-house { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 1.8vw, 22px); margin-top: clamp(40px, 6vw, 72px); }
+.sr-house-item { margin: 0; }
+.sr-house-item img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-lg); box-shadow: var(--shadow-2); }
+.sr-house-item figcaption { margin-top: 10px; font-family: var(--font-lyric); font-style: italic; font-size: 20px; line-height: 1.3; color: var(--sr-ink-soft); }
+@media (max-width: 860px) { .sr-house { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .sr-house-item figcaption { font-size: 18px; } }
+
+/* the rooms: one band per category, its rooms in pictures */
+.sr-rooms-head { max-width: 720px; margin: clamp(56px, 8vw, 104px) auto clamp(26px, 4vw, 44px); text-align: center; scroll-margin-top: 90px; }
+.sr-rooms-head .sr-h2 { margin-top: 12px; }
+.sr-roombands { display: grid; gap: clamp(18px, 2.4vw, 28px); }
+.sr-roomband { background: var(--paper-soft); border: 1px solid var(--sr-line); border-radius: var(--r-xl); padding: clamp(20px, 2.6vw, 32px); }
+.sr-roomband-head { display: grid; grid-template-columns: minmax(200px, 0.9fr) 1.3fr auto; gap: clamp(18px, 3vw, 44px); align-items: end; margin-bottom: clamp(18px, 2.2vw, 26px); }
 .sr-roomcard-view { font-size: var(--t-label); font-weight: 600; letter-spacing: var(--tr-label); text-transform: uppercase; color: var(--sr-accent); }
-.sr-roomcard h3 { margin: 8px 0 4px; font-family: var(--font-display); font-weight: 400; font-size: var(--t-h3); }
+.sr-roomband h3 { margin: 8px 0 4px; font-family: var(--font-display); font-weight: 400; font-size: var(--t-h3); }
 .sr-roomcard-names { font-family: var(--font-lyric); font-style: italic; font-size: 21px; color: var(--sr-ink-soft); }
-.sr-roomcard p { margin: 12px 0 18px; font-size: var(--t-body); line-height: var(--lh-body); color: var(--sr-ink-soft); }
-.sr-roomcard-price { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--sr-line); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.sr-roomcard-price strong { font-family: var(--font-display); font-weight: 400; font-size: 30px; color: var(--sr-ink); }
-.sr-roomcard-price span { font-size: var(--t-body-sm); color: var(--sr-ink-quiet); text-align: right; }
-.sr-roomcard--plum { background: var(--sr-plum); border-color: transparent; color: var(--sr-on-dark); }
-.sr-roomcard--plum .sr-roomcard-view { color: var(--sr-lift); }
-.sr-roomcard--plum .sr-roomcard-names, .sr-roomcard--plum p { color: var(--sr-on-dark-q); }
-.sr-roomcard--plum .sr-roomcard-price { border-top-color: var(--sr-line-dark); }
-.sr-roomcard--plum .sr-roomcard-price strong { color: var(--sr-on-dark); }
-.sr-roomcard--plum .sr-roomcard-price span { color: var(--sr-on-dark-q); }
+.sr-roomband-blurb { margin: 0; font-size: var(--t-body); line-height: var(--lh-body); color: var(--sr-ink-soft); }
+.sr-roomband-price { text-align: right; }
+.sr-roomband-price strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3vw, 38px); line-height: 1.1; color: var(--sr-ink); }
+.sr-roomband-price span { display: block; margin-top: 4px; font-size: var(--t-body-sm); line-height: 1.35; color: var(--sr-ink-quiet); }
+.sr-roomband-photos { display: grid; gap: clamp(10px, 1.4vw, 16px); }
+.sr-roomband-photos--2 { grid-template-columns: repeat(2, 1fr); }
+.sr-roomband-photos--3 { grid-template-columns: repeat(3, 1fr); }
+.sr-roomphoto { position: relative; margin: 0; border-radius: var(--r-lg); overflow: hidden; background: var(--sr-plum); }
+.sr-roomphoto img { width: 100%; height: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
+.sr-roomphoto figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 16px 10px; font-family: var(--font-lyric); font-style: italic; font-size: 24px; line-height: 1.2; color: #fff; background: linear-gradient(to top, rgba(26, 16, 24, 0.62), rgba(26, 16, 24, 0)); }
+.sr-roomband--plum { background: var(--sr-plum); border-color: transparent; color: var(--sr-on-dark); }
+.sr-roomband--plum .sr-roomcard-view { color: var(--sr-lift); }
+.sr-roomband--plum .sr-roomcard-names, .sr-roomband--plum .sr-roomband-blurb { color: var(--sr-on-dark-q); }
+.sr-roomband--plum .sr-roomband-price strong { color: var(--sr-on-dark); }
+.sr-roomband--plum .sr-roomband-price span { color: var(--sr-on-dark-q); }
 .sr-rooms-note { max-width: 720px; margin: 22px auto 0; text-align: center; font-size: var(--t-body-sm); line-height: var(--lh-body); color: var(--sr-ink-quiet); }
-@media (max-width: 860px) { .sr-roomcards { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .sr-roomband-head { grid-template-columns: 1fr auto; align-items: start; }
+  .sr-roomband-blurb { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 640px) {
+  .sr-roomband-photos--2, .sr-roomband-photos--3 { grid-template-columns: 1fr; }
+  .sr-roomphoto figcaption { font-size: 22px; }
+}
 
 /* ---------- hand divider ---------- */
 .sr-divider { display: block; width: min(520px, 70%); height: 22px; margin: 0 auto; overflow: visible; }

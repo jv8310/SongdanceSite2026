@@ -43,6 +43,8 @@ export function srDepositOpen(now: number = Date.now()): boolean {
 // One entry per room category at Sri Bhagvatam, in the order the form lists
 // them. `slug` is the tier: one place, two guests sharing the room. `label`
 // is the tier's name as migration 0118 wrote it.
+// `photos` are the hotel's own pictures of each room, one per room, in
+// /public/images/sacred-remembrance/ (see SR_HOUSE_PHOTOS below).
 export const SR_ROOMS = [
   {
     slug: 'deluxe',
@@ -53,6 +55,10 @@ export const SR_ROOMS = [
     blurb: 'Two rooms on the mountain side, looking up into the green hills behind the house.',
     places: 4,
     priceUsd: 2222,
+    photos: [
+      { room: 'Rama', file: 'room-rama.webp', alt: 'The Rama room: a wide bed, a warm red floor and an arched window onto the trees' },
+      { room: 'Kalki', file: 'room-kalki.webp', alt: 'The Kalki room: a bed under arches of coloured glass, with a door to the balcony' },
+    ],
   },
   {
     slug: 'super-deluxe',
@@ -63,6 +69,10 @@ export const SR_ROOMS = [
     blurb: 'Two rooms on the river side. You wake up to the Ganga.',
     places: 4,
     priceUsd: 2444,
+    photos: [
+      { room: 'Parshurama', file: 'room-parshurama.webp', alt: 'The Parshurama room: a bed set in an arched alcove, with a door to the river side' },
+      { room: 'Vamana', file: 'room-vamana.webp', alt: 'The Vamana room: a bed under windows of coloured glass' },
+    ],
   },
   {
     slug: 'suite',
@@ -73,7 +83,28 @@ export const SR_ROOMS = [
     blurb: 'The three suites of the house, the most space, all looking onto the river.',
     places: 6,
     priceUsd: 2666,
+    photos: [
+      { room: 'Matsya', file: 'room-matsya.webp', alt: 'The Matsya suite: soft pink walls, a carved mirror and doors onto the balcony' },
+      { room: 'Kurma', file: 'room-kurma.webp', alt: 'The Kurma suite: a sitting corner and a bed by tall curtained windows' },
+      { room: 'Krishna', file: 'room-krishna.webp', alt: 'The Krishna suite: a white bed under coloured glass, with doors onto the balcony and the hills' },
+    ],
   },
+] as const;
+
+// ── The house in pictures ──────────────────────────────────────────────────
+// Sri Bhagvatam's own photographs, taken from the hotel's website on
+// 17 December 2026 (Jacob asked for the house, its hall and its rooms on the
+// page; Vandana's Drive holds none of them). The two pictures on the hotel's
+// wellness page are machine-made and were left out: real photography only.
+export const SR_PHOTO_BASE = '/images/sacred-remembrance/';
+
+export const SR_HOUSE_PHOTOS = [
+  { file: 'bhagvatam-terrace.webp', caption: 'The terrace over the river', alt: 'Two chairs on a terrace with a balustrade, the Ganga and the hills beyond' },
+  { file: 'bhagvatam-garden.webp', caption: 'The garden under the trees', alt: 'A lawn under old trees with stone steps up to the yellow house' },
+  { file: 'bhagvatam-above.webp', caption: 'The house, the pool and the Ganga', alt: 'Sri Bhagvatam from above: the house among trees, a small pool and the river below' },
+  { file: 'bhagvatam-ghat.webp', caption: 'The steps down to the water', alt: 'Stone steps and a small pavilion at the edge of the Ganga' },
+  { file: 'bhagvatam-balcony.webp', caption: 'A balcony on the river side', alt: 'Open doors and curtains framing a balcony with chairs, the river behind the trees' },
+  { file: 'bhagvatam-river.webp', caption: 'The Ganga, from the bank below', alt: 'The Ganga between green hills, seen from the bank below the house' },
 ] as const;
 
 export type SrTierSlug = (typeof SR_ROOMS)[number]['slug'];
