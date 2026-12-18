@@ -1,0 +1,43 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+On Monday 21 December we meet for the last deepening session of 2026. It falls on the solstice, and I have invited a guest: Vandana Sharma, who is from India and brings mantra the way it is sung there.
+
+
+WHAT WE WILL DO TOGETHER
+
+1. Mantra in its original form
+Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
+
+2. And in our own language
+Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+
+3. One mantra, with Somatic Vocal Healing
+A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.
+
+4. The solstice
+The year turns on Monday. We keep time to look back, and to set an intention for what comes.
+
+First the mantra. Then the sound of what it stirs.
+
+One more thing. These sessions are yours, and I almost never open them. This once I do: everyone on our newsletter is invited on Monday. So the circle will be wider than usual, with people who are sounding with us for the first time.
+
+
+WHEN
+
+Monday 21 December 2026, two hours, on Zoom.
+19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles
+
+It is on your calendar in the app, as always. Say you are coming and the Join button is there fifteen minutes before we start.
+
+Open the session:
+https://circle.songdance.co/event/mty-evt-106753055
+
+With love,
+Jacob
+
+P.S. Vandana also holds our journey to India in February: seven days in Rishikesh, on the Ganga and in an ashram. Sacred Remembrance, 23 February to 1 March 2027:
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_india_2026&utm_content=2b-members_text
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium

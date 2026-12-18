@@ -1,0 +1,45 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+You were part of CEEE in 2025. You know what two hours in that circle can be.
+
+On Monday 21 December, the last deepening session of this year falls on the solstice, and I am opening it. No pass, nothing to pay. I would love to have you in the circle again.
+
+
+WHAT WE WILL DO TOGETHER
+
+1. Mantra in its original form
+Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
+
+2. And in our own language
+Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+
+3. One mantra, with Somatic Vocal Healing
+A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.
+
+4. The solstice
+The year turns on Monday. We keep time to look back, and to set an intention for what comes.
+
+First the mantra. Then the sound of what it stirs.
+
+
+WHEN
+
+Monday 21 December 2026, two hours, on Zoom.
+19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles
+
+With Vandana Sharma and me.
+
+Save my place:
+https://circle.songdance.co/event/mty-evt-106753055
+
+The session is in the Songdance app, on the web or on your phone. Sign in with the email address you know us by, say you are coming, and the Join button appears on that page fifteen minutes before we start.
+
+With love,
+Jacob
+
+P.S. If Monday makes you want more of this in 2027: the live pass opens every deepening session and every Q&A, for a month or for the whole year.
+https://songdance.co/courses/live-pass?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_india_2026&utm_content=2c-ceee-2025_text&{{prefill}}
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium
