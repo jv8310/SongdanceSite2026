@@ -2,7 +2,7 @@ Hello {{ subscriber.first_name | default: "there" }},
 
 You were part of CEEE in 2025. You know what two hours in that circle can be.
 
-On Monday 21 December, the last deepening session of this year falls on the solstice, and I am opening it. No pass, nothing to pay. I would love to have you in the circle again.
+On Monday 21 December, the last deepening session of this year falls on the solstice, and I am opening it, as my end-of-year gift to you. No pass, nothing to pay. I would love to have you in the circle again.
 
 
 WHAT WE WILL DO TOGETHER
@@ -11,7 +11,7 @@ WHAT WE WILL DO TOGETHER
 Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
 
 2. And in our own language
-Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+Then we sing in English, so we understand the meaning. The same devotion, in words that need no translation.
 
 3. One mantra, with Somatic Vocal Healing
 A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.

@@ -1,8 +1,8 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.
+Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It is meant for our students, and I have never opened it to people outside the courses.
 
-This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, free.
+This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, as my end-of-year gift to you.
 
 
 WHAT WE WILL DO TOGETHER
@@ -11,7 +11,7 @@ WHAT WE WILL DO TOGETHER
 Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
 
 2. And in our own language
-Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+Then we sing in English, so we understand the meaning. The same devotion, in words that need no translation.
 
 3. One mantra, with Somatic Vocal Healing
 A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.

@@ -160,7 +160,7 @@ const MONDAY = [
   [
     'ii',
     'And in our own language',
-    'Then we sing in English, the form our circles know. The same devotion, in words that need no translation.',
+    'Then we sing in English, so we understand the meaning. The same devotion, in words that need no translation.',
   ],
   [
     'iii',
@@ -177,7 +177,7 @@ const MONDAY_TEXT = `1. Mantra in its original form
 Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
 
 2. And in our own language
-Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+Then we sing in English, so we understand the meaning. The same devotion, in words that need no translation.
 
 3. One mantra, with Somatic Vocal Healing
 A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.
@@ -246,7 +246,7 @@ const emails = [
       panel({
         tag: 'This Monday&nbsp;&middot; the solstice&nbsp;&middot; free',
         lyric: 'A first taste, before India.',
-        body: `On ${DAY}, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.<br><br>These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at ${CITIES_LINE}.`,
+        body: `On ${DAY}, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too so we understand the meaning, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.<br><br>These sessions are meant for our students, and I have never opened them to people outside the courses. This once, everyone on this list is welcome, as my end-of-year gift to you. Two hours on Zoom, at ${CITIES_LINE}.`,
         href: SESSION,
         cta: 'Join us on Monday',
       }),
@@ -293,9 +293,9 @@ ${INDIA}?${utmText('1-india')}
 
 THIS MONDAY, THE SOLSTICE, FREE: A FIRST TASTE BEFORE INDIA
 
-On Monday 21 December, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.
+On Monday 21 December, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too so we understand the meaning, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.
 
-These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at ${CITIES_TEXT}.
+These sessions are meant for our students, and I have never opened them to people outside the courses. This once, everyone on this list is welcome, as my end-of-year gift to you. Two hours on Zoom, at ${CITIES_TEXT}.
 
 Join us on Monday:
 ${SESSION}
@@ -313,15 +313,15 @@ ${TEXT_FOOT}`,
     key: '2a-open-door',
     name: 'Solstice session · invitation · everyone without deepening sessions (19 Dec)',
     subject: 'On Monday, the door is open',
-    preheader: 'Our monthly deepening session is for students. On the solstice, everyone on this list is welcome. Free.',
+    preheader: 'Our monthly deepening session is meant for students. On the solstice, everyone on this list is welcome, free: my end-of-year gift to you.',
     rows: (k) => [
       painted(SESSION),
       row(
         eyebrow(`${DAY}&nbsp;&middot; the solstice`) +
           h1(`On Monday,<br>${em('the door is open.')}`) +
           p(HELLO) +
-          p('Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.') +
-          p(`This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, ${b('everyone on this list is welcome, free.')}`, true),
+          p('Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It is meant for our students, and I have never opened it to people outside the courses.') +
+          p(`This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, ${b('everyone on this list is welcome')}, as my end-of-year gift to you.`, true),
         '46px 44px 8px',
       ),
       row(h2(`What we will do ${em('together.')}`) + marked(MONDAY), '40px 44px 0'),
@@ -339,9 +339,9 @@ ${TEXT_FOOT}`,
     ],
     text: (k) => `${HELLO}
 
-Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.
+Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It is meant for our students, and I have never opened it to people outside the courses.
 
-This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, free.
+This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, as my end-of-year gift to you.
 
 
 WHAT WE WILL DO TOGETHER
@@ -389,7 +389,7 @@ ${TEXT_FOOT}`,
       row(h2(`What we will do ${em('together.')}`) + marked(MONDAY), '40px 44px 0'),
       night(`First the mantra.<br>${warm('Then the sound of what it stirs.')}`),
       row(
-        p(`One more thing. These sessions are yours, and I almost never open them. This once I do: everyone on our newsletter is invited on Monday. So the circle will be wider than usual, with people who are sounding with us for the first time.`) +
+        p(`One more thing. These sessions are yours, and I have never opened them to people outside the courses. This once I do, as an end-of-year gift: everyone on our newsletter is invited on Monday. So the circle will be wider than usual, with people who are sounding with us for the first time.`) +
           label('The hour where you are', 12) +
           clocks(),
         '36px 44px 0',
@@ -415,7 +415,7 @@ ${MONDAY_TEXT}
 
 First the mantra. Then the sound of what it stirs.
 
-One more thing. These sessions are yours, and I almost never open them. This once I do: everyone on our newsletter is invited on Monday. So the circle will be wider than usual, with people who are sounding with us for the first time.
+One more thing. These sessions are yours, and I have never opened them to people outside the courses. This once I do, as an end-of-year gift: everyone on our newsletter is invited on Monday. So the circle will be wider than usual, with people who are sounding with us for the first time.
 
 
 WHEN
@@ -449,7 +449,7 @@ ${TEXT_FOOT}`,
           h1(`Join again. Sound again.<br>${em('Dive again.')}`) +
           p(HELLO) +
           p('You were part of CEEE in 2025. You know what two hours in that circle can be.') +
-          p(`On ${DAY}, the last deepening session of this year falls on the solstice, and I am opening it. No pass, nothing to pay. I would love to have you in the circle again.`, true),
+          p(`On ${DAY}, the last deepening session of this year falls on the solstice, and I am opening it, as my end-of-year gift to you. No pass, nothing to pay. I would love to have you in the circle again.`, true),
         '46px 44px 8px',
       ),
       row(h2(`What we will do ${em('together.')}`) + marked(MONDAY), '40px 44px 0'),
@@ -469,7 +469,7 @@ ${TEXT_FOOT}`,
 
 You were part of CEEE in 2025. You know what two hours in that circle can be.
 
-On Monday 21 December, the last deepening session of this year falls on the solstice, and I am opening it. No pass, nothing to pay. I would love to have you in the circle again.
+On Monday 21 December, the last deepening session of this year falls on the solstice, and I am opening it, as my end-of-year gift to you. No pass, nothing to pay. I would love to have you in the circle again.
 
 
 WHAT WE WILL DO TOGETHER
@@ -511,7 +511,7 @@ ${TEXT_FOOT}`,
         eyebrow('Today&nbsp;&middot; the solstice') +
           h1(`We begin<br>${em('in a few hours.')}`) +
           p(HELLO) +
-          p(`Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is ${b('open to everyone on this list, free.')}`) +
+          p(`Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is ${b('open to everyone on this list')}, as my end-of-year gift to you.`) +
           label('The hour where you are', 12) +
           clocks(),
         '46px 44px 0',
@@ -526,7 +526,7 @@ ${TEXT_FOOT}`,
         '40px 44px 0',
       ),
       row(
-        p(`${b('What we will do.')} Vandana brings a mantra in its original form, we sing in English too, and then we take one mantra into Somatic Vocal Healing: the sound of what it stirs in you. We close with time to set an intention for the year ahead.`) +
+        p(`${b('What we will do.')} Vandana brings a mantra in its original form, we sing in English too so we understand the meaning, and then we take one mantra into Somatic Vocal Healing: the sound of what it stirs in you. We close with time to set an intention for the year ahead.`) +
           p(`${b('What to bring.')} A place where you can make sound, something to write with, and a candle if you like. Your microphone can stay off, and nobody has to share.`, true),
         '32px 44px 0',
       ),
@@ -535,7 +535,7 @@ ${TEXT_FOOT}`,
     ],
     text: () => `${HELLO}
 
-Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is open to everyone on this list, free.
+Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is open to everyone on this list, as my end-of-year gift to you.
 
 ${CITIES_TEXT}
 
@@ -549,7 +549,7 @@ ${SESSION}
 
 3. Press Join. The button appears on that page fifteen minutes before we start. You can also find the session under Events.
 
-What we will do. Vandana brings a mantra in its original form, we sing in English too, and then we take one mantra into Somatic Vocal Healing: the sound of what it stirs in you. We close with time to set an intention for the year ahead.
+What we will do. Vandana brings a mantra in its original form, we sing in English too so we understand the meaning, and then we take one mantra into Somatic Vocal Healing: the sound of what it stirs in you. We close with time to set an intention for the year ahead.
 
 What to bring. A place where you can make sound, something to write with, and a candle if you like. Your microphone can stay off, and nobody has to share.
 
