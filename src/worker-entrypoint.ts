@@ -157,6 +157,15 @@ function hostRedirect(request: Request): Response | null {
   return Response.redirect(url.toString(), 308);
 }
 
+// Addresses people type by hand and that a phone may capitalise ("/Vandana"):
+// a route only matches in lower case, so any other spelling is sent there.
+const ANY_CASE_PATHS = ['/vandana'];
+
+function anyCaseHome(path: string): string | undefined {
+  const lower = path.toLowerCase();
+  return lower !== path && ANY_CASE_PATHS.includes(lower) ? lower : undefined;
+}
+
 // If the request path is a moved URL (with or without a trailing slash), return
 // a redirect to its new home, preserving any query string. Otherwise null.
 //
@@ -172,7 +181,7 @@ function movedRedirect(request: Request): Response | null {
   // Normalise a trailing slash for lookup, but never the bare root.
   const path =
     url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
-  const destination = MOVED_URLS[path];
+  const destination = MOVED_URLS[path] ?? anyCaseHome(path);
   if (!destination) return null;
   const external = /^https?:\/\//i.test(destination);
   const target = new URL(destination, url.origin);

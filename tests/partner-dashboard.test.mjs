@@ -3,6 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   PARTNER_DASHBOARDS,
   PARTNER_SESSION_MAX_AGE_SECONDS,
@@ -88,4 +89,16 @@ test('a guest is a first name and an initial on the partner’s page', () => {
   assert.equal(guestShortName('McKenna Élodie'), 'McKenna É.');
   assert.equal(guestShortName(''), 'Guest');
   assert.equal(guestShortName(null), 'Guest');
+});
+
+// 18 Dec 2026: the page carried <meta name="referrer" content="no-referrer">. With that a
+// browser sends "Origin: null" on a form post, and Astro's origin check answers every
+// sign-in with "Cross-site POST form submissions are forbidden". The local dev server
+// does not run that check, so only this test and the live site show it.
+test('the page that posts its own password form never asks for no-referrer', () => {
+  const page = readFileSync(new URL('../src/pages/vandana.astro', import.meta.url), 'utf8');
+  assert.match(page, /<form method="post"/);
+  const metas = page.match(/<meta name="referrer"[^>]*>/g) ?? [];
+  for (const meta of metas) assert.doesNotMatch(meta, /content="no-referrer"/);
+  assert.doesNotMatch(page, /Referrer-Policy['"],\s*['"]no-referrer['"]/);
 });

@@ -144,7 +144,10 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="referrer" content="no-referrer" />
+    {/* same-origin, never no-referrer: with no-referrer a browser sends "Origin: null" on the
+        password form, and the site's own check then answers "Cross-site POST form submissions
+        are forbidden" to everyone (18 Dec 2026). same-origin still tells no other site this address. */}
+    <meta name="referrer" content="same-origin" />
     <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

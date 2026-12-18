@@ -2147,6 +2147,12 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   `noindex`, never cached, and links nowhere into `/admin`. Before migration 0118 has run it says
   the retreat is not open yet. Another partner's page is one more entry in `PARTNER_DASHBOARDS`
   and a page file of its own.
+  **A page that posts a form to itself must not set `no-referrer`** (18 Dec 2026): the page did,
+  a browser then sends `Origin: null` with the form, and Astro's origin check (on by default)
+  answered every sign-in "Cross-site POST form submissions are forbidden", in every browser.
+  `astro dev` does not run that check, so it only shows on a deployed version; the page now
+  says `same-origin`, which still tells no other site its address, and a test keeps it so.
+  `/Vandana` in any other case is sent to `/vandana` (`ANY_CASE_PATHS` in `worker-entrypoint.ts`).
 - **Booking conditions in the form** (`SRConditions.astro`, a **draft** of 18 Dec 2026 that Jacob
   and a lawyer still read; **closed until clicked**, Jacob the same day: a `<details>` whose closed
   face says what the nine points are about, opened too by any link to `#conditions`, such as
