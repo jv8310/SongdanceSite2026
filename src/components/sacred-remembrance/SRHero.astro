@@ -1,40 +1,77 @@
 ---
-import { SR_BOOK_BY_LABEL, SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../../lib/registrations/sacred-remembrance';
+import {
+  SR_BOOK_BY_LABEL,
+  SR_MAX_GUESTS,
+  SR_ROOMS,
+  SR_WHEN,
+  SR_WHERE,
+} from '../../lib/registrations/sacred-remembrance';
+
+// The lowest room price, as the static page prints it (the charge itself is
+// the tier's price in the database; a test keeps the two the same).
+const fromUsd = Math.min(...SR_ROOMS.map((r) => r.priceUsd)).toLocaleString('en-US');
 ---
 
 <header class="sr-hero" id="top">
-  <div class="sr-hero-bg" aria-hidden="true">
-    <img src="/images/sacred-remembrance/ganga-dusk.webp" alt="" fetchpriority="high" />
-  </div>
   <div class="sr-hero-inner sr-wrap">
-    <img class="sr-hero-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
-    <p class="sr-hero-eyebrow">Pilgrimage · {SR_WHEN} · {SR_WHERE}</p>
-    <h1 class="sr-hero-head">
-      Sacred
-      <span class="sr-underline">
-        <em>Remembrance</em>
-        <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M4 12 C 60 4, 110 17, 170 10 S 290 5, 396 11" />
-        </svg>
-      </span>
-    </h1>
-    <p class="sr-hero-sub">A journey to the motherland of sound.</p>
-    <div class="sr-hero-when">
-      <span>Seven days on the banks of the Ganga</span>
-      <span class="dot"></span>
-      <span>A riverside house, then an ashram</span>
-      <span class="dot"></span>
-      <span>{SR_MAX_GUESTS} travellers</span>
+    <div class="sr-hero-copy">
+      <img class="sr-hero-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+      <p class="sr-hero-eyebrow">A pilgrimage &amp; ashram immersion in India</p>
+      <h1 class="sr-hero-head">
+        Sacred
+        <span class="sr-underline">
+          <em>Remembrance</em>
+          <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M4 12 C 60 4, 110 17, 170 10 S 290 5, 396 11" />
+          </svg>
+        </span>
+      </h1>
+      <p class="sr-hero-sub">A journey to the motherland of sound.</p>
+      <!-- One of Vandana's own photographs: an aarti lamp held out over the
+           Ganga after dark. It has no edge: a mask lets it fade into the night,
+           so the flame is the only light in the hero. On a wide screen it
+           stands to the right of the words; on a phone it burns here, between
+           the line and the button. -->
+      <div class="sr-hero-art" aria-hidden="true">
+        <div class="sr-hero-glow"></div>
+        <img
+          src="/images/sacred-remembrance/aarti-flame.webp"
+          alt=""
+          width="1050"
+          height="1400"
+          fetchpriority="high"
+        />
+      </div>
+      <div class="sr-hero-cta-row">
+        <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg" aria-label="Reserve your place on Sacred Remembrance">
+          Reserve your place <i class="ph-light ph-arrow-right"></i>
+        </a>
+        <a href="#why" class="sr-btn sr-btn--ghost sr-btn--lg">The journey</a>
+      </div>
+      <p class="sr-hero-from">From ${fromUsd} per person, two sharing a room.</p>
     </div>
-    <p class="sr-hero-bookby" data-sr-bookby>
-      <i class="ph-light ph-calendar-check" aria-hidden="true"></i>
-      Book by <strong>{SR_BOOK_BY_LABEL}</strong>
-    </p>
-    <div class="sr-hero-cta-row">
-      <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg" aria-label="Reserve your place on Sacred Remembrance">
-        Reserve your place <i class="ph-light ph-arrow-right"></i>
-      </a>
-      <a href="#why" class="sr-btn sr-btn--ghost sr-btn--lg">The journey</a>
-    </div>
+
+    <dl class="sr-hero-facts">
+      <div>
+        <dt>When</dt>
+        <dd>{SR_WHEN}</dd>
+      </div>
+      <div>
+        <dt>Where</dt>
+        <dd>{SR_WHERE}</dd>
+      </div>
+      <div>
+        <dt>Together</dt>
+        <dd>{SR_MAX_GUESTS} travellers</dd>
+      </div>
+      <div>
+        <dt>Staying</dt>
+        <dd>A riverside house, then an ashram</dd>
+      </div>
+      <div class="sr-hero-bookby" data-sr-bookby>
+        <dt>Book by</dt>
+        <dd>{SR_BOOK_BY_LABEL}</dd>
+      </div>
+    </dl>
   </div>
 </header>

@@ -7,6 +7,10 @@
 // cannot sign that away). Jacob and a lawyer read it before it is relied on;
 // until then change nothing here that makes a promise or takes one back.
 // Article 1.4 of /terms lets special conditions like these stand beside it.
+// "Paying" and "If a payment is returned" were added the same day, after
+// Vandana asked that all money is collected by one party and that the
+// processing fee is not refundable, and Jacob said yes.
+import { SR_BALANCE_DUE_LABEL, SR_DEPOSIT_PERCENT } from '../../lib/registrations/sacred-remembrance';
 ---
 
 <div class="sr-conditions" id="conditions">
@@ -40,10 +44,21 @@
       what we should know.
     </li>
     <li>
+      <strong>Paying.</strong> Every payment for this journey is made to Songdance through
+      this site: the full amount at once, or a {SR_DEPOSIT_PERCENT}% deposit now and the rest
+      {SR_BALANCE_DUE_LABEL}. We email you the link for the rest in good time.
+    </li>
+    <li>
       <strong>If you cannot come.</strong> Your registration is final: a deposit or a full
       payment is not refunded. Write to us at
       <a href="mailto:info@songdance.co">info@songdance.co</a>. Someone from the waiting list,
       or a person you propose, may be able to take your place.
+    </li>
+    <li>
+      <strong>If a payment is returned.</strong> Should a payment be returned to you for any
+      reason, the payment processing fee (what the card company or PayPal charged for it) is
+      not refundable and is taken off the amount, unless the law gives you the right to the
+      full amount.
     </li>
     <li>
       <strong>Everything else.</strong> The

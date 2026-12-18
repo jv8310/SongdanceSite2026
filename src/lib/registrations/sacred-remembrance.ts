@@ -42,12 +42,14 @@ export function srDepositCents(priceCents: number): number {
   return Math.round((priceCents * SR_DEPOSIT_PERCENT) / 100);
 }
 
-// The balance is due a month before the journey starts. The date is a
-// DEFAULT put in while building (Jacob and Vandana had not named one): change
-// both lines together. After it has passed the deposit is no longer offered,
-// so the form never promises "the rest by" a day that has gone.
-export const SR_BALANCE_DUE_LABEL = 'by 23 January 2027';
-const SR_BALANCE_DUE_END_UTC = Date.parse('2027-01-24T00:00:00Z');
+// The balance is due on the same day booking closes, 11 January 2027 (Vandana
+// asked for it and Jacob said yes, 18 Dec 2026; until then a default of 23
+// January stood here). Songdance collects it: the deposit and the rest are
+// both paid through this site, so one party holds the money. The deposit is
+// offered for as long as booking is open, so the form never promises "the
+// rest by" a day that has gone. Change the label with SR_BOOK_BY_LABEL.
+export const SR_BALANCE_DUE_LABEL = 'by 11 January 2027';
+const SR_BALANCE_DUE_END_UTC = SR_BOOK_BY_END_UTC;
 
 export function srDepositOpen(now: number = Date.now()): boolean {
   return now < SR_BALANCE_DUE_END_UTC;
