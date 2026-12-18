@@ -749,6 +749,25 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   under a deeper veil than the old dark picture needed; on a wide screen the picture is
   laid 114% wide from the right edge, so her profile stands left of the headline). The older "svhgpt" set of nine
   is on its way out: don't place one anew.
+- **`/what-is-svh` is drawn in the same hand** (18 Dec 2026, after Jacob's "check the homepage
+  and the About Somatic Vocal Healing page"): its eight "svhgpt" pictures made way for seven
+  drawings, `public/images/sound-art/svh-*-{800,1600}.webp` (originals and prompts in the
+  project's files, `site-images/set-7/`). `svh-hero` (a man, hand on his chest, one ember line)
+  stands on a **paper** hero, multiplied onto it at the left, the words in ink on the right;
+  `svh-within`, `svh-tone`, `svh-moment`, `svh-body`, `svh-space` are the five chapters. Two
+  ideas of the old set stay because Jacob asked for them ("Love this, if we could use this
+  concept in the new style"): **the child she was, sounding within the woman's chest**
+  (`svh-within`) and **the roots that go down from the seated figure to one ember**
+  (`svh-roots`, chalk on dark paper, the pinned "honest part"; its section takes the drawing's
+  own ground, `--wsv-ground`, so the sheet has no edge). How a chapter drawing blends: the
+  reveal keeps `.wsv-chapter-inner` a layer of its own (`will-change`), so a multiply on the
+  figure would find nothing under it; the figure carries the section's paper itself and the
+  img multiplies onto that (`isolation: isolate`). Each drawing is framed to its own bounds
+  (`ih` in the page's `chapters`), its edges feathered to white when the file was made. The
+  closing is night with `SoundGlow` and a `SoundLine`, no picture. `svh-share.jpg` (1200 x 630)
+  is the page's share picture and **the site's default** (`Layout.astro`). The page also names
+  the two terms in its questions, carries the copy book's one participant quote, and ends on
+  "Three ways further in" (workshop, 12-week course, practitioner training).
 - **A card for the 12-week course says what the practice is** (Jacob, 18 Dec 2026: "it doesn't
   say anything what the practice is. 12-week course of what? ... it should say what somatic
   vocal healing is ... so it right away is clear why this course is something people want to do

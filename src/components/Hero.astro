@@ -1,15 +1,18 @@
 ---
 import { FORGIVENESS_SESSIONS } from '../lib/courses/forgiveness';
+// The kit's ember stroke under the headline's italic word (.sd-underline).
+import '../styles/sound-art.css';
 
 // A small set of hero headlines. One is shown on load, picked at random in the
 // browser (the site is statically built, so the rotation has to be client-side
 // to actually change on reload). The first is the no-JS / first-paint default.
-// Each may use <em> for the oversized lyric-italic accent word.
+// Each may use <em> for the oversized lyric-italic accent word; the word
+// carries the drawn sound kit's underline, which draws itself once on load.
 const headlines = [
-  "Some things can't be said. They can be <em>sounded.</em>",
-  'Your voice already knows <em>how.</em>',
-  'Before the words, there was a <em>sound.</em>',
-  'You were born making <em>sound.</em>',
+  "Some things can't be said. They can be <em class=\"sd-underline\">sounded.</em>",
+  'Your voice already knows <em class="sd-underline">how.</em>',
+  'Before the words, there was a <em class="sd-underline">sound.</em>',
+  'You were born making <em class="sd-underline">sound.</em>',
 ];
 
 // While the Forgiveness Course takes registrations, a small announcement sits
@@ -32,8 +35,9 @@ const forgivenessUntil = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1].e
       </div>
       <h1 class="sd-hero-head" data-anim="hero-head" data-headlines={JSON.stringify(headlines)} set:html={headlines[0]}></h1>
       <p class="sd-hero-sub" data-anim="hero-sub">
-        No one can make your sound for you. We hold the space —
-        your own voice does the rest. This is Somatic Vocal Healing.
+        Somatic Vocal Healing is giving voice to what you feel: one honest
+        tone, not singing, the sound of what’s there. A way to meet what
+        words don’t reach. We hold the space — your own voice does the rest.
       </p>
       <div class="sd-hero-cta-row" data-anim="hero-cta">
         <a href="/workshop" class="sd-btn sd-btn-primary" data-sd-price="ticket">Try a workshop — 22€</a>
