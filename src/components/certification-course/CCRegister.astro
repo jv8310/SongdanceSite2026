@@ -74,8 +74,8 @@ const countriesOther = COUNTRIES_OTHER;
              countdown replaces the 48h discount countdown while it's live. -->
         <div class="cc-gift" data-slot="gift" hidden>
           <div class="cc-gift-head">
-            <span class="cc-gift-pill">Free gift · free global shipping</span>
-            <Fragment set:html={clockHtml('gift', 'Gift leaves in', { trimHours: true })} />
+            <span class="cc-gift-pill">Free gift · free shipping worldwide</span>
+            <Fragment set:html={clockHtml('gift', 'Yours for', { trimHours: true })} />
           </div>
           <div class="cc-gift-body">
             <img
@@ -85,20 +85,19 @@ const countriesOther = COUNTRIES_OTHER;
               loading="lazy"
             />
             <div class="cc-gift-text">
-              <p class="cc-gift-title">The Songdeck ships to you — our gift</p>
+              <p class="cc-gift-title">The Songdeck, <em>our gift</em> to you</p>
               <p class="cc-gift-sub">
-                To honour your momentum and celebrate your yes: join within the
-                hour and the deck is yours. Add your address below and we'll ship
-                it to you — free, anywhere in the world.
+                To honour your yes: join the course before the clock runs out and
+                we post you the deck, free, wherever you live.
               </p>
-              <ul class="cc-gift-points">
-                <li>36 illustrated song cards — each with its own written message</li>
-                <li>A QR code on every card: scan it and that card's own song plays</li>
-                <li>The free Songdeck app with all 36 songs, mantras and soundscapes</li>
-                <li>€44 in the shop — free with your course today</li>
-              </ul>
             </div>
           </div>
+          <ul class="cc-gift-points">
+            <li><b>36 song cards</b>, each illustrated, each with its own message</li>
+            <li><b>A QR code</b> on every card that plays the card's own song</li>
+            <li><b>The Songdeck app</b>, free, with the songs, mantras and soundscapes</li>
+            <li><b>Worth €44</b> in the shop, free with your course</li>
+          </ul>
 
           <!-- Shipping address for the free deck (optional; verified via Google).
                Left blank → the buyer gets the emailed SVH-BONUS claim link. -->

@@ -663,7 +663,13 @@
   .tw-reg-bump-head { grid-column: 2 / -1; }
 }
 
-/* ---------- The Songdeck gift (the hour after a live workshop) ---------- */
+/* ---------- The Songdeck gift (the hour after a live workshop) ----------
+   Redrawn 17 Dec 2026 (Jacob: "this design can be improved"): the clock was
+   three big tiles that outweighed the gift, the picture sat alone in a column
+   of empty paper beside a long list, and the words said "within the hour"
+   while a reopened gift's clock read 23 hours. Now: a slim head (pill, small
+   clock), the picture beside the title and one sentence, and the four points
+   as a two-by-two grid across the whole panel. */
 .cc-gift,
 .tw-reg-gift {
   margin: var(--sp-5) 0 0; padding: var(--sp-5);
@@ -675,55 +681,91 @@
 .cc-gift-head,
 .tw-reg-gift-head {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap; margin-bottom: var(--sp-4);
+  gap: 10px 16px; flex-wrap: wrap;
+  padding-bottom: var(--sp-4); margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--co-accent-line);
 }
 .cc-gift-pill,
 .tw-reg-gift-pill {
-  padding: 7px 14px;
-  font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  padding: 6px 12px;
+  font-family: var(--font-body); font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em;
   color: #FFF8EE; background: #A9492A;
   border-radius: var(--r-pill);
 }
+/* The gift's clock is small: it says how long, the gift is the point. */
 .cc-gift .co-clock,
 .tw-reg-gift .co-clock {
   --co-tile: var(--co-ink);
+  gap: 10px;
   color: var(--co-accent-ink);
 }
+.cc-gift .co-clock-label,
+.tw-reg-gift .co-clock-label { font-size: 18px; }
+.cc-gift .co-clock-tiles,
+.tw-reg-gift .co-clock-tiles { gap: 4px; }
+.cc-gift .co-clock-tile,
+.tw-reg-gift .co-clock-tile {
+  flex-direction: row; align-items: baseline; gap: 2px;
+  min-width: 0; padding: 6px 8px; border-radius: 8px;
+}
+.cc-gift .co-clock-tile b,
+.tw-reg-gift .co-clock-tile b { font-size: 18px; }
+.cc-gift .co-clock-tile i,
+.tw-reg-gift .co-clock-tile i { font-size: 0; }
+.cc-gift .co-clock-tile i::first-letter,
+.tw-reg-gift .co-clock-tile i::first-letter { font-size: 12px; }
 .cc-gift-body,
-.tw-reg-gift-body { display: flex; gap: var(--sp-4); align-items: flex-start; }
+.tw-reg-gift-body { display: flex; gap: var(--sp-4); align-items: center; }
 .cc-gift-thumb,
 .tw-reg-gift-thumb {
-  flex: 0 0 auto; width: 120px; height: 120px; object-fit: cover;
-  border-radius: 12px; border: 1px solid var(--co-line);
+  flex: 0 0 auto; width: 128px; height: 128px; object-fit: cover;
+  border-radius: 14px; border: 1px solid var(--co-line);
+  box-shadow: 0 6px 18px rgba(169, 73, 42, 0.16);
 }
 .cc-gift-title,
 .tw-reg-gift-title {
-  margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.2; color: var(--co-ink);
+  margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.2; color: var(--co-ink);
+}
+.cc-gift-title em,
+.tw-reg-gift-title em {
+  font-family: var(--font-lyric); font-style: italic; font-size: 1.08em; color: var(--co-accent-ink);
 }
 .cc-gift-sub,
 .tw-reg-gift-sub {
-  margin: 8px 0 0; font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  margin: 8px 0 0; font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   color: var(--co-ink-soft);
 }
 .cc-gift-points,
 .tw-reg-gift-points {
-  margin: 12px 0 0; padding: 0; list-style: none;
-  display: flex; flex-direction: column; gap: 6px;
+  margin: var(--sp-4) 0 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
 }
 .cc-gift-points li,
 .tw-reg-gift-points li {
-  position: relative; padding-left: 18px;
-  font-family: var(--font-body); font-size: 14px; line-height: 1.45; color: var(--co-ink-soft);
+  position: relative; padding: 10px 12px 10px 38px;
+  background: rgba(255, 253, 248, 0.72); border: 1px solid var(--co-line); border-radius: 10px;
+  font-family: var(--font-body); font-size: 13.5px; line-height: 1.4; color: var(--co-ink-soft);
 }
+.cc-gift-points li b,
+.tw-reg-gift-points li b { font-weight: 600; color: var(--co-ink); }
 .cc-gift-points li::before,
-.tw-reg-gift-points li::before { content: "✓"; position: absolute; left: 0; color: var(--co-accent); }
+.tw-reg-gift-points li::before {
+  content: "✓"; position: absolute; left: 11px; top: 10px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 11px; line-height: 1; color: #FFF8EE; background: var(--co-accent);
+}
 @media (max-width: 560px) {
   .cc-gift,
   .tw-reg-gift { padding: var(--sp-4); }
-  .cc-gift-body,
-  .tw-reg-gift-body { flex-direction: column; }
   .cc-gift-thumb,
-  .tw-reg-gift-thumb { width: 100%; height: 160px; }
+  .tw-reg-gift-thumb { width: 88px; height: 88px; border-radius: 12px; }
+  .cc-gift-title,
+  .tw-reg-gift-title { font-size: 20px; }
+  .cc-gift-sub,
+  .tw-reg-gift-sub { font-size: 14px; }
+  .cc-gift-points,
+  .tw-reg-gift-points { grid-template-columns: 1fr; }
 }
 .cc-gift-ship,
 .tw-reg-gift-ship {
