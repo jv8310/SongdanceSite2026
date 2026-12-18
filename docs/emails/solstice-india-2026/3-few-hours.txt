@@ -1,0 +1,26 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is our monthly deepening session, and this once it is open to everyone on this list, free.
+
+19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles
+
+
+HOW TO GET IN
+
+1. Open the session. It is in the Songdance app, on the web or on your phone:
+https://circle.songdance.co/event/mty-evt-106753055
+
+2. Sign in with your email address. A code arrives in your inbox. No account yet? This makes one, free. A student finds the session on the calendar as always.
+
+3. Press Join. The button appears on that page fifteen minutes before we start. You can also find the session under Events.
+
+What we will do. Vandana brings a mantra in its original form, we sing in English too, and then we take one mantra into Somatic Vocal Healing: the sound of what it stirs in you. We close with time to set an intention for the year ahead.
+
+What to bring. A place where you can make sound, something to write with, and a candle if you like. Your microphone can stay off, and nobody has to share.
+
+See you in a few hours,
+Jacob
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium

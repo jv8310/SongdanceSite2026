@@ -1,0 +1,56 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+I have always felt that India is the motherland of sound. The mantras we sing in our circles in the West come from there: from temples, from riverbanks, from people who have chanted them every day of their lives.
+
+So this time Songdance goes to the source. From 23 February to 1 March 2027, a small circle of fourteen travels to Rishikesh, where the Ganga comes down out of the Himalaya.
+
+Seven days in two places. First a house on the river that is ours alone. Then the quiet of a living ashram.
+
+
+RIVER, TEMPLE, ASHRAM
+
+A Ganga Aarti of our own
+The fire offering to the river at dusk, held for our circle alone on the river steps of the house, with its own priest.
+
+Mantra at the source
+A grounding chant on the first evening, kirtan through the week, and the Purnamadah mantra to close the circle.
+
+Sounding by the river
+Sounding is not singing. One tone, the tone of what is here, with the Ganga moving past.
+
+Three days of ashram life
+Prayer, pranayama, meditation, meals in silence, karma yoga and philosophy at Swami Rama Sadhaka Grama.
+
+"Transformation is remembrance." (Vandana Sharma)
+
+
+YOUR GUIDE: VANDANA SHARMA
+
+Vandana is from India and lives in Northeast Florida, where she founded The Resonant Collective: kirtan, Nada Yoga, mantra and story circles. She is training in Somatic Vocal Healing with me, and this journey is her own: the places, the people who receive us, the order of the days. She holds it together with Selestine Overholser.
+
+
+SACRED REMEMBRANCE, 23 FEBRUARY TO 1 MARCH 2027
+
+Fourteen places, two sharing a room. Six nights in Rishikesh: three at Sri Bhagvatam on the Ganga, three at the ashram. From $2,222 per person, in US dollars. A 15% deposit reserves your place. Registration closes on 11 January 2027.
+
+See the journey:
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_india_2026&utm_content=1-india_text
+
+
+THIS MONDAY, THE SOLSTICE, FREE: A FIRST TASTE BEFORE INDIA
+
+On Monday 21 December, Vandana joins our monthly deepening session. She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.
+
+These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at 19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles.
+
+Join us on Monday:
+https://circle.songdance.co/event/mty-evt-106753055
+
+With love,
+Jacob
+
+P.S. Questions about the journey? Write to info@songdance.co.
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium

@@ -1,0 +1,45 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE. It belongs to the courses, and I almost never open it.
+
+This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, free.
+
+
+WHAT WE WILL DO TOGETHER
+
+1. Mantra in its original form
+Vandana Sharma is from India, and sound is her profession. She brings a mantra the way it is sung there: the words, how they are said, what they name.
+
+2. And in our own language
+Then we sing in English, the form our circles know. The same devotion, in words that need no translation.
+
+3. One mantra, with Somatic Vocal Healing
+A mantra connects you with what its words name. Sounding asks something else: what is here, in you, when you sing them? We take one mantra and sound what it stirs. Not singing. One tone, the tone of what is here.
+
+4. The solstice
+The year turns on Monday. We keep time to look back, and to set an intention for what comes.
+
+First the mantra. Then the sound of what it stirs.
+
+
+WHEN
+
+Monday 21 December 2026, two hours, on Zoom.
+19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles
+
+With Vandana Sharma and me. You do not need any experience with sounding or with mantra. Your microphone can stay off, and nobody has to share.
+
+Save my place:
+https://circle.songdance.co/event/mty-evt-106753055
+
+The session is in the Songdance app, on the web or on your phone. Sign in with your email address (no account yet? This makes one, free), say you are coming, and the Join button appears on that page fifteen minutes before we start.
+
+With love,
+Jacob
+
+P.S. Vandana also holds our journey to India in February: seven days in Rishikesh, on the Ganga and in an ashram. Sacred Remembrance, 23 February to 1 March 2027:
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_india_2026&utm_content=2a-open-door_text
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium
