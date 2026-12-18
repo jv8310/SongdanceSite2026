@@ -11,6 +11,11 @@
 -- Both files ship with the site (public/images/sound-art/); an image_key that
 -- starts with "/" is served as that path (src/lib/events/db.ts).
 --
+-- The 12-Week Course card also gets a summary that says what the practice is
+-- (Jacob, the same evening: "it doesn't say anything what the practice is.
+-- 12-week course of what?"). It read "Twelve weeks to learn the practice
+-- properly, in your own time, with live Q&A."
+--
 -- Idempotent UPDATE by id on the GRID rows only (table `calendar_events`),
 -- safe to re-run like the event-grid migrations before it.
 
@@ -21,3 +26,8 @@ UPDATE calendar_events
 UPDATE calendar_events
    SET image_key = '/images/sound-art/course-certification-1600.webp', updated_at = datetime('now')
  WHERE id = 'certification-course';
+
+UPDATE calendar_events
+   SET summary = 'Learn Somatic Vocal Healing: giving voice to what you feel with one honest tone, not singing, to meet what words don''t reach. Twelve weeks, in your own time, with live Q&A.',
+       updated_at = datetime('now')
+ WHERE id = 'svh-12-week';

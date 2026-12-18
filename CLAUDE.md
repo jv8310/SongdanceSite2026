@@ -733,6 +733,15 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   under a deeper veil than the old dark picture needed; on a wide screen the picture is
   laid 114% wide from the right edge, so her profile stands left of the headline). The older "svhgpt" set of nine
   is on its way out: don't place one anew.
+- **A card for the 12-week course says what the practice is** (Jacob, 18 Dec 2026: "it doesn't
+  say anything what the practice is. 12-week course of what? ... it should say what somatic
+  vocal healing is ... so it right away is clear why this course is something people want to do
+  or need"). "Twelve weeks to learn the practice" alone told a newcomer nothing. Every short
+  description of the course (`/courses`, `DiscoverMore`, the homepage's `OfferingsGrid`, the
+  certification page's 12-week panel, the `/events` card's summary in migration 0119) now opens
+  on what Somatic Vocal Healing is (giving voice to what you feel, one honest tone, not singing,
+  the sound of what's there) and what it meets (what words don't reach), then the format. A new
+  card or blurb for a course does the same: the practice first, the format second.
 - **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
   block at its end); the kit's file holds only the drawings.
 - **Motion**: each draws once when it comes into view and then holds a slow breath
