@@ -1,0 +1,24 @@
+---
+// Glow: ember and plum light that holds like a note on a night ground, with
+// grain so it never reads as a software gradient (visual references board,
+// direction 5, "the colour of a feeling"). First child of a plum, night or ink
+// section that is position: relative; the section's content must sit above it
+// (position: relative on the inner wrapper, which these pages already have).
+import '../../styles/sound-art.css';
+
+interface Props {
+  flip?: boolean;
+  class?: string;
+}
+const { flip = false, class: cls } = Astro.props;
+---
+
+<div class:list={['sd-glow', { 'sd-glow--flip': flip }, cls]} data-sd-art aria-hidden="true">
+  <span class="sd-glow-a"></span>
+  <span class="sd-glow-b"></span>
+  <span class="sd-glow-grain"></span>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

@@ -1,0 +1,23 @@
+---
+import SiteMenu from '../SiteMenu.astro';
+import { SR_WHERE } from '../../lib/registrations/sacred-remembrance';
+---
+
+<nav class="sr-nav">
+  <div class="sr-nav-inner sr-wrap">
+    <a href="#top" class="sr-nav-mark" aria-label="Songdance">
+      <img src="/brand/logo-wordmark.svg" alt="Songdance" />
+    </a>
+    <div class="sr-nav-spacer"></div>
+    <div class="sr-nav-meta">
+      <span>23 Feb – 1 Mar 2027 · {SR_WHERE}</span>
+      <span class="dot"></span>
+      <span>With Vandana Sharma</span>
+    </div>
+    <a href="#register" class="sr-nav-cta" aria-label="Reserve your place on Sacred Remembrance">Reserve</a>
+    <button class="sm-trigger" data-sm-trigger aria-label="Open menu" aria-expanded="false">
+      <i class="ph-light ph-list"></i>
+    </button>
+  </div>
+</nav>
+<SiteMenu />

@@ -57,8 +57,12 @@ export function buildBalanceEmail(args: {
   due_label?: string | null;
   link: string;
   reference: string;
+  // False for a balance that is not in euros: the Songdance account is a euro
+  // account, so the email then offers the online link alone. Default true.
+  bank_transfer?: boolean;
 }): BalanceEmailContent {
   const { first_name, event_name, amount_label, due_label, link, reference } = args;
+  const withBank = args.bank_transfer !== false;
   const greetName = tidyFirstName(first_name);
   const greet = greetName ? `Hi ${greetName},` : 'Hi,';
   const subject = `Your remaining balance for ${event_name}`;
@@ -67,9 +71,10 @@ export function buildBalanceEmail(args: {
   const intro =
     `Thank you for reserving your place on ${event_name} with a deposit. ` +
     `Your remaining balance of ${amount_label} is now due${due ? ` (${due})` : ''}.`;
-  const choice =
-    'There are two ways to settle it. A bank transfer is the one we prefer — ' +
-    'it goes straight to us, with no card fees in between.';
+  const choice = withBank
+    ? 'There are two ways to settle it. A bank transfer is the one we prefer — ' +
+      'it goes straight to us, with no card fees in between.'
+    : 'You can settle it online with the link below.';
 
   const bankHeading = 'Bank transfer — preferred';
   // `strong` marks the number they will actually copy across into their bank.
@@ -84,25 +89,31 @@ export function buildBalanceEmail(args: {
     `${BALANCE_REPLY_TO}) and I will mark your balance as paid by hand. ` +
     `If your bank will not take the reference, your own name is enough.`;
 
-  const cardHeading = 'Or pay online';
+  const cardHeading = withBank ? 'Or pay online' : 'Pay online';
   // "opens a fresh checkout every time" is not filler: the link used to BE the
   // gateway's own checkout URL, which expired within a day and met everyone who
   // came back to the email with "this checkout session has timed out". It now
   // points at our own page, which mints a new checkout on each click — worth
   // saying to anyone who already hit the dead one.
-  const cardBody =
-    'If a card or PayPal is easier, this link is a checkout for your exact ' +
-    'remaining balance — it takes a minute, and clears itself automatically. ' +
-    'It opens a fresh checkout every time, so it keeps working however long ' +
-    'you leave it.';
+  const cardBody = withBank
+    ? 'If a card or PayPal is easier, this link is a checkout for your exact ' +
+      'remaining balance — it takes a minute, and clears itself automatically. ' +
+      'It opens a fresh checkout every time, so it keeps working however long ' +
+      'you leave it.'
+    : 'This link is a checkout for your exact remaining balance, by card or ' +
+      'PayPal. It takes a minute and clears itself automatically. It opens a ' +
+      'fresh checkout every time, so it keeps working however long you leave ' +
+      `it. Any question, simply reply to this email (it reaches me at ${BALANCE_REPLY_TO}).`;
   const ctaBtn = `Pay ${amount_label}`;
   const sig = 'With warmth,\nJacob';
 
   const text =
     `${greet}\n\n${intro}\n\n${choice}\n\n` +
-    `${bankHeading.toUpperCase()}\n` +
-    bankRows.map((r) => `${r.label}: ${r.value}`).join('\n') +
-    `\n\n${bankNote}\n\n` +
+    (withBank
+      ? `${bankHeading.toUpperCase()}\n` +
+        bankRows.map((r) => `${r.label}: ${r.value}`).join('\n') +
+        `\n\n${bankNote}\n\n`
+      : '') +
     `${cardHeading.toUpperCase()}\n${cardBody}\n${link}\n\n${sig}`;
 
   const p = 'margin:18px 0 0;font-family:Georgia,serif;font-size:16px;line-height:1.75;color:#2A1B2A;';
@@ -115,6 +126,18 @@ export function buildBalanceEmail(args: {
             </tr>`,
     )
     .join('');
+
+  const bankHtml = withBank
+    ? `        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;background:#FBF6EC;border:1px solid rgba(42,27,42,0.14);border-radius:12px;">
+          <tr><td style="padding:20px 22px;">
+            <p style="margin:0 0 12px;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#8A5A2B;">${escapeHtml(bankHeading)}</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">${bankRowsHtml}
+            </table>
+          </td></tr>
+        </table>
+
+        <p style="${p}">${escapeHtml(bankNote)}</p>`
+    : '';
 
   const html = `<!DOCTYPE html>
 <html><head><meta charset="UTF-8" /><title>${escapeHtml(subject)}</title></head>
@@ -130,16 +153,7 @@ export function buildBalanceEmail(args: {
         <p style="${p}">${escapeHtml(intro)}</p>
         <p style="${p}">${escapeHtml(choice)}</p>
 
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;background:#FBF6EC;border:1px solid rgba(42,27,42,0.14);border-radius:12px;">
-          <tr><td style="padding:20px 22px;">
-            <p style="margin:0 0 12px;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#8A5A2B;">${escapeHtml(bankHeading)}</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">${bankRowsHtml}
-            </table>
-          </td></tr>
-        </table>
-
-        <p style="${p}">${escapeHtml(bankNote)}</p>
-
+${bankHtml}
         <p style="margin:34px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#7A6A78;">${escapeHtml(cardHeading)}</p>
         <p style="margin:10px 0 0;font-family:Georgia,serif;font-size:16px;line-height:1.75;color:#2A1B2A;">${escapeHtml(cardBody)}</p>
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;">

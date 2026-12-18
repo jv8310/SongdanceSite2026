@@ -1,0 +1,94 @@
+---
+// The arc of the week, from Vandana's own outline (December 2026). The first
+// three nights are at the riverside house, the last three at the ashram.
+// What is still being arranged with the places themselves stands apart under
+// the timeline as "hoped for", never as a promise.
+const steps = [
+  {
+    icon: 'ph-waves',
+    when: 'Days 1 to 3 · Tuesday 23 to Thursday 25 February',
+    title: 'Arriving at the river',
+    body: [
+      'We land at Sri Bhagvatam, a warm, small home on the Ganga that is ours alone for three nights. A welcome circle, a grounding chant, and on the first evening the Ganga Aarti at dusk.',
+      'The days that follow move between the body and the voice, and end at the water.',
+    ],
+    list: [
+      'Welcome circle and grounding chant',
+      'Yoga nidra with a sound bath',
+      'Yoga and breathwork to live sound',
+      'A morning of dance and sound',
+      'An evening of Nada Yoga',
+      'A fire ritual on the riverbank',
+    ],
+  },
+  {
+    icon: 'ph-path',
+    when: 'Day 4 · Friday 26 February',
+    title: 'Crossing over',
+    body: [
+      'A closing practice by the river, and then we move together to the ashram, Swami Rama Sadhaka Grama. The outer journey gets quieter here.',
+    ],
+    list: [],
+  },
+  {
+    icon: 'ph-flower-lotus',
+    when: 'Days 5 and 6 · Saturday 27 and Sunday 28 February',
+    title: 'Ashram life',
+    body: [
+      'Two full days in the rhythm of a living ashram in the Himalayan tradition. You don’t visit it, you join it.',
+    ],
+    list: [
+      'Morning prayer',
+      'Pranayama and meditation',
+      'Meals in silence',
+      'Karma yoga',
+      'Philosophy',
+      'Hatha yoga',
+    ],
+  },
+  {
+    icon: 'ph-circle-notch',
+    when: 'Day 7 · Monday 1 March',
+    title: 'The closing circle',
+    body: [
+      'We close with the Purnamadah mantra, the old verse of wholeness, and travel on from there.',
+    ],
+    list: [],
+  },
+];
+---
+
+<section class="sr-section" id="week">
+  <div class="sr-wrap">
+    <div class="sr-arc-head">
+      <span class="sr-eyebrow sr-eyebrow--center">The arc of the week</span>
+      <h2 class="sr-h2 sr-reveal">From the river <em>to the ashram</em></h2>
+      <p class="sr-lead">
+        Seven days in two places. First the Ganga, wide and loud with bells. Then the quiet of the ashram.
+      </p>
+    </div>
+
+    <div class="sr-arc">
+      {steps.map((s) => (
+        <article class="sr-arc-step">
+          <span class="sr-arc-dot" aria-hidden="true"><i class={`ph-light ${s.icon}`}></i></span>
+          <span class="sr-arc-when">{s.when}</span>
+          <h3>{s.title}</h3>
+          {s.body.map((p) => (<p>{p}</p>))}
+          {s.list.length > 0 && (
+            <ul class="sr-arc-list">
+              {s.list.map((li) => (<li>{li}</li>))}
+            </ul>
+          )}
+        </article>
+      ))}
+    </div>
+
+    <p class="sr-arc-foot">
+      <strong>Hoped for, and still being arranged:</strong> a small kirtan with the Hanuman Chalisa
+      at Neem Karoli Baba’s ashram, and a sunrise at the Kunjapuri Devi temple in the hills. The
+      order of the days can still shift with the places that receive us. The final programme
+      comes to you by email before we leave.
+    </p>
+  </div>
+</section>

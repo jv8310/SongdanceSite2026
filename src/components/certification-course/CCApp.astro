@@ -53,9 +53,13 @@ const features = [
       'See who’s available right now and invite them to sound together — a practice partner at the moment you want one, not three weeks from now.',
   },
 ];
+import SoundHorizon from '../sound/SoundHorizon.astro';
+import SoundRings from '../sound/SoundRings.astro';
 ---
 
+<SoundHorizon from="paper-deep" to="night" seed={3} />
 <section class="cc-app" id="app">
+  <SoundRings count={7} seed={11} class="cc-app-rings" />
   <div class="cc-app-inner">
     <div class="cc-app-head">
       <div class="cc-eyebrow cc-eyebrow--center">The Somatic Vocal Healing app</div>

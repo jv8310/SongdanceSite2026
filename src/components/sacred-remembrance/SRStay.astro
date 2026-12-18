@@ -1,0 +1,157 @@
+---
+// Where we stay: Sri Bhagvatam for the first three nights (the whole house is
+// the group's), Swami Rama Sadhaka Grama for the last three. The room bands
+// read their names, prices and photographs from the shared facts file. The
+// pictures of Sri Bhagvatam are the hotel's own (see SR_HOUSE_PHOTOS there).
+import {
+  SR_BOOK_BY_LABEL,
+  SR_HOUSE_PHOTOS,
+  SR_PHOTO_BASE,
+  SR_ROOMS,
+  srUsd,
+} from '../../lib/registrations/sacred-remembrance';
+
+const houseFacts = [
+  'Eight rooms, ours alone',
+  'Straight onto the Ganga',
+  'A pool above the river',
+  'Vegetarian kitchen',
+  'A hall for our practice',
+  'Its own Ganga Aarti, with a priest',
+];
+---
+
+<section class="sr-section sr-section--paper2" id="stay">
+  <div class="sr-wrap">
+    <div class="sr-stay-head">
+      <span class="sr-eyebrow sr-eyebrow--center">Where we stay</span>
+      <h2 class="sr-h2 sr-reveal">Two homes, <em>one river</em></h2>
+    </div>
+
+    <div class="sr-split">
+      <div class="sr-split-media sr-reveal">
+        <img
+          src={`${SR_PHOTO_BASE}bhagvatam-house.webp`}
+          alt="Sri Bhagvatam: a yellow house with white columns and arched balconies among the trees"
+          loading="lazy"
+        />
+      </div>
+      <div class="sr-split-copy">
+        <span class="sr-stay-when">Nights 1 to 3</span>
+        <h2 class="sr-h2">Sri Bhagvatam, <em>on the Ganga</em></h2>
+        <div class="sr-prose">
+          <p>
+            A warm, cosy riverside home at Laxman Jhula: small, with eight rooms, each named after
+            an avatar of Vishnu. The river is at the foot of the steps.
+          </p>
+          <p>
+            We come to Her holy banks the way children come home after a long day of running
+            around: tired, and glad to rest in the lap of the Ganga while She holds us, like a
+            loving, always accepting mother.
+          </p>
+        </div>
+        <p class="sr-stay-ours">The whole house is ours. For our three nights nobody else stays here.</p>
+        <ul class="sr-stay-facts">
+          {houseFacts.map((f) => (<li>{f}</li>))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="sr-split sr-split--reverse">
+      <div class="sr-split-media sr-reveal">
+        <img
+          src={`${SR_PHOTO_BASE}bhagvatam-hall.webp`}
+          alt="The hall at Sri Bhagvatam: a wide carpeted room with mats laid out, arched windows onto the hills and doors to a balcony"
+          loading="lazy"
+        />
+      </div>
+      <div class="sr-split-copy">
+        <span class="sr-stay-when">In the house</span>
+        <h2 class="sr-h2">The room where <em>we practise</em></h2>
+        <div class="sr-prose">
+          <p>
+            The hall of the house is where we gather for mantra and for sounding. Carpet
+            underfoot, arched windows onto the green hills, doors that open to a balcony.
+            With the house to ourselves, the room is ours whenever we want it.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sr-house">
+      {SR_HOUSE_PHOTOS.map((ph) => (
+        <figure class="sr-house-item sr-reveal">
+          <img src={`${SR_PHOTO_BASE}${ph.file}`} alt={ph.alt} loading="lazy" />
+          <figcaption>{ph.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+
+    <div class="sr-rooms-head" id="rooms">
+      <span class="sr-eyebrow sr-eyebrow--center">Your room at Sri Bhagvatam</span>
+      <h2 class="sr-h2">Seven rooms, <em>three ways to stay</em></h2>
+    </div>
+
+    <div class="sr-roombands">
+      {SR_ROOMS.map((r, i) => (
+        <article class={`sr-roomband${i === SR_ROOMS.length - 1 ? ' sr-roomband--plum' : ''}`}>
+          <header class="sr-roomband-head">
+            <div class="sr-roomband-title">
+              <span class="sr-roomcard-view">{r.view}</span>
+              <h3>{r.name}</h3>
+              <span class="sr-roomcard-names">{r.rooms}</span>
+            </div>
+            <p class="sr-roomband-blurb">{r.blurb}</p>
+            <div class="sr-roomband-price">
+              <strong>{srUsd(r.priceUsd)}</strong>
+              <span>per person,<br />two sharing</span>
+            </div>
+          </header>
+          <div class={`sr-roomband-photos sr-roomband-photos--${r.photos.length}`}>
+            {r.photos.map((ph) => (
+              <figure class="sr-roomphoto">
+                <img src={`${SR_PHOTO_BASE}${ph.file}`} alt={ph.alt} loading="lazy" />
+                <figcaption>{ph.room}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+    <p class="sr-rooms-note">
+      Your room at Sri Bhagvatam is what you choose. Every room is shared by two: travelling with
+      someone, you share together, and travelling alone you share with another traveller of the
+      group. The three nights at the ashram are part of every price.
+    </p>
+    <p class="sr-rooms-note sr-rooms-bookby" data-sr-bookby>
+      Registration closes on <strong>{SR_BOOK_BY_LABEL}</strong>.
+    </p>
+
+    <div class="sr-split sr-split--ashram">
+      <div class="sr-split-media sr-reveal">
+        <img
+          src={`${SR_PHOTO_BASE}ashram-room.webp`}
+          alt="A simple, light room at the ashram"
+          loading="lazy"
+        />
+      </div>
+      <div class="sr-split-copy">
+        <span class="sr-stay-when">Nights 4 to 6</span>
+        <h2 class="sr-h2">Swami Rama <em>Sadhaka Grama</em></h2>
+        <div class="sr-prose">
+          <p>
+            An ashram in the Himalayan tradition of Swami Rama, founded in 2002 by Swami Veda
+            Bharati. The rooms are simple and quiet. The days have a rhythm of their own, and
+            for three nights it is ours too.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sr-center-cta">
+      <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg">
+        Choose your room <i class="ph-light ph-arrow-right"></i>
+      </a>
+    </div>
+  </div>
+</section>

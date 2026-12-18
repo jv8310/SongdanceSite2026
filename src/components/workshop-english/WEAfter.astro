@@ -25,6 +25,7 @@ const moments = [
     caption: 'Witnessed, not watched.',
   },
 ];
+import SoundLine from '../sound/SoundLine.astro';
 ---
 
 <section class="we-after-moments" aria-label="The practice, in pictures">
@@ -54,6 +55,7 @@ const moments = [
   <div class="we-after-first-inner">
     <div class="we-eyebrow">If you’re still hesitating</div>
     <h2 class="we-after-first-head">The first sound is the <em>longest.</em></h2>
+    <SoundLine shape="knot" seed={3} class="we-after-first-line" />
     <p class="we-after-first-quote">
       “Usually what happens is this: for a long time, people don’t dare. And
       then suddenly something happens — and they don’t care anymore, and they

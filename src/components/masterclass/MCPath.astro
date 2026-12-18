@@ -5,9 +5,13 @@
 // register section below. Bridge / heading / body are slots so the
 // heal-the-healer door can turn the same panel toward the person; the
 // defaults are the professional door's lines.
+import SoundGlow from '../sound/SoundGlow.astro';
+import SoundRings from '../sound/SoundRings.astro';
 ---
 
 <section class="we-masterclass" id="path">
+  <SoundGlow flip />
+  <SoundRings lobes={8} seed={9} count={7} class="we-masterclass-rings" />
   <div class="we-masterclass-inner">
     <p class="we-masterclass-bridge">
       <slot name="bridge">You can't hold this for someone else until you've let it work on you first.</slot>

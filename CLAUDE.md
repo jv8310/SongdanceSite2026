@@ -665,6 +665,48 @@ ran at all. Three pieces now, all site-wide:
   form also restores its buttons on any error in its own script and reports it as
   `client.checkout.blocked` (form `twelve-week-script`). Tests: `tests/checkout-buttons.test.mjs`.
 
+## Drawn sound visuals — the landing pages' shared kit (December 2026)
+
+The workshop, masterclass (both doors), 12-week and certification pages share one
+set of drawings, after Jacob's "Masterclass ad visual references" moodboard: the
+sound line is the signature, the rest supports it. Everything is **generated SVG
+and CSS, no image files**: components in [`src/components/sound/`](src/components/sound/)
+(geometry in `art.ts`, seeded, so a drawing is the same on every render), styles in
+[`src/styles/sound-art.css`](src/styles/sound-art.css), one small script
+([`src/scripts/sound-art.ts`](src/scripts/sound-art.ts)).
+
+- **`SoundLine`** — a hand-drawn ember line that carries a tone: `settle` (a tremor
+  that comes to rest), `swell`, `knot` (a tangle that loosens), `meet` (two lines
+  becoming one). `onDark` on plum, night or ink. It never widens its column: on a
+  phone it is cropped at both ends, or shrinks with `--sd-line-min: 0px`.
+- **`.sd-underline`** — the ember stroke under one word of a headline (`--lift` on a
+  dark ground; `--view` + `data-sd-art` to draw when scrolled to instead of on load).
+- **`SoundCircles`** (talking circles it, sounding enters it), **`SoundRings`** (the
+  figure a tone leaves; `lobes` for a cymatic figure), **`InkWash`** (a wash behind
+  one lyric line on paper; the section takes `sd-ink-host`), **`SoundHorizon`** (a
+  dune or shoulder as the edge into a dark section; `from` / `to` are token names),
+  **`SoundGlow`** (two soft colours on a dark ground).
+- **`SoundPicture`** (17 Dec 2026) — made pictures after the same moodboard, the
+  only image files of the kit: `public/images/sound-art/<name>-800.webp` and
+  `-1600.webp` (a watercolour wash, sound circles, figures behind frosted glass,
+  pencil drawings with a wash; generated, originals in the project's files). In
+  the text as a figure, or `backdrop` behind a section that takes `sd-ink-host`.
+  `paper` marks one painted on paper: its paper was lifted to white when the file
+  was made and the wrapper multiplies it onto the page, so only the paint stays
+  (the blend sits on the wrapper, never the img). A new picture needs its size in
+  the component's `SIZES`. No face that performs an emotion; an alt text follows
+  the copy book like any string.
+- **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
+  block at its end); the kit's file holds only the drawings.
+- **Motion**: each draws once when it comes into view and then holds a slow breath
+  only while near the screen. With "reduce motion" on, without JavaScript or without
+  `IntersectionObserver`, every drawing simply shows finished (the hidden start
+  states sit behind `html.sd-art-js`).
+- **Sparingly**: one drawing per section at most, never behind a form field, and the
+  older sound pieces (`SoundWave`, the four feeling waves, `TWWave`, the module arc)
+  stay as they are. The masterclass components are shared with `/courses/heal-the-healer`,
+  so a drawing placed there shows on both doors.
+
 ## Typography law — inline italics must be sized UP
 
 The display/lyric font **Cormorant Garamond** (`--font-lyric`) optically reads
@@ -1972,6 +2014,154 @@ is the one place to change.
 - Tracks as `course_confirmation_<unit>` / `course_seq_<sequence>_<step>` in
   `email_sends` (labelled on `/admin/emails/stats`). Sequence mail is from
   `MARKETING_FROM` (Jacob); confirmations from the transactional sender.
+
+## Sacred Remembrance — India, February 2027 (a retreat in US dollars)
+
+`/retreats/sacred-remembrance` (short: `/sacred-remembrance`, `/india`) sells **Sacred
+Remembrance: a pilgrimage and ashram immersion in Rishikesh, 23 February – 1 March 2027**,
+held by **Vandana Sharma** (The Resonant Collective, Florida; she trains in SVH with Jacob)
+with Selestine Overholser, offered by Songdance (Jacob, 17 Dec 2026). The Dolphin & Sound
+pattern: product `sacred-remembrance-2027` (migration 0118), rooms as tiers + inventory units,
+"free until paid", the waiting list, the balance link. One file holds the facts the page, the
+form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/lib/registrations/sacred-remembrance.ts).
+
+- **Jacob's decisions**: base price **US$2,222, charged in USD**; a **15% deposit**; **no VAT**
+  (`vat_rate 0.0`, held in India, like the boat in Egypt); **14 guests**; room prices in steps
+  of $222; **no private room** ("don't have the capacity"), so every place is one of two
+  sharing a room.
+- **Rooms**: three nights at **Sri Bhagvatam** (Laxman Jhula, the whole house is the group's),
+  three at the ashram **Swami Rama Sadhaka Grama** (part of every price, no inventory). The
+  seven double rooms are sold by the place (`shared_tier_id`, no `solo_tier_id`): Deluxe,
+  mountain view (Rama, Kalki) **$2,222**; Super Deluxe, Ganga view (Parshurama, Vamana)
+  **$2,444**; Suites, Ganga view (Matsya, Kurma, Krishna) **$2,666**. The eighth room, the
+  **Buddha** royal suite (sleeps three), is the team's: `status 'reserved'`, never sold. To
+  sell it after all, set it to available on `/admin/retreats/sacred-remembrance-2027`. What is
+  charged is the tier's price in the database; `priceUsd` / `label` in the facts file are what
+  the static page prints, and `tests/sacred-remembrance.test.mjs` keeps the two the same.
+- **Checkout** (`/api/registrations/sacred-remembrance-checkout`): the dolphin checkout with the
+  deposit at 15% (the form's default choice), every amount through `formatMoney` with the
+  product's currency, Company + VAT number, and **no bank transfer** (the Songdance account is
+  a euro account): card through Stripe, or PayPal. **The rest is due by
+  11 January 2027, the day booking closes, and Songdance collects it** (Vandana asked, Jacob
+  said yes, 18 Dec 2026: one party holds all the money; `SR_BALANCE_DUE_LABEL`, until then a
+  default of 23 January). The deposit is offered for as long as booking is open
+  (`srDepositOpen`); after that the form hides it and the checkout charges in full whatever
+  was posted.
+- **The balance follows the booking's currency** (`balance.ts`, `balance-email.ts`,
+  `registrations/balance.astro`): the amount is printed with `formatMoney`, and for a booking
+  that is not in euros the bank-transfer block is left out of the email and the page
+  (`balanceOffersBankTransfer`), which then offer the online link alone. The euro retreats read
+  as before.
+- **The guest gets a confirmation from the site** ("Your place on Sacred Remembrance is
+  reserved", [`sacred-remembrance-email.ts`](src/lib/registrations/sacred-remembrance-email.ts),
+  from `notifyRetreatOrder`, so every first-payment path sends it; claim
+  `retreat-confirmation-<id>`, previewed on `/admin/emails`). Drip is cancelled, so without it
+  a retreat guest hears nothing. The other retreats have none yet.
+- **The page** (`src/components/sacred-remembrance/SR*.astro`, `src/styles/sacred-remembrance.css`,
+  everything under `.sr-site`, colours from the brand tokens): hero, Jacob's note "The
+  motherland of sound" (mantra and sounding as two doors), what the week holds, a plum band
+  with Vandana's line, the arc of the week, the Ganga Aarti on night, where we stay with the
+  room cards, photographs, guides, practical, questions, the form, the waiting list. Rules that
+  hold for its words: Vandana's phone number stays off the page; nobody from her circle is
+  named without Jacob's yes; a facilitator who is not confirmed is not promised; her programme's
+  phase names are left out (one of them is "Release"); what is still being arranged (a kirtan
+  at Neem Karoli Baba's ashram, the Kunjapuri sunrise) stands under the timeline as "hoped
+  for". "Included" lists only what her messages and the hotel's quote carry: lunch at the house
+  and airport transfers were not confirmed, so they are not promised.
+- **The hero is night with one flame, and a scroll scene** (18 Dec 2026, after Jacob's "Can we do
+  even better?" on the first one, then "the text shifts and the boxes appear and the ganga
+  appears"). It opens on Vandana's photograph of an aarti lamp held out over the Ganga
+  (`aarti-flame.webp`, masked into the night, an ember glow breathing behind it) beside the
+  words. The inline script at the foot of `SRHero.astro` adds `is-live` and moves one number,
+  `--p`, from 0 to 1 as the hero is scrolled; the stylesheet's "the scroll scene" block does the
+  rest with the `translate` and `scale` properties (so nothing fights the entrance animations):
+  the flame gives way to the river at dusk (`ganga-dusk.webp`, also the share image), the
+  headline draws in and the lines gather, and the facts (dates, place, group, stay, the booking
+  deadline; `.sr-hero-facts`, the deadline cell carries `data-sr-bookby`) rise in one by one.
+  **Where the scene fits the screen it stays in place** (`is-pinned`: the hero is as tall as the
+  screen plus the scroll, its stage sticks under the nav, the river opens across the whole stage
+  as `.sr-hero-vista`); on a phone, or where it does not fit, the hero scrolls as any section
+  and the river appears in the flame's own frame. **`.sr-site` is `overflow-x: clip`, not
+  `hidden`**: with `hidden` nothing inside it could stick, which is also why the nav scrolled
+  away until this change and stays on screen since. With "reduce motion" on, without the
+  script, or in a browser without `overflow: clip`, the hero is the still one: the flame, every
+  fact in place. "From $2,222" under the buttons is the lowest `priceUsd` of `SR_ROOMS`.
+- **Photographs** are Vandana's own (her brief: real photography only, never generated), shipped
+  in `public/images/sacred-remembrance/`. Her folder holds no picture of Sri Bhagvatam, so
+  **the house, its hall and its seven rooms are the hotel's own photographs** (`bhagvatam-*.webp`,
+  `room-*.webp`), taken from rishikesh.sribhagvatam.com on 17 Dec 2026 when Jacob asked for them:
+  the house and the hall as two splits, six pictures of the house (`SR_HOUSE_PHOTOS`), and one
+  band per room category with a picture of each of its rooms (`photos` on `SR_ROOMS`, the room's
+  name on the picture). The Buddha suite is the team's, so its room is not shown. The two
+  pictures on the hotel's wellness page are machine-made and were left out. A test keeps every
+  listed file present. The `/events` card points at one of Vandana's: an `image_key`
+  that starts with `/` is a site path used as it is, anything else is still an R2 key under
+  `/media/` (`imageUrl` in `events/db.ts`).
+- **A new retreat's staff rows must be `host = 1`** here too (Vandana, Selestine), or they read
+  as guests in the intake and the capacity table.
+- **The deadline to book is 11 January 2027** (Jacob, 18 Dec 2026; `SR_BOOK_BY_LABEL` /
+  `srBookingOpen` in the facts file, change the two lines together). The page says it in the
+  hero, under the rooms, over the form, in the practical notes and in the questions. The
+  checkout refuses a new booking once that day is over anywhere on earth (noon UTC on the
+  12th, logged `checkout.closed`), and the form then makes way for a note that sends people to
+  info@songdance.co; its GET answers `booking_open`. **A waiting-list claim link still books**:
+  that place was offered by hand.
+- **Songdance keeps 15% of the revenue, the rest is Vandana's, less transaction fees** (Jacob,
+  18 Dec 2026: "our share for promoting this"). Read as: 15% of what the guests paid, refunds
+  taken off first; the fees Stripe and PayPal took come out of Vandana's part, never out of the
+  15%. The rule is one entry in `REVENUE_SHARES`
+  ([`revenue-share-rules.ts`](src/lib/registrations/revenue-share-rules.ts), pure, `npm test`),
+  and **`/admin/retreats/sacred-remembrance-2027` → "Revenue share"** shows it (a retreat with
+  no entry has no such section): received so far, still to come and expected total, each split,
+  then one line per booking that adds up to the total line. **Each payment's fee is read from
+  the gateway itself** ([`revenue-share.ts`](src/lib/registrations/revenue-share.ts)) the first
+  time the page is opened after it (Stripe: the payment's balance transaction, a euro fee
+  brought back to dollars at that payment's own rate; PayPal: the capture's `paypal_fee`,
+  `getCaptureFee`) and kept in `events` (`retreat.fee.read`, `retreat-fee-<payment id>`). A fee
+  not read yet is marked with a star and the page says Vandana's figure is too high by it; a
+  payment marked paid by hand has no fee; a refunded payment's fee still counts. The report
+  also says what arrived on Songdance's accounts after fees, per currency. It tracks no payout
+  to Vandana: what was sent to her is not recorded anywhere yet.
+- **`/vandana`: Vandana's own page of that report, behind a password** (Jacob, 18 Dec 2026;
+  [`src/pages/vandana.astro`](src/pages/vandana.astro),
+  [`partner-dashboard.ts`](src/lib/registrations/partner-dashboard.ts), tested by `npm test`). The
+  same loader as the admin's "Revenue share", in her words ("Yours"): places paid, paid by the
+  guests, hers so far, the whole picture and each booking. The gate is the `/ads` one: the password
+  is Jacob's word, kept as the default in that file, and replaced by setting the Worker secret
+  `VANDANA_DASHBOARD_PASSWORD`; the cookie (`sd_partner_vandana`, 30 days, only sent to `/vandana`)
+  is signed with a key derived from `ADMIN_SESSION_SECRET` and the partner's key, so it is no
+  admin or ads session; a signed-in admin sees the page without it. Because the password is a short
+  word, **wrong ones are counted** (`events`, kind `partner.login.failed`, source `partner:vandana`,
+  nothing about the visitor) and the form closes for 15 minutes after 8. **A guest is a first name
+  and an initial there** (`guestShortName`), with no address or phone number; the page is
+  `noindex`, never cached, and links nowhere into `/admin`. Before migration 0118 has run it says
+  the retreat is not open yet. Another partner's page is one more entry in `PARTNER_DASHBOARDS`
+  and a page file of its own.
+- **Booking conditions in the form** (`SRConditions.astro`, a **draft** of 18 Dec 2026 that Jacob
+  and a lawyer still read; **closed until clicked**, Jacob the same day: a `<details>` whose closed
+  face says what the nine points are about, opened too by any link to `#conditions`, such as
+  "booking conditions" beside the tick-box): who organises the journey (Vandana) and what Songdance does (offers
+  it, takes the registration and the payments), what the place covers, travel, insurance, health,
+  "Paying" (every payment goes through this site, the rest by 11 January), "registration is
+  final", "If a payment is returned" (the payment processing fee is not refundable, **unless the
+  law gives the guest the right to the full amount**: when an organiser cancels a package the
+  traveller is owed everything back, so that clause must stay), and that `/terms` applies to the
+  rest (its article 1.4 allows special
+  conditions). **It says nowhere that Songdance is not liable**: under the package travel rules a
+  seller cannot sign that away, and a retailer of an organiser outside Europe carries the
+  organiser's duties. What moves that risk between the two is the written agreement between
+  Songdance and Vandana (a Claude Doc, draft of the same day; not in the repository). Open: article
+  8.4.1 of the terms gives 50% back on a full payment up to 8 weeks before, while this page says
+  final.
+- **Vandana's picture** on her card (`vandana-harmonium.webp`) and **Selestine's picture**
+  (`selestine.webp`) are the ones Jacob sent on 18 Dec 2026 (a second, close portrait of Vandana
+  sent with hers looks machine-made and was left out). The Aarti
+  quote ("Way beyond a holiday with a view, this is a devotional homecoming.") and the lines
+  about the house as a warm, cosy home in the lap of the Ganga are wording Vandana and Jacob
+  agreed that day; keep them as they are.
+- **No intake exists for it** until someone presses "Create the intake for this retreat" on its
+  admin page. The retreat itself is in `/admin/retreats` and on `/events` only once migration
+  0118 has run, which is on merge.
 
 ## Retreat price — two discounts, neither of them a coupon
 

@@ -1,4 +1,6 @@
 ---
+import SoundPicture from '../sound/SoundPicture.astro';
+
 const cards = [
   {
     title: 'A deep understanding of vocal sound',
@@ -47,6 +49,13 @@ const cards = [
         The shape of <em>becoming a practitioner.</em>
       </h2>
     </div>
+    <SoundPicture
+      name="figure-two-seated"
+      paper
+      alt="A pencil and watercolour drawing of two people sitting facing each other, one with a hand on the chest, the other listening."
+      class="cc-learn-pic"
+      sizes="(max-width: 760px) 100vw, 680px"
+    />
     <div class="cc-learn-grid">
       {cards.map((c) => (
         <article class={`cc-learn-card${c.feature ? ' cc-learn-card--feature' : ''}`}>

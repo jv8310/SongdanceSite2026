@@ -56,6 +56,7 @@ export const EMAIL_TYPE_META: Record<string, { group: string; label: string }> =
   course_dunning_1: { group: 'Failed installment payments', label: "Reminder 1 — didn't go through" },
   course_dunning_2: { group: 'Failed installment payments', label: 'Reminder 2 — still open' },
   course_dunning_3: { group: 'Failed installment payments', label: 'Reminder 3 — last reminder' },
+  retreat_confirmation_sacred_remembrance: { group: 'Retreats', label: 'Sacred Remembrance (India) — your place is reserved' },
 };
 
 export function emailTypeMeta(type: string): { group: string; label: string } {

@@ -1,0 +1,535 @@
+---
+// /vandana — Vandana Sharma's own view of what Sacred Remembrance has brought
+// in and what is hers (Jacob, 18 Dec 2026): the "Revenue share" report of
+// /admin/retreats/sacred-remembrance-2027, behind one shared password. Same
+// loader as the admin page, so the two always read the same; the gate and
+// what a guest is called here live in src/lib/registrations/partner-dashboard.ts.
+// See CLAUDE.md, "Sacred Remembrance".
+//
+// The page posts to itself: the password form, and "Sign out". It shows no
+// full name, address or phone number of a guest, and links nowhere into /admin.
+import '../styles/tokens.css';
+import {
+  PARTNER_LOGIN_FAILED_KIND,
+  PARTNER_LOGIN_MAX_FAILURES,
+  PARTNER_LOGIN_WINDOW_MINUTES,
+  checkPartnerPassword,
+  clearPartnerCookieHeader,
+  guestShortName,
+  partnerCookieHeader,
+  partnerDashboard,
+  readPartnerCookie,
+  signPartnerSession,
+  verifyPartnerSession,
+} from '../lib/registrations/partner-dashboard';
+import { readCookie as readAdminCookie, verifySession as verifyAdminSession } from '../lib/registrations/auth';
+import { logEventSafe } from '../lib/registrations/db';
+import { revenueShareFor } from '../lib/registrations/revenue-share-rules';
+import { loadRevenueShare } from '../lib/registrations/revenue-share';
+import { SR_BOOK_BY_LABEL, SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../lib/registrations/sacred-remembrance';
+
+export const prerender = false;
+
+const env = Astro.locals.runtime.env;
+const dash = partnerDashboard('vandana')!;
+const share = revenueShareFor(dash.productSlug)!;
+const source = `partner:${dash.key}`;
+const here = `/${dash.key}`;
+
+async function recentFailures(): Promise<number> {
+  try {
+    const r = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM events
+        WHERE kind = ? AND source = ?
+          AND created_at >= datetime('now', ?)`,
+    )
+      .bind(PARTNER_LOGIN_FAILED_KIND, source, `-${PARTNER_LOGIN_WINDOW_MINUTES} minutes`)
+      .first<{ n: number }>();
+    return r?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+let wrong = false;
+let closed = false;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('action') === 'signout') {
+    return new Response(null, {
+      status: 303,
+      headers: { Location: here, 'Set-Cookie': clearPartnerCookieHeader(dash) },
+    });
+  }
+  if ((await recentFailures()) >= PARTNER_LOGIN_MAX_FAILURES) {
+    closed = true;
+  } else if (checkPartnerPassword(dash, env as unknown as Record<string, unknown>, String(form.get('password') ?? ''))) {
+    const token = await signPartnerSession(env.ADMIN_SESSION_SECRET, dash);
+    return new Response(null, {
+      status: 303,
+      headers: { Location: here, 'Set-Cookie': partnerCookieHeader(dash, token) },
+    });
+  } else {
+    wrong = true;
+    // Counted, so guessing is slow. Nothing about the visitor is kept.
+    await logEventSafe(env.DB, { registration_id: null, kind: PARTNER_LOGIN_FAILED_KIND, source });
+  }
+}
+
+const isAdmin = await verifyAdminSession(env.ADMIN_SESSION_SECRET, readAdminCookie(Astro.request));
+const allowed =
+  !wrong &&
+  !closed &&
+  (isAdmin ||
+    (await verifyPartnerSession(env.ADMIN_SESSION_SECRET, dash, readPartnerCookie(dash, Astro.request))));
+
+// The retreat is made by its migration, so before that there is nothing to read.
+let view: Awaited<ReturnType<typeof loadRevenueShare>> | null = null;
+let notLive = false;
+let failed = false;
+if (allowed) {
+  try {
+    const product = await env.DB.prepare(
+      "SELECT id, currency FROM products WHERE slug = ? AND type = 'retreat'",
+    )
+      .bind(dash.productSlug)
+      .first<{ id: number; currency: string | null }>();
+    if (!product) notLive = true;
+    else view = await loadRevenueShare(env, { id: product.id, currency: product.currency || 'USD' }, share);
+  } catch (err) {
+    console.error(`/${dash.key}: ${String(err)}`);
+    failed = true;
+  }
+}
+
+function money(minor: number): string {
+  return (minor / 100).toLocaleString('en-US', {
+    style: 'currency',
+    currency: view?.currency || 'USD',
+  });
+}
+/** An amount that comes off: "−$12.00", and a dash when there is nothing. */
+function off(minor: number): string {
+  return minor > 0 ? `−${money(minor)}` : '—';
+}
+/** An amount that may fall below zero (a refunded booking still carries its fee). */
+function signed(minor: number): string {
+  return minor < 0 ? `−${money(-minor)}` : money(minor);
+}
+function guest(name: string): string {
+  return /^Booking \d+$/.test(name) ? name : guestShortName(name);
+}
+
+const report = view?.report ?? null;
+const pct = share.songdancePercent;
+const placesPaid = report ? report.rows.filter((r) => r.status === 'paid').length : 0;
+const star = report && report.feesUnread > 0 ? ' *' : '';
+const asOf = new Date().toLocaleString('en-US', {
+  timeZone: 'America/New_York',
+  day: 'numeric',
+  month: 'long',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+// Never cached, never indexed: it is one person's figures.
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400;1,500&family=Figtree:wght@300;400;500;600&display=swap"
+    />
+    <title>Sacred Remembrance · your share | Songdance</title>
+  </head>
+  <body class="vd">
+    {!allowed ? (
+      <main class="vd-gate">
+        <img class="vd-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+        <p class="vd-eyebrow">Sacred Remembrance · {SR_WHERE}</p>
+        <h1>Welcome, <em>Vandana</em></h1>
+        <p class="vd-gate-sub">This page shows the bookings and your share. Enter the password to open it.</p>
+        {wrong && <p class="vd-err" role="alert">That is not the password. Please try again.</p>}
+        {closed && (
+          <p class="vd-err" role="alert">
+            Too many wrong passwords just now. Please try again in {PARTNER_LOGIN_WINDOW_MINUTES} minutes.
+          </p>
+        )}
+        <form method="post" action={here} class="vd-form">
+          <label class="vd-label" for="vd-pw">Password</label>
+          <input id="vd-pw" type="password" name="password" required autocomplete="current-password" autofocus />
+          <button type="submit">Open</button>
+        </form>
+      </main>
+    ) : (
+      <main class="vd-page">
+        <header class="vd-head">
+          <div>
+            <p class="vd-eyebrow">Sacred Remembrance · {SR_WHEN} · {SR_WHERE}</p>
+            <h1>Your <em>share</em>, Vandana</h1>
+            <p class="vd-asof">As it stands on {asOf}, Florida time. Reload the page for the latest.</p>
+          </div>
+          <form method="post" action={here}>
+            <input type="hidden" name="action" value="signout" />
+            <button type="submit" class="vd-quiet">Sign out</button>
+          </form>
+        </header>
+
+        {notLive && (
+          <p class="vd-note">
+            The retreat is not open for booking yet. As soon as it is, every booking shows here with your share.
+          </p>
+        )}
+        {failed && <p class="vd-note">The figures could not be worked out just now. Please reload the page.</p>}
+
+        {report && (
+          <>
+            <section class="vd-tiles" aria-label="In short">
+              <div class="vd-tile">
+                <span class="vd-tile-label">Places paid</span>
+                <span class="vd-tile-num">{placesPaid}<small> of {SR_MAX_GUESTS}</small></span>
+                <span class="vd-tile-sub">Booking is open until {SR_BOOK_BY_LABEL}</span>
+              </div>
+              <div class="vd-tile">
+                <span class="vd-tile-label">Paid by the guests</span>
+                <span class="vd-tile-num">{money(report.received.revenueMinor)}</span>
+                <span class="vd-tile-sub">{report.toCome.revenueMinor > 0 ? `${money(report.toCome.revenueMinor)} still to come` : 'Nothing still owed'}</span>
+              </div>
+              <div class="vd-tile vd-tile--yours">
+                <span class="vd-tile-label">Yours so far</span>
+                <span class="vd-tile-num">{signed(report.received.partnerMinor)}{star}</span>
+                <span class="vd-tile-sub">After Songdance's {pct}% and the transaction fees</span>
+              </div>
+            </section>
+
+            <section class="vd-section">
+              <h2>The whole picture</h2>
+              <div class="vd-scroll">
+                <table class="vd-table">
+                  <thead>
+                    <tr>
+                      <th></th>
+                      <th class="num">Received so far</th>
+                      <th class="num">Still to come</th>
+                      <th class="num">Expected total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Paid by the guests</td>
+                      <td class="num">{money(report.received.revenueMinor)}</td>
+                      <td class="num">{money(report.toCome.revenueMinor)}</td>
+                      <td class="num">{money(report.received.revenueMinor + report.toCome.revenueMinor)}</td>
+                    </tr>
+                    <tr>
+                      <td>Songdance, {pct}%</td>
+                      <td class="num">{off(report.received.songdanceMinor)}</td>
+                      <td class="num">{off(report.toCome.songdanceMinor)}</td>
+                      <td class="num">{off(report.received.songdanceMinor + report.toCome.songdanceMinor)}</td>
+                    </tr>
+                    <tr>
+                      <td>Transaction fees (Stripe, PayPal)</td>
+                      <td class="num">{off(report.received.feesMinor)}{star}</td>
+                      <td class="num vd-soft">not known yet</td>
+                      <td class="num vd-soft">—</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Yours</th>
+                      <td class="num">{signed(report.received.partnerMinor)}{star}</td>
+                      <td class="num">{money(report.toCome.partnerMinor)} <small>before fees</small></td>
+                      <td class="num">{money(report.received.partnerMinor + report.toCome.partnerMinor)} <small>before the fees still to come</small></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <p class="vd-small">
+                Songdance keeps {pct}% of what the guests pay, for promoting the retreat. Everything else is yours, less the fee Stripe or PayPal took on each payment.
+                A refund is taken off first; the fee of a refunded payment stays with Stripe or PayPal, so it still counts. No VAT is charged on this retreat.
+                {report.feesUnread > 0 && (
+                  <>
+                    {' '}<strong>* {report.feesUnread === 1 ? 'The fee of one payment is' : `The fees of ${report.feesUnread} payments are`} not read yet</strong>, so your figure is still a little too high. Reload the page in a moment.
+                  </>
+                )}
+                {' '}This page does not record what has already been sent to you.
+              </p>
+            </section>
+
+            <section class="vd-section">
+              <h2>Each booking</h2>
+              {report.rows.length === 0 ? (
+                <p class="vd-note">No payments yet. Each booking shows here as soon as it is paid.</p>
+              ) : (
+                <div class="vd-scroll">
+                  <table class="vd-table vd-table--rows">
+                    <thead>
+                      <tr>
+                        <th>Guest</th>
+                        <th>Room</th>
+                        <th class="num">Paid</th>
+                        <th class="num">Still owed</th>
+                        <th class="num">Fees</th>
+                        <th class="num">Songdance {pct}%</th>
+                        <th class="num">Yours</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.rows.map((r) => (
+                        <tr>
+                          <td>
+                            {guest(r.name)}
+                            {r.status === 'refunded' && <small> · refunded</small>}
+                            {r.status === 'pending' && <small> · not paid yet</small>}
+                          </td>
+                          <td>{r.room.split(' · ').pop()}</td>
+                          <td class="num">{money(r.receivedMinor)}</td>
+                          <td class="num">{r.outstandingMinor > 0 ? money(r.outstandingMinor) : '—'}</td>
+                          <td class="num">{r.feesMinor > 0 ? `−${money(r.feesMinor)}` : r.feesUnread > 0 ? '' : '—'}{r.feesUnread > 0 ? ' *' : ''}</td>
+                          <td class="num">{off(r.songdanceMinor)}</td>
+                          <td class="num vd-strong">{signed(r.partnerMinor)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row" colspan="2">Total</th>
+                        <td class="num">{money(report.received.revenueMinor)}</td>
+                        <td class="num">{report.toCome.revenueMinor > 0 ? money(report.toCome.revenueMinor) : '—'}</td>
+                        <td class="num">{off(report.received.feesMinor)}</td>
+                        <td class="num">{off(report.received.songdanceMinor)}</td>
+                        <td class="num">{signed(report.received.partnerMinor)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+              <p class="vd-small">
+                Guests are named by first name and initial here. Their full details are with Songdance; ask Jacob for the list when you need it.
+              </p>
+            </section>
+          </>
+        )}
+
+        <footer class="vd-foot">
+          <a href={dash.retreatPath}>The retreat's page</a>
+          <span>Questions about a figure: <a href="mailto:info@songdance.co">info@songdance.co</a></span>
+        </footer>
+      </main>
+    )}
+  </body>
+</html>
+
+<style is:global>
+  .vd {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .vd *, .vd *::before, .vd *::after { box-sizing: border-box; }
+  .vd h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.1;
+    margin: 0 0 10px;
+    letter-spacing: -0.01em;
+  }
+  .vd h1 em {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.08em;
+    color: var(--plum);
+  }
+  .vd h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 24px;
+    margin: 0 0 14px;
+  }
+  .vd a { color: var(--ember-deep); text-underline-offset: 3px; }
+  .vd-eyebrow {
+    margin: 0 0 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ember-deep);
+  }
+
+  /* The gate */
+  .vd-gate {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: clamp(56px, 14vh, 140px) 24px 64px;
+    text-align: center;
+  }
+  .vd-mark { width: 44px; height: auto; margin-bottom: 22px; }
+  .vd-gate-sub { margin: 0 0 26px; color: var(--ink-soft); }
+  .vd-form { display: grid; gap: 10px; text-align: left; }
+  .vd-label { font-size: 13px; font-weight: 500; color: var(--ink-quiet); }
+  .vd-form input[type='password'] {
+    width: 100%;
+    padding: 13px 14px;
+    font: inherit;
+    font-size: 17px;
+    color: var(--ink);
+    background: var(--paper-soft);
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+  }
+  .vd-form input[type='password']:focus {
+    outline: none;
+    border-color: var(--ember);
+    box-shadow: 0 0 0 3px rgba(201, 96, 58, 0.16);
+  }
+  .vd-form button {
+    margin-top: 6px;
+    padding: 13px 18px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--paper);
+    background: var(--ember);
+    border: 1px solid var(--ember-deep);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 320ms ease;
+  }
+  .vd-form button:hover { background: var(--ember-deep); }
+  .vd-err { margin: 0 0 16px; color: #9b2c2c; font-size: 15px; }
+
+  /* The page */
+  .vd-page { max-width: 1040px; margin: 0 auto; padding: clamp(36px, 7vw, 76px) clamp(18px, 4vw, 40px) 56px; }
+  .vd-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .vd-asof { margin: 0; color: var(--ink-quiet); font-size: 14.5px; }
+  .vd-quiet {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 14px;
+    color: var(--ink-soft);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .vd-quiet:hover { border-color: var(--ink-soft); }
+
+  .vd-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin: 32px 0 8px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .vd-tile { display: grid; gap: 6px; padding: 22px 22px 20px; background: var(--paper-soft); }
+  .vd-tile--yours { background: var(--plum); color: var(--paper); }
+  .vd-tile-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+  }
+  .vd-tile--yours .vd-tile-label { color: var(--ember-lift); }
+  .vd-tile-num {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3.6vw, 40px);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .vd-tile-num small { font-size: 0.5em; color: var(--ink-quiet); }
+  .vd-tile-sub { font-size: 14px; color: var(--ink-quiet); }
+  .vd-tile--yours .vd-tile-sub { color: var(--plum-soft); }
+
+  .vd-section { margin-top: 44px; }
+  .vd-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .vd-table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .vd-table--rows { min-width: 720px; }
+  .vd-table th,
+  .vd-table td {
+    padding: 11px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: baseline;
+  }
+  .vd-table thead th {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+    border-bottom-color: var(--line-strong);
+    white-space: nowrap;
+  }
+  .vd-table .num { text-align: right; white-space: nowrap; }
+  .vd-table tfoot th,
+  .vd-table tfoot td {
+    font-weight: 600;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 0;
+    background: var(--paper-deep);
+  }
+  .vd-table small { font-weight: 400; color: var(--ink-quiet); font-size: 12.5px; }
+  .vd-table tfoot small { white-space: normal; }
+  .vd-soft { color: var(--ink-quiet); }
+  .vd-strong { font-weight: 600; }
+  .vd-small { margin: 14px 0 0; max-width: 760px; font-size: 14px; color: var(--ink-quiet); }
+  .vd-small strong { color: var(--ink-soft); }
+  .vd-note {
+    margin: 28px 0 0;
+    padding: 18px 20px;
+    background: var(--paper-soft);
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+  }
+  .vd-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--ink-quiet);
+  }
+
+  @media (max-width: 720px) {
+    .vd-head { flex-direction: column-reverse; align-items: stretch; }
+    .vd-head form { align-self: flex-end; }
+    .vd-tiles { grid-template-columns: 1fr; }
+  }
+</style>

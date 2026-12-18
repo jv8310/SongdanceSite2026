@@ -1,0 +1,173 @@
+---
+import {
+  SR_BOOK_BY_LABEL,
+  SR_MAX_GUESTS,
+  SR_ROOMS,
+  SR_WHEN,
+  SR_WHERE,
+} from '../../lib/registrations/sacred-remembrance';
+
+// The lowest room price, as the static page prints it (the charge itself is
+// the tier's price in the database; a test keeps the two the same).
+const fromUsd = Math.min(...SR_ROOMS.map((r) => r.priceUsd)).toLocaleString('en-US');
+---
+
+<header class="sr-hero" id="top" data-sr-hero>
+  <div class="sr-hero-stage">
+  <!-- The river at dusk, wide: what the flame gives way to where the hero
+       stays in place while it is scrolled. Hidden everywhere else. -->
+  <div class="sr-hero-vista" aria-hidden="true">
+    <img src="/images/sacred-remembrance/ganga-dusk.webp" alt="" width="1500" height="2000" decoding="async" />
+  </div>
+  <div class="sr-hero-inner sr-wrap">
+    <div class="sr-hero-copy">
+      <img class="sr-hero-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+      <p class="sr-hero-eyebrow">A pilgrimage &amp; ashram immersion in India</p>
+      <h1 class="sr-hero-head">
+        Sacred
+        <span class="sr-underline">
+          <em>Remembrance</em>
+          <svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M4 12 C 60 4, 110 17, 170 10 S 290 5, 396 11" />
+          </svg>
+        </span>
+      </h1>
+      <p class="sr-hero-sub">A journey to the motherland of sound.</p>
+      <!-- Two of Vandana's own photographs. First an aarti lamp held out over
+           the Ganga after dark; as the page is scrolled it gives way to the
+           river itself at dusk (Jacob, 18 Dec 2026). Neither has an edge: a
+           mask lets each fade into the night. On a wide screen the picture
+           stands to the right of the words; on a phone it sits here, between
+           the line and the button. -->
+      <div class="sr-hero-art" aria-hidden="true">
+        <div class="sr-hero-glow"></div>
+        <img
+          class="sr-hero-flame"
+          src="/images/sacred-remembrance/aarti-flame.webp"
+          alt=""
+          width="1050"
+          height="1400"
+          fetchpriority="high"
+        />
+        <div class="sr-hero-river">
+          <img
+            src="/images/sacred-remembrance/ganga-dusk.webp"
+            alt=""
+            width="1500"
+            height="2000"
+            decoding="async"
+          />
+        </div>
+      </div>
+      <div class="sr-hero-cta-row">
+        <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg" aria-label="Reserve your place on Sacred Remembrance">
+          Reserve your place <i class="ph-light ph-arrow-right"></i>
+        </a>
+        <a href="#why" class="sr-btn sr-btn--ghost sr-btn--lg">The journey</a>
+      </div>
+      <p class="sr-hero-from">From ${fromUsd} per person, two sharing a room.</p>
+    </div>
+
+    <dl class="sr-hero-facts">
+      <div>
+        <dt>When</dt>
+        <dd>{SR_WHEN}</dd>
+      </div>
+      <div>
+        <dt>Where</dt>
+        <dd>{SR_WHERE}</dd>
+      </div>
+      <div>
+        <dt>Together</dt>
+        <dd>{SR_MAX_GUESTS} travellers</dd>
+      </div>
+      <div>
+        <dt>Staying</dt>
+        <dd>A riverside house, then an ashram</dd>
+      </div>
+      <div class="sr-hero-bookby" data-sr-bookby>
+        <dt>Book by</dt>
+        <dd>{SR_BOOK_BY_LABEL}</dd>
+      </div>
+    </dl>
+  </div>
+  <span class="sr-hero-cue" aria-hidden="true"></span>
+  </div>
+</header>
+
+<!-- The scroll scene. Scrolling the hero moves one number, --p, from 0 to 1,
+     and the stylesheet does the rest: the words gather and shift, the flame
+     gives way to the river, the facts rise in one by one. On a wide screen the hero
+     stays in place while that happens (it is as tall as the screen plus the
+     scroll it takes); on a phone, or where the hero does not fit the screen,
+     it scrolls as any section does and the same number follows the scroll.
+     Inline and ES5 on purpose: it sets the opening state before the first
+     paint. With "reduce motion" on, or without this script, the hero is the
+     still one: the flame, with every fact in place. -->
+<script is:inline>
+  (function () {
+    var hero = document.querySelector('[data-sr-hero]');
+    if (!hero || !window.requestAnimationFrame) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var stage = hero.querySelector('.sr-hero-stage');
+    var inner = hero.querySelector('.sr-hero-inner');
+    var copy = hero.querySelector('.sr-hero-copy');
+    var facts = hero.querySelector('.sr-hero-facts');
+    var head = hero.querySelector('.sr-hero-head');
+    var nav = document.querySelector('.sr-nav');
+    if (!stage || !inner || !copy || !facts) return;
+    // Staying in place needs `overflow: clip` on the page's wrapper (see
+    // .sr-site): with `hidden` there, nothing inside it can stick.
+    var canPin = !!(window.CSS && CSS.supports && CSS.supports('overflow', 'clip'));
+    var pinned = false, shown = 0, wanted = 0, frame = 0;
+
+    function navHeight() { return nav ? nav.offsetHeight : 0; }
+
+    function measure() {
+      hero.style.setProperty('--sr-nav-h', navHeight() + 'px');
+      pinned = false;
+      hero.classList.remove('is-pinned');
+      if (canPin && window.innerWidth > 700) {
+        hero.classList.add('is-pinned');
+        var pad = parseFloat(getComputedStyle(inner).paddingTop) || 0;
+        var needed = pad + copy.offsetHeight + facts.offsetHeight + 28;
+        pinned = needed <= stage.clientHeight;
+        if (!pinned) hero.classList.remove('is-pinned');
+        else if (head) hero.style.setProperty('--sr-head-h', head.offsetHeight + 'px');
+      }
+    }
+
+    function target() {
+      var scrolled = navHeight() - hero.getBoundingClientRect().top;
+      var travel = pinned ? hero.offsetHeight - stage.offsetHeight : window.innerHeight * 0.42;
+      if (travel <= 0) return 1;
+      return Math.max(0, Math.min(1, scrolled / travel));
+    }
+
+    function paint() {
+      frame = 0;
+      var gap = wanted - shown;
+      // Ease toward where the scroll is, so the scene breathes instead of
+      // jerking with a mouse wheel.
+      shown = Math.abs(gap) < 0.0015 ? wanted : shown + gap * 0.14;
+      hero.style.setProperty('--p', shown.toFixed(4));
+      if (shown !== wanted) frame = window.requestAnimationFrame(paint);
+    }
+
+    function onScroll() {
+      wanted = target();
+      if (!frame) frame = window.requestAnimationFrame(paint);
+    }
+
+    hero.classList.add('is-live');
+    measure();
+    shown = wanted = target();
+    hero.style.setProperty('--p', shown.toFixed(4));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () { measure(); onScroll(); });
+    window.addEventListener('load', function () { measure(); onScroll(); });
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { measure(); onScroll(); });
+    }
+  })();
+</script>
