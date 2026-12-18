@@ -10,11 +10,20 @@
 // two event slots fall back to two more courses, so the band is never empty or
 // lonely. Pass `currentHref` so the page never recommends itself.
 //
+// One offer shows once (December 2026). The calendar also lists the always-on
+// offers as events ("Somatic Vocal Healing Session" is the workshop, at
+// /workshop), so an event that leads to the page of a course card already
+// standing here is left out and the next event takes its slot. Before, the foot
+// of the India retreat page (whose own event is first on the calendar) showed
+// the workshop twice. Two links are the same page by `pagePath`, which knows the
+// short addresses ("/masterclass" is "/courses/masterclass").
+//
 // Cards reuse the global .sd-evt-* card + grid styles (site.css), so the course
 // and event cards share one shape. Course price chips carry data-sd-price so the
 // global PriceSync localizes the currency + strikes the launch promo, exactly
 // like the /courses grid.
 import { EUR_COPY_LABEL, hasCompareStrike, type MarketingProduct } from '../lib/workshops/marketing-prices';
+import { MOVED_URLS, pagePath } from '../data/moved-urls';
 
 interface Props {
   /** This page's own path, so it's filtered out of the recommendations. */
@@ -95,9 +104,14 @@ const COURSES: FeaturedCourse[] = [
 // First three courses that aren't this page. The first is the always-on
 // featured card; the other two are fallbacks that the script swaps out for live
 // events when there are any.
-const norm = (h?: string) => (h ?? '').replace(/\/+$/, '');
-const here = norm(currentHref);
-const picks = COURSES.filter((c) => norm(c.href) !== here).slice(0, 3);
+const here = pagePath(currentHref);
+const picks = COURSES.filter((c) => pagePath(c.href) !== here).slice(0, 3);
+
+// The short addresses the browser script needs to tell that two links are one
+// page (the calendar's rows use some of them).
+const samePage = Object.fromEntries(
+  Object.entries(MOVED_URLS).filter(([from]) => !from.startsWith('/admin')),
+);
 
 function priceLabel(c: FeaturedCourse): string | null {
   return c.price ? EUR_COPY_LABEL[c.price] : (c.note ?? null);
@@ -149,7 +163,7 @@ function priceLabel(c: FeaturedCourse): string | null {
   </div>
 </section>
 
-<script is:inline define:vars={{ currentHref: here }}>
+<script is:inline define:vars={{ currentHref: here, samePage }}>
   (function () {
     var grid = document.querySelector('[data-discover-grid]');
     if (!grid) return;
@@ -183,7 +197,11 @@ function priceLabel(c: FeaturedCourse): string | null {
       });
     }
 
-    function norm(h) { return (h || '').replace(/\/+$/, ''); }
+    // The page a link leads to (pagePath in src/data/moved-urls.ts).
+    function page(h) {
+      var p = (h || '').split(/[?#]/)[0].replace(/\/+$/, '');
+      return samePage[p] || p;
+    }
 
     function eventCard(e) {
       var meta = [fmtRange(e.startDate, e.endDate, e.ongoing), e.location]
@@ -225,24 +243,37 @@ function priceLabel(c: FeaturedCourse): string | null {
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data) return;
-        var events = (data.events || []).filter(function (e) {
-          return norm(e.href) !== norm(currentHref);
-        }).slice(0, 2);
+        var cards = Array.prototype.slice.call(grid.querySelectorAll('.sd-discover-course'));
+        var fallbacks = cards.filter(function (c) { return c.hasAttribute('data-discover-fallback'); });
+        // Pages already on a card that stays: the featured course, then each
+        // event as it is taken. An event for one of those is the same offer again.
+        var taken = cards
+          .filter(function (c) { return !c.hasAttribute('data-discover-fallback'); })
+          .map(function (c) { return page(c.getAttribute('href')); });
+        var events = [];
+        (data.events || []).forEach(function (e) {
+          if (events.length >= 2) return;
+          var p = page(e.href);
+          if (p && (p === currentHref || taken.indexOf(p) !== -1)) return;
+          if (p) taken.push(p);
+          events.push(e);
+        });
         if (!events.length) return; // keep the fallback courses
 
-        var fallbacks = Array.prototype.slice.call(
-          grid.querySelectorAll('[data-discover-fallback]'),
-        );
-        // Replace one fallback course per event (events lead the live slots),
-        // leaving any unfilled fallbacks in place so the band always holds three.
-        events.forEach(function (e, i) {
-          var card = eventCard(e);
-          if (fallbacks[i]) {
-            grid.replaceChild(card, fallbacks[i]);
-          } else {
-            grid.appendChild(card);
+        // Each event takes the place of one fallback course: the course card of
+        // its own page when that one is waiting here, else the first. The events
+        // then stand in calendar order after the featured card, ahead of any
+        // fallback left, so the band always holds three.
+        events.forEach(function (e) {
+          if (!fallbacks.length) return;
+          var at = 0;
+          for (var j = 0; j < fallbacks.length; j++) {
+            if (page(fallbacks[j].getAttribute('href')) === page(e.href)) { at = j; break; }
           }
+          grid.removeChild(fallbacks.splice(at, 1)[0]);
         });
+        var before = fallbacks[0] || null;
+        events.forEach(function (e) { grid.insertBefore(eventCard(e), before); });
       })
       .catch(function () { /* leave the course fallbacks in place */ });
   })();

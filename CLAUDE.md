@@ -578,6 +578,19 @@ which must stay in sync — edit the data, not the markup:
 Course price labels in the menu carry `data-sd-price` so `PriceSync` localizes
 the currency (workshop ticket + masterclass only).
 
+## "Find out more" cards — one offer shows once (December 2026)
+
+[`DiscoverMore.astro`](src/components/DiscoverMore.astro) closes most course and retreat pages
+with three cards: one course (server-rendered, the first of its list that is not the page
+itself) and up to two events from `/api/events.json`. The calendar also lists the always-on
+offers as events ("Somatic Vocal Healing Session" is the workshop, at `/workshop`), so under
+the India retreat page, whose own event is first on the calendar, the workshop stood twice
+(Jacob, 18 Dec 2026). Now an event that leads to the page of a card already standing there is
+left out and the next event takes its slot. Two links are one page by `pagePath`
+([`src/data/moved-urls.ts`](src/data/moved-urls.ts), which also holds the worker's
+`MOVED_URLS`, so "/masterclass" is "/courses/masterclass"). A calendar row for a page a course
+card already covers needs nothing more than its real `href`.
+
 ## Countries — one complete list, or people can't register
 
 Every country picker, shipping-country picker and **phone dial-code** selector
