@@ -2021,6 +2021,17 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   at Neem Karoli Baba's ashram, the Kunjapuri sunrise) stands under the timeline as "hoped
   for". "Included" lists only what her messages and the hotel's quote carry: lunch at the house
   and airport transfers were not confirmed, so they are not promised.
+- **The hero is night with one flame** (18 Dec 2026, after Jacob's "Can we do even better?" on the
+  first one, a grey dusk photo stretched across the screen): Vandana's photograph of an aarti lamp
+  held out over the Ganga (`aarti-flame.webp`) has no edge, a mask fades it into the night and an
+  ember glow breathes behind it. It stands right of the words on a wide screen and, on a phone,
+  in the text's own flow between the lyric line and the button (the picture is an element of
+  `.sr-hero-copy`, so the line can wrap without the flame running into it). The eyebrow is the
+  journey's own subtitle; dates, place, group, stay and the booking deadline are one
+  hairline-ruled row of facts at the foot (`.sr-hero-facts`; the deadline cell carries
+  `data-sr-bookby`, so it leaves when booking closes), and "From $2,222" under the buttons is the
+  lowest `priceUsd` of `SR_ROOMS`. The lines rise in turn, once; nothing moves with "reduce
+  motion" on. The old hero photo (`ganga-dusk.webp`) is in the gallery and stays the share image.
 - **Photographs** are Vandana's own (her brief: real photography only, never generated), shipped
   in `public/images/sacred-remembrance/`. Her folder holds no picture of Sri Bhagvatam, so
   **the house, its hall and its seven rooms are the hotel's own photographs** (`bhagvatam-*.webp`,
