@@ -10,11 +10,24 @@
 // "Paying" and "If a payment is returned" were added the same day, after
 // Vandana asked that all money is collected by one party and that the
 // processing fee is not refundable, and Jacob said yes.
+// Closed by default, opened on a click (Jacob, the same day): the form was
+// long with all nine points standing open. The closed block says what the
+// points are about, and the words "booking conditions" beside the tick-box
+// open it. The tick-box itself still says that registration is final.
 import { SR_BALANCE_DUE_LABEL, SR_DEPOSIT_PERCENT } from '../../lib/registrations/sacred-remembrance';
 ---
 
-<div class="sr-conditions" id="conditions">
-  <h3>Booking conditions for this journey</h3>
+<details class="sr-conditions" id="conditions">
+  <summary>
+    <span class="sr-conditions-title">
+      <span class="sr-conditions-name">Booking conditions for this journey</span>
+      <span class="sr-conditions-hint">
+        Nine short points: who organises the journey, your travel and insurance, paying, and
+        that a registration is final.
+      </span>
+    </span>
+    <span class="sr-faq-plus" aria-hidden="true"></span>
+  </summary>
   <ol>
     <li>
       <strong>Who organises it.</strong> Sacred Remembrance is organised and led by Vandana
@@ -66,4 +79,21 @@ import { SR_BALANCE_DUE_LABEL, SR_DEPOSIT_PERCENT } from '../../lib/registration
       to what is not said here.
     </li>
   </ol>
-</div>
+</details>
+
+<script is:inline>
+  // A link to #conditions, wherever it stands on the page, opens the block
+  // before the page jumps to it.
+  (function () {
+    var box = document.getElementById('conditions');
+    if (!box) return;
+    document.addEventListener('click', function (ev) {
+      var el = ev.target;
+      while (el && el !== document) {
+        if (el.tagName === 'A' && el.getAttribute('href') === '#conditions') { box.open = true; return; }
+        el = el.parentNode;
+      }
+    });
+    if (location.hash === '#conditions') box.open = true;
+  })();
+</script>
