@@ -932,8 +932,8 @@ html, body { background: var(--paper); }
   object-position: 12% 32%;
 }
 /* On a wide screen the picture is laid wider than the hero and hung from its
-   right edge, so her profile and the bloom around her mouth and heart stand
-   left of the centred headline. */
+   right edge, so her profile stands left of the centred headline and the
+   line of her tone runs on behind it. */
 @media (min-width: 721px) {
   .tw-hero-bg--drawn img {
     position: absolute; top: 0; right: 0;

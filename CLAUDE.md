@@ -709,19 +709,24 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
 - **The courses' main pictures** (18 Dec 2026, Jacob: the 12-week card's picture read
   as AI-made, the certification card's was a retreat hall on an online training):
   `course-12-week-{800,1600}.webp` (a woman in profile, hand on her heart, mouth softly
-  open, a bloom of ember and rose around her mouth, throat and heart) and
-  `course-certification-{800,1600}.webp` (two people sitting facing each other: a woman
-  sounding with her hand on her heart inside her own bloom of ember, a man holding space
-  in clean pencil, a plum wash under them), same folder, full-frame (their paper is
+  open, one fine ember line leaving her mouth across the open paper, a pale wash behind
+  her throat and chest) and `course-certification-{800,1600}.webp` (two people sitting
+  facing each other: a woman sounding with her hand on her heart, a fine ember line
+  rising from her mouth and fading above the space between them, a man holding space in
+  clean pencil, a plum wash under them), same folder, full-frame (their paper is
   not lifted). Jacob's notes on the versions before these hold for any picture of the
-  practice: **a mouth is sounding, never singing** (loose jaw, a small open oval, no
-  lipstick, no pout); **the sound stays with the one who sounds** (third version, the
-  evening of 18 Dec: "I don't like all of these designs where you have a person and then
-  a big wave of sound that becomes big ... like blowing that sound in the face of the
-  practitioners"; so a bloom of colour that emerges around her mouth and heart and that
-  she sits in, never a wave, a fan or a stream across the sheet, and nothing sent
-  towards the one who holds space); and **the one who holds space is not painted over**
-  (clean pencil, a faint wash behind at most).
+  practice: **a mouth is sounding, never singing** (loose jaw, softly open, no
+  lipstick, no pout, no colour on the lips); **the sound is one fine line from the
+  mouth with a little colour, not overdone** (fourth version, 18 Dec, 20:47: the bloom
+  of the third version read "a little bit like dots or something strange" from afar, "so
+  maybe again with a line coming out of the mouth and a bit of color, but not overdoing
+  it"; the third came from "I don't like all of these designs where you have a person
+  and then a big wave of sound that becomes big ... like blowing that sound in the face
+  of the practitioners"). So: one slender hand-drawn line, never a wave, a fan, a ribbon
+  or a cloud, no hot spots of colour at the lips or the heart, a pale wash behind throat
+  and chest at most, and the line never reaches or points at the one who holds space
+  (it lifts and fades before the middle of the sheet); and **the one who holds space is
+  not painted over** (clean pencil, a faint wash behind at most).
   They stand on the `/courses` cards, `DiscoverMore`, the `/events` grid (migration
   0119; an `image_key` starting with "/" is a path of the site), the certification
   page's 12-week panel, and the 12-week hero (`tw-hero-bg--drawn`: a light drawing
