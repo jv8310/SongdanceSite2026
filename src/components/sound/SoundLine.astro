@@ -1,0 +1,49 @@
+---
+// The sound line: one ember line that carries a tone across the page and draws
+// itself, slowly, when it is scrolled to (visual references board, direction 1).
+// Decorative. Shapes (art.ts):
+//   settle  wavers, swells and comes to rest
+//   swell   one held tone
+//   knot    tangles on itself, then runs free
+//   meet    one line from above (ink), one from below (ember); they meet and
+//           go on as one
+// `onDark` for plum, night or ink grounds.
+import '../../styles/sound-art.css';
+import { lineParts, type LineShape } from './art';
+
+interface Props {
+  shape?: LineShape;
+  seed?: number;
+  onDark?: boolean;
+  class?: string;
+}
+const { shape = 'settle', seed = 1, onDark = false, class: cls } = Astro.props;
+const parts = lineParts(shape, seed);
+const id = `sdl-${shape}-${seed}-${Math.random().toString(36).slice(2, 7)}`;
+---
+
+<div class:list={['sd-line', `sd-line--${shape}`, { 'sd-line--dark': onDark }, cls]} data-sd-art aria-hidden="true">
+  <svg viewBox="0 0 1000 120" focusable="false">
+    <defs>
+      <!-- A little tooth on the edge, like a brush on paper. -->
+      <filter id={id} x="-3%" y="-25%" width="106%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.009 0.022" numOctaves="2" seed={seed + 3} />
+        <feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+    <g filter={`url(#${id})`}>
+      {parts.map((p) => (
+        <path
+          d={p.d}
+          pathLength="1"
+          class:list={['sd-line-path', { 'sd-line-path--quiet': p.tone === 'quiet' }]}
+          style={`--sd-step:${p.step}`}
+        />
+      ))}
+    </g>
+  </svg>
+</div>
+
+<script>
+  import '../../scripts/sound-art.ts';
+</script>

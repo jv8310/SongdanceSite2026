@@ -1,19 +1,23 @@
 ---
+import SoundLine from '../sound/SoundLine.astro';
 ---
 
 <section class="tw-move tw-move--reverse tw-section">
   <div class="tw-move-inner">
-    <div class="tw-move-media" data-reveal>
+    <div class="tw-move-media tw-move-media--sheet" data-reveal>
       <img
         class="tw-move-img"
-        src="/media/library/svhgpt-02-we-lost-the-voice.webp"
-        alt="A painterly portrait — a smaller, sounding figure glowing at the chest, the feeling still living in the body."
+        src="/images/sound-art/figure-hand-on-chest-1600.webp"
+        srcset="/images/sound-art/figure-hand-on-chest-800.webp 800w, /images/sound-art/figure-hand-on-chest-1600.webp 1600w"
+        sizes="(max-width: 860px) 100vw, 520px"
+        alt="A pencil and watercolour drawing of a woman standing with one hand on her chest, eyes closed."
         loading="lazy"
       />
     </div>
     <div class="tw-move-text" data-reveal>
       <p class="tw-eyebrow">Why the voice</p>
       <h2 class="tw-h2">Every word said — and every one <em>held back.</em></h2>
+      <SoundLine shape="knot" seed={7} class="tw-opening-line" />
       <p class="tw-p">
         Your voice has been with you since your first cry — every joy, every word
         said, and every word held back. When a feeling has nowhere to go, it doesn’t

@@ -2,6 +2,7 @@
 // Neutral copy is rendered server-side so no-JS visitors get a complete page.
 // The personalization controller swaps #we-h1 / #we-hero-sub by lead lens.
 import PromoSeal from '../promo/PromoSeal.astro';
+import '../../styles/sound-art.css';
 ---
 
 <section class="we-hero">
@@ -12,7 +13,7 @@ import PromoSeal from '../promo/PromoSeal.astro';
     <img class="we-hero-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
     <div class="we-hero-eyebrow">Somatic Vocal Healing Workshop</div>
     <h1 class="we-hero-head we-swap" id="we-h1">
-      Your voice knows <em>more</em> than you think.
+      Your voice knows <em class="sd-underline">more</em> than you think.
     </h1>
     <p class="we-hero-sub we-swap" id="we-hero-sub">
       A 70-minute live workshop in <em>Somatic Vocal Healing</em> —
