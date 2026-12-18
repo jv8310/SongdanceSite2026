@@ -33,11 +33,13 @@ import { formatMoney } from '../../../lib/workshops/currency';
 import { findCountry } from '../../../lib/countries';
 import {
   SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
   SR_DEPOSIT_PERCENT,
   SR_PAGE_PATH,
   SR_PRODUCT_SLUG,
   SR_TIER_SLUGS,
   srDepositCents,
+  srBookingOpen,
   srDepositOpen,
   type SrTierSlug,
 } from '../../../lib/registrations/sacred-remembrance';
@@ -109,6 +111,8 @@ export const GET: APIRoute = async ({ url, locals }) => {
       deposit_percent: SR_DEPOSIT_PERCENT,
       deposit_available: srDepositOpen(),
       balance_due: SR_BALANCE_DUE_LABEL,
+      book_by: SR_BOOK_BY_LABEL,
+      booking_open: srBookingOpen(),
     }),
     { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } },
   );
@@ -219,6 +223,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // any place currently promised to someone on the waiting list. A claim link
   // excludes its own hold, so the invited guest can book what's kept for them.
   const claim = await resolveClaim(env.DB, product.id, payload.claim_token);
+  // The deadline to book. A place offered from the waiting list was offered by
+  // hand, so its claim link still books after it.
+  if (!srBookingOpen() && !claim) {
+    await logEventSafe(env.DB, {
+      registration_id: null,
+      kind: 'checkout.closed',
+      payload: { product_slug: PRODUCT_SLUG, book_by: SR_BOOK_BY_LABEL },
+    });
+    return json(
+      {
+        error: `Registration for this journey closed on ${SR_BOOK_BY_LABEL}. Write to info@songdance.co and we will see what is still possible.`,
+      },
+      409,
+    );
+  }
   // A second run at the same claim link replaces the first, rather than
   // holding a second place alongside it.
   await releaseClaimCheckoutHold(env.DB, claim);

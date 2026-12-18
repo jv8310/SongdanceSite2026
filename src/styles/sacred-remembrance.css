@@ -132,16 +132,19 @@
 }
 .sr-hero-inner { padding-block: clamp(48px, 9vw, 110px); max-width: 860px; }
 .sr-hero-mark { height: 44px; width: auto; margin-bottom: 22px; opacity: 0.95; }
-.sr-hero-eyebrow { font-size: var(--t-label); font-weight: 600; letter-spacing: var(--tr-label); text-transform: uppercase; color: var(--sr-glow); }
+.sr-hero-eyebrow { font-size: var(--t-label); font-weight: 600; letter-spacing: var(--tr-label); text-transform: uppercase; color: var(--sr-soft); text-shadow: 0 1px 2px rgba(26,16,24,0.55), 0 0 18px rgba(26,16,24,0.6); }
 .sr-hero-head {
   font-family: var(--font-display); font-weight: 400;
   font-size: var(--t-hero); line-height: var(--lh-display); letter-spacing: var(--tr-display);
   margin: 14px 0 0; text-shadow: 0 2px 30px rgba(0,0,0,0.35);
 }
 .sr-hero-head em { font-family: var(--font-lyric); font-style: italic; font-size: 1.08em; color: var(--sr-glow); }
-.sr-hero-sub { font-family: var(--font-lyric); font-style: italic; font-size: clamp(20px, 2.6vw, 30px); color: var(--sr-soft); margin: 18px 0 0; max-width: 30ch; }
+.sr-hero-sub { font-family: var(--font-lyric); font-style: italic; font-size: clamp(20px, 2.6vw, 30px); color: var(--sr-soft); margin: 18px 0 0; max-width: 30ch; text-shadow: 0 1px 16px rgba(26,16,24,0.6); }
 .sr-hero-when { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; font-size: var(--t-body); color: var(--sr-on-dark); }
 .sr-hero-when .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sr-lift); }
+.sr-hero-bookby { display: inline-flex; align-items: center; gap: 9px; margin: 20px 0 0; padding: 8px 16px 8px 13px; border: 1px solid rgba(244,236,223,0.55); border-radius: 999px; background: rgba(26,16,24,0.42); font-size: var(--t-body-sm); color: var(--sr-on-dark); }
+.sr-hero-bookby i { font-size: 18px; color: var(--sr-lift); }
+.sr-hero-bookby strong { font-weight: 600; }
 .sr-hero-cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
 
 /* ---------- highlights ---------- */
@@ -244,6 +247,14 @@
 .sr-register-head { text-align: center; margin-bottom: 28px; }
 .sr-register-head .sr-h2 { margin-top: 10px; }
 .sr-register-when { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin-top: 14px; color: var(--sr-ink-quiet); font-size: var(--t-body-sm); }
+.sr-register-bookby { margin: 14px 0 0; font-size: var(--t-body); color: var(--sr-ink); }
+.sr-register-bookby strong, .sr-bookby-line strong, .sr-rooms-bookby strong { font-weight: 600; color: var(--sr-accent); }
+.sr-bookby-line { margin-top: 10px; }
+.sr-rooms-bookby { margin-top: 10px; font-size: var(--t-body); color: var(--sr-ink); }
+.sr-closed { text-align: center; }
+.sr-closed h3 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 400; font-size: var(--t-h3); }
+.sr-closed p { margin: 0 auto; max-width: 52ch; line-height: var(--lh-prose); color: var(--sr-ink-soft); }
+.sr-closed a { color: var(--sr-accent); }
 .sr-register-when .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--sr-accent); align-self: center; }
 
 .sr-card { background: var(--paper-soft); border: 1px solid var(--sr-line); border-radius: var(--r-xl); padding: clamp(22px, 4vw, 38px); box-shadow: var(--shadow-2); }
@@ -485,10 +496,12 @@ a.sr-textlink { color: var(--sr-accent); text-decoration-color: var(--sr-lift); 
 .sr-guide h3 { margin: 8px 0 12px; font-family: var(--font-display); font-weight: 400; font-size: var(--t-h3); }
 .sr-guide p { margin: 0 0 0.9em; font-size: var(--t-body); line-height: var(--lh-prose); color: var(--sr-ink-soft); }
 .sr-guide p:last-child { margin-bottom: 0; }
+.sr-guide--side { display: grid; grid-template-columns: minmax(130px, 0.72fr) 1.28fr; }
+.sr-guide--side .sr-guide-photo img { min-height: 200px; object-position: 55% 35%; }
 .sr-guide-stack { display: grid; gap: clamp(18px, 2.6vw, 30px); }
 .sr-guide-mark { display: block; height: 26px; width: auto; margin-bottom: 14px; }
 @media (max-width: 900px) { .sr-guides { grid-template-columns: 1fr; } }
-@media (max-width: 620px) { .sr-guide--lead { grid-template-columns: 1fr; } .sr-guide-photo img { min-height: 0; aspect-ratio: 4 / 3; } }
+@media (max-width: 620px) { .sr-guide--lead { grid-template-columns: 1fr; } .sr-guide--lead .sr-guide-photo img { min-height: 0; aspect-ratio: 4 / 3; } .sr-guide--side { grid-template-columns: 38% 1fr; } .sr-guide--side .sr-guide-body { padding: 22px 20px; } }
 
 /* ---------- practical: included list ---------- */
 .sr-incl-list { list-style: none; margin: 8px 0 0; padding: 0; columns: 2; column-gap: 32px; }
@@ -516,8 +529,17 @@ a.sr-textlink { color: var(--sr-accent); text-decoration-color: var(--sr-lift); 
 /* Waiting list under the form, in this page's paper and ember. */
 .sr-site .rwl { --rwl-bg: var(--paper); --rwl-ink-override: var(--ink); --rwl-btn-bg: var(--ember); --rwl-btn-ink: #fff; --rwl-input-bg: var(--paper-soft); }
 
-/* On a phone the hero's three facts stack, without the dots between them. */
+/* On a phone the hero's three facts stack, without the dots between them.
+   The words also sit higher on the picture there, over the pale evening sky,
+   so the veil over the photo is deeper behind them and the date line a touch
+   larger and brighter (Vandana, 18 Dec 2026: "the color of the text can get a
+   bit more pop here"). */
 @media (max-width: 620px) {
+  .sr-hero::after {
+    background:
+      linear-gradient(180deg, rgba(26,16,24,0.62) 0%, rgba(26,16,24,0.5) 30%, rgba(26,16,24,0.58) 62%, rgba(26,16,24,0.92) 100%);
+  }
+  .sr-hero-eyebrow { font-size: 12.5px; font-weight: 700; color: #fff8ec; line-height: 1.7; }
   .sr-hero-when { flex-direction: column; align-items: flex-start; gap: 4px; }
   .sr-hero-when .dot { display: none; }
 }

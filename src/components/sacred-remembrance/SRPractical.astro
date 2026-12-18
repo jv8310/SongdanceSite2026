@@ -6,6 +6,7 @@
 // promised here.
 import {
   SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
   SR_DEPOSIT_PERCENT,
   SR_MAX_GUESTS,
   SR_ROOMS,
@@ -97,6 +98,7 @@ const fromPrice = srUsd(SR_ROOMS[0].priceUsd);
           Reserve with a {SR_DEPOSIT_PERCENT}% deposit and pay the rest {SR_BALANCE_DUE_LABEL}.
           No VAT is added.
         </p>
+        <p class="sr-bookby-line">Registration closes on <strong>{SR_BOOK_BY_LABEL}</strong>.</p>
       </div>
 
       <div class="sr-fact sr-fact--half">

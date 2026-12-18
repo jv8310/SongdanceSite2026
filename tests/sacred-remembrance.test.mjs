@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  SR_BOOK_BY_LABEL,
   SR_DEPOSIT_PERCENT,
   SR_HOUSE_PHOTOS,
   SR_MAX_GUESTS,
@@ -15,6 +16,7 @@ import {
   SR_PRODUCT_SLUG,
   SR_ROOMS,
   SR_TIER_SLUGS,
+  srBookingOpen,
   srDepositCents,
   srDepositOpen,
   srUsd,
@@ -106,4 +108,14 @@ test('every room on sale has its photograph, and every listed picture is in the 
     assert.deepEqual(room.photos.map((p) => p.room), room.rooms.split(' · '), room.slug);
   }
   assert.equal(SR_ROOMS.reduce((n, r) => n + r.photos.length, 0), 7);
+});
+
+test('the deadline to book is 11 January 2027, and booking closes when that day is over everywhere', () => {
+  assert.equal(SR_BOOK_BY_LABEL, '11 January 2027');
+  assert.equal(srBookingOpen(Date.parse('2026-12-18T14:00:00Z')), true);
+  // Still 11 January in Florida and on the US west coast.
+  assert.equal(srBookingOpen(Date.parse('2027-01-12T07:00:00Z')), true);
+  assert.equal(srBookingOpen(Date.parse('2027-01-12T12:00:00Z')), false);
+  // The deposit's balance date comes after it, so a deposit is on offer for as long as booking is.
+  assert.equal(srDepositOpen(Date.parse('2027-01-12T11:59:00Z')), true);
 });

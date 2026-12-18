@@ -1,11 +1,18 @@
 ---
 import {
   SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
   SR_DEPOSIT_PERCENT,
   SR_MAX_GUESTS,
 } from '../../lib/registrations/sacred-remembrance';
 
 const faqs = [
+  {
+    q: 'Until when can I register?',
+    a: [
+      `Registration closes on ${SR_BOOK_BY_LABEL}, or sooner once the ${SR_MAX_GUESTS} places are taken. After that date, write to us at info@songdance.co and we will see what is still possible.`,
+    ],
+  },
   {
     q: 'Can I reserve with a deposit?',
     a: [

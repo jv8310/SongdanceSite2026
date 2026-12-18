@@ -1,5 +1,5 @@
 ---
-import { SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../../lib/registrations/sacred-remembrance';
+import { SR_BOOK_BY_LABEL, SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../../lib/registrations/sacred-remembrance';
 ---
 
 <header class="sr-hero" id="top">
@@ -26,6 +26,10 @@ import { SR_MAX_GUESTS, SR_WHEN, SR_WHERE } from '../../lib/registrations/sacred
       <span class="dot"></span>
       <span>{SR_MAX_GUESTS} travellers</span>
     </div>
+    <p class="sr-hero-bookby" data-sr-bookby>
+      <i class="ph-light ph-calendar-check" aria-hidden="true"></i>
+      Book by <strong>{SR_BOOK_BY_LABEL}</strong>
+    </p>
     <div class="sr-hero-cta-row">
       <a href="#register" class="sr-btn sr-btn--primary sr-btn--lg" aria-label="Reserve your place on Sacred Remembrance">
         Reserve your place <i class="ph-light ph-arrow-right"></i>

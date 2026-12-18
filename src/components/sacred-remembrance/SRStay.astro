@@ -4,6 +4,7 @@
 // read their names, prices and photographs from the shared facts file. The
 // pictures of Sri Bhagvatam are the hotel's own (see SR_HOUSE_PHOTOS there).
 import {
+  SR_BOOK_BY_LABEL,
   SR_HOUSE_PHOTOS,
   SR_PHOTO_BASE,
   SR_ROOMS,
@@ -40,8 +41,13 @@ const houseFacts = [
         <h2 class="sr-h2">Sri Bhagvatam, <em>on the Ganga</em></h2>
         <div class="sr-prose">
           <p>
-            A small riverside house at Laxman Jhula with eight rooms, each named after an avatar
-            of Vishnu. The river is at the foot of the steps.
+            A warm, cosy riverside home at Laxman Jhula: small, with eight rooms, each named after
+            an avatar of Vishnu. The river is at the foot of the steps.
+          </p>
+          <p>
+            We come to Her holy banks the way children come home after a long day of running
+            around: tired, and glad to rest in the lap of the Ganga while She holds us, like a
+            loving, always accepting mother.
           </p>
         </div>
         <p class="sr-stay-ours">The whole house is ours. For our three nights nobody else stays here.</p>
@@ -116,6 +122,9 @@ const houseFacts = [
       Your room at Sri Bhagvatam is what you choose. Every room is shared by two: travelling with
       someone, you share together, and travelling alone you share with another traveller of the
       group. The three nights at the ashram are part of every price.
+    </p>
+    <p class="sr-rooms-note sr-rooms-bookby" data-sr-bookby>
+      Registration closes on <strong>{SR_BOOK_BY_LABEL}</strong>.
     </p>
 
     <div class="sr-split sr-split--ashram">

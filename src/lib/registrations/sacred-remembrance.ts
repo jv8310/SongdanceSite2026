@@ -21,6 +21,20 @@ export const SR_WHEN = '23 February – 1 March 2027';
 export const SR_WHERE = 'Rishikesh, India';
 export const SR_MAX_GUESTS = 14;
 
+// ── The deadline to book ───────────────────────────────────────────────────
+// Jacob, 18 Dec 2026: "deadline to book needs to be said somewhere as 11 jan".
+// The page says it in the hero, over the room prices, in the form and in the
+// questions; the checkout refuses a new booking once the day is over anywhere
+// on earth (noon UTC on the 12th), and the form then shows a note in its
+// place. A waiting-list claim link still books: that place was offered by
+// hand. Change the two lines together.
+export const SR_BOOK_BY_LABEL = '11 January 2027';
+const SR_BOOK_BY_END_UTC = Date.parse('2027-01-12T12:00:00Z');
+
+export function srBookingOpen(now: number = Date.now()): boolean {
+  return now < SR_BOOK_BY_END_UTC;
+}
+
 // ── Deposit ────────────────────────────────────────────────────────────────
 export const SR_DEPOSIT_PERCENT = 15;
 

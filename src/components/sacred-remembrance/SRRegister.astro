@@ -7,6 +7,7 @@
 import { COUNTRIES_PRIORITY, COUNTRIES_OTHER } from '../../lib/countries';
 import {
   SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
   SR_DEPOSIT_PERCENT,
   SR_MAX_GUESTS,
   SR_ROOMS,
@@ -41,6 +42,20 @@ const firstDeposit = srDepositCents(firstFull);
         <span class="dot" data-places-dot hidden></span>
         <span data-places hidden></span>
       </div>
+      <p class="sr-register-bookby" data-sr-bookby>
+        Registration closes on <strong>{SR_BOOK_BY_LABEL}</strong>.
+      </p>
+    </div>
+
+    <!-- After the deadline the form makes way for this note (the script asks
+         the checkout whether booking is still open). -->
+    <div class="sr-closed sr-card" data-booking-closed hidden>
+      <h3>Registration is closed</h3>
+      <p>
+        Registration for this journey closed on {SR_BOOK_BY_LABEL}. If you would still love to
+        come, write to <a href="mailto:info@songdance.co">info@songdance.co</a> and we will see
+        what is still possible.
+      </p>
     </div>
 
     <!-- Waiting-list claim: filled in by the script when the page is opened
@@ -433,6 +448,16 @@ const firstDeposit = srDepositCents(firstFull);
         if (typeof data.balance_due === 'string') balanceDue = data.balance_due;
         if (typeof data.deposit_percent === 'number') depositPercent = data.deposit_percent;
         if (data.deposit_available === false) depositOpen = false;
+        // Past the deadline to book: the form makes way for a note. Someone
+        // with a place offered from the waiting list still books.
+        if (data.booking_open === false && !claim) {
+          const closed = document.querySelector('[data-booking-closed]') as HTMLElement | null;
+          if (closed) closed.hidden = false;
+          form!.hidden = true;
+          document.querySelectorAll('[data-sr-bookby]').forEach((el) => {
+            (el as HTMLElement).hidden = true;
+          });
+        }
 
         for (const t of data.tiers as TierInfo[]) {
           tiers.set(t.slug, t);

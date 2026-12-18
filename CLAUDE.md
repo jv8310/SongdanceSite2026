@@ -1992,6 +1992,36 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   `/media/` (`imageUrl` in `events/db.ts`).
 - **A new retreat's staff rows must be `host = 1`** here too (Vandana, Selestine), or they read
   as guests in the intake and the capacity table.
+- **The deadline to book is 11 January 2027** (Jacob, 18 Dec 2026; `SR_BOOK_BY_LABEL` /
+  `srBookingOpen` in the facts file, change the two lines together). The page says it in the
+  hero, under the rooms, over the form, in the practical notes and in the questions. The
+  checkout refuses a new booking once that day is over anywhere on earth (noon UTC on the
+  12th, logged `checkout.closed`), and the form then makes way for a note that sends people to
+  info@songdance.co; its GET answers `booking_open`. **A waiting-list claim link still books**:
+  that place was offered by hand.
+- **Songdance keeps 15% of the revenue, the rest is Vandana's, less transaction fees** (Jacob,
+  18 Dec 2026: "our share for promoting this"). Read as: 15% of what the guests paid, refunds
+  taken off first; the fees Stripe and PayPal took come out of Vandana's part, never out of the
+  15%. The rule is one entry in `REVENUE_SHARES`
+  ([`revenue-share-rules.ts`](src/lib/registrations/revenue-share-rules.ts), pure, `npm test`),
+  and **`/admin/retreats/sacred-remembrance-2027` → "Revenue share"** shows it (a retreat with
+  no entry has no such section): received so far, still to come and expected total, each split,
+  then one line per booking that adds up to the total line. **Each payment's fee is read from
+  the gateway itself** ([`revenue-share.ts`](src/lib/registrations/revenue-share.ts)) the first
+  time the page is opened after it (Stripe: the payment's balance transaction, a euro fee
+  brought back to dollars at that payment's own rate; PayPal: the capture's `paypal_fee`,
+  `getCaptureFee`) and kept in `events` (`retreat.fee.read`, `retreat-fee-<payment id>`). A fee
+  not read yet is marked with a star and the page says Vandana's figure is too high by it; a
+  payment marked paid by hand has no fee; a refunded payment's fee still counts. The report
+  also says what arrived on Songdance's accounts after fees, per currency. It tracks no payout
+  to Vandana: what was sent to her is not recorded anywhere yet.
+- **Selestine's picture** (`selestine.webp`) is the one Jacob sent on 18 Dec 2026. The Aarti
+  quote ("Way beyond a holiday with a view, this is a devotional homecoming.") and the lines
+  about the house as a warm, cosy home in the lap of the Ganga are wording Vandana and Jacob
+  agreed that day; keep them as they are.
+- **No intake exists for it** until someone presses "Create the intake for this retreat" on its
+  admin page. The retreat itself is in `/admin/retreats` and on `/events` only once migration
+  0118 has run, which is on merge.
 
 ## Retreat price — two discounts, neither of them a coupon
 
