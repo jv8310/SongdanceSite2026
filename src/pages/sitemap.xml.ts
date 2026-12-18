@@ -31,6 +31,7 @@ const PAGES: Entry[] = [
   { path: '/retreats/dolphin-and-sound', priority: 0.7, changefreq: 'monthly' },
   { path: '/retreats/sacred-remembrance', priority: 0.7, changefreq: 'monthly' },
   { path: '/retreats/klankopstellingen-gent', priority: 0.6, changefreq: 'monthly' },
+  { path: '/sangha', priority: 0.6, changefreq: 'weekly' },
   { path: '/events', priority: 0.8, changefreq: 'daily' },
   { path: '/about', priority: 0.6, changefreq: 'monthly' },
   { path: '/reviews', priority: 0.6, changefreq: 'monthly' },

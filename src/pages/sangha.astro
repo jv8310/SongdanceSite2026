@@ -1,0 +1,552 @@
+---
+import SiteLayout from '../components/SiteLayout.astro';
+import '../styles/sound-art.css';
+import '../styles/sangha.css';
+import { COUNTRIES, findCountry } from '../lib/countries';
+import { edgeCountry, edgeTimezone } from '../lib/geo';
+import { paypalConfigured } from '../lib/payments/paypal';
+import { formatMoney } from '../lib/workshops/currency';
+import {
+  SANGHA_PRICE_CENTS,
+  sanghaCurrencyForCountry,
+  sanghaPriceCents,
+  sanghaTicketSlug,
+} from '../lib/sangha/rules';
+import { cleanEmail, hasPaidSanghaTicket, loadSanghaSessions, sanghaWhen } from '../lib/sangha/sessions';
+
+export const prerender = false;
+
+// The Saturday Sangha: Karen Evans' monthly gathering for the Songdance
+// community (Jacob, 17 December 2026; the words are Karen's own description,
+// "Saturday Sangha: Expressions of Being").
+//
+// The dates are the member app's: this page asks it which Sanghas are coming
+// (src/lib/sangha/sessions.ts) and sells one ticket per date, so a date Karen
+// plans is on sale here by itself and a date that has passed leaves by itself.
+// While the app lists none (or does not answer), the page says the dates are on
+// their way and sells nothing.
+//
+// Three prices, decided on the server at checkout and only painted here:
+// a live pass includes the Sangha (nothing to pay), current students (their
+// 12-week or certification course is running now) pay half, everyone else the
+// ticket. The member app
+// sends its members here with ?email=&first_name=&last_name=&event=<session>.
+const env = Astro.locals.runtime.env;
+const param = (k: string, max = 100) => (Astro.url.searchParams.get(k) ?? '').trim().slice(0, max);
+
+const prefillEmail = cleanEmail(param('email', 254));
+const prefillFirst = param('first_name');
+const prefillLast = param('last_name');
+const wantedEvent = param('event', 80);
+const welcome = param('welcome', 4) === '1';
+
+const tz = edgeTimezone(Astro.locals) ?? 'Europe/Brussels';
+const listing = await loadSanghaSessions(env, prefillEmail || null);
+const sessions = await Promise.all(
+  listing.sessions.map(async (s) => {
+    const paid = prefillEmail && !s.open ? await hasPaidSanghaTicket(env.DB, prefillEmail, sanghaTicketSlug(s.id)) : false;
+    return { id: s.id, when: sanghaWhen(s, tz), open: s.open === true || paid, ticket: s.ticket === true || paid };
+  }),
+);
+const student = listing.student;
+const forSale = sessions.filter((s) => !s.open);
+const allYours = sessions.length > 0 && forSale.length === 0;
+const chosen = forSale.find((s) => s.id === wantedEvent)?.id ?? forSale[0]?.id ?? '';
+
+const geoCountry = edgeCountry(Astro.locals);
+const geoMatch = geoCountry ? findCountry(geoCountry) : undefined;
+const currency = sanghaCurrencyForCountry(geoCountry);
+const fullLabel = formatMoney(sanghaPriceCents(currency, false), currency);
+const priceLabel = formatMoney(sanghaPriceCents(currency, student), currency);
+const paypalOk = paypalConfigured(env) && env.PAYPAL_ENABLED === 'true';
+
+const passHref = `/courses/live-pass${prefillEmail ? `?email=${encodeURIComponent(prefillEmail)}` : ''}`;
+
+const doorways = [
+  'A passage from a text',
+  'A challenging question',
+  'A new perspective',
+  'A breathing or movement practice',
+  'Discussion',
+  'Music',
+  'Art',
+  'Journaling',
+];
+
+const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!prefillEmail };
+---
+
+<SiteLayout
+  title="Saturday Sangha with Karen Evans — a monthly gathering | Songdance"
+  description="Once a month the Songdance community gathers on Zoom with Karen Evans, for 75 minutes: the Sound of the Moment, discussion, free writing and movement. Included in every live pass."
+  image="https://songdance.co/images/sound-art/gathering-circle-card.jpg"
+  imageAlt="A pencil drawing of seven people sitting together in a circle, a warm wash of colour between them"
+>
+  <main class="sg">
+    {welcome && (
+      <div class="sg-welcome" role="status">
+        <img src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+        <div>
+          <strong>Thank you. Your place is kept.</strong>
+          <p>
+            A confirmation is on its way to your inbox. Within a few minutes the gathering opens for you under
+            <a href="https://circle.songdance.co/events">Events in the Songdance app</a>, where its Zoom link waits.
+            Sign in with the address you ordered with.
+          </p>
+        </div>
+      </div>
+    )}
+
+    <section class="sg-hero">
+      <div class="sg-hero-inner">
+        <div class="sg-hero-text">
+          <div class="sg-eyebrow">Once a month · live on Zoom · with Karen Evans</div>
+          <h1 class="sg-title">Saturday <span>Sangha</span></h1>
+          <p class="sg-sub">Expressions of <em class="sd-underline">being</em></p>
+          <p class="sg-lede">
+            A gathering of the Songdance community for exploration, expression and discovery.
+            Come as you are.
+          </p>
+          <a class="sd-btn sd-btn-primary" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'} <i class="ph-light ph-arrow-down" aria-hidden="true"></i></a>
+        </div>
+        {/* Painted for this page (18 Dec 2026), in the drawn-visuals kit's manner: pencil
+            on paper, the wash between the people, never over them. Its paper was lifted
+            to white when the file was made, so the wrapper multiplies it onto the page. */}
+        <figure class="sg-hero-pic">
+          <img
+            src="/images/sound-art/gathering-circle-1600.webp"
+            srcset="/images/sound-art/gathering-circle-800.webp 800w, /images/sound-art/gathering-circle-1600.webp 1600w, /images/sound-art/gathering-circle-2400.webp 2400w"
+            sizes="(max-width: 960px) 150vw, min(1240px, 76vw)"
+            width="1600" height="893"
+            alt="Seven people sit together in a circle on the floor, drawn in pencil. One holds a cup, one rests a hand on her chest, one has a notebook open. A warm wash of colour rises between them."
+            fetchpriority="high" decoding="async"
+          />
+        </figure>
+      </div>
+      <ul class="sg-facts">
+        <li>
+          <i class="ph-light ph-calendar-blank" aria-hidden="true"></i>
+          {sessions[0]
+            ? <span>Next: <span data-when={sessions[0].id}>{sessions[0].when}</span></span>
+            : <span>The first dates are on their way</span>}
+        </li>
+        <li><i class="ph-light ph-hourglass-medium" aria-hidden="true"></i> <span>75 minutes together, live on Zoom</span></li>
+        <li><i class="ph-light ph-ticket" aria-hidden="true"></i> <span><span data-price-full>{fullLabel}</span> for one gathering, half for current students</span></li>
+        <li><i class="ph-light ph-circles-three" aria-hidden="true"></i> <span>Included in every live pass</span></li>
+      </ul>
+    </section>
+
+    <section class="sg-blake sd-section">
+      <img class="sg-mark" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+      <blockquote>
+        <p>“We are put on Earth for a little space that we might learn to bear the beams of love.”</p>
+        <footer>William Blake</footer>
+      </blockquote>
+    </section>
+
+    <section class="sg-what sd-section">
+      <div class="sg-what-inner">
+        <div>
+          <div class="sd-eyebrow">What it is</div>
+          <h2 class="sg-h2">A place to step outside our <em>familiar stories</em></h2>
+        </div>
+        <div class="sg-prose">
+          <p>
+            The Saturday Sangha is a gathering for exploration, expression and discovery: a place to listen more
+            deeply to ourselves, to each other, and to life itself.
+          </p>
+          <p>
+            We do that through the Sound of the Moment, discussion, free writing and movement. Inspiration comes
+            from passages in select texts, oracle cards, ideas, and everyday life.
+          </p>
+          <p>
+            Along the way we explore love and fear, forgiveness, gratitude, authenticity, personal responsibility,
+            limiting beliefs, and the freedom to become more fully ourselves.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-doors sd-section">
+      <div class="sg-doors-inner">
+        <div class="sd-eyebrow">Each time</div>
+        <h2 class="sg-h2">Each gathering opens a <em>different doorway</em></h2>
+        <ul class="sg-door-list">
+          {doorways.map((d) => <li>{d}</li>)}
+        </ul>
+        <p class="sg-door-last">
+          Or simply the invitation to make a sound, and discover what emerges.
+        </p>
+      </div>
+    </section>
+
+    <section class="sg-plum">
+      <div class="sg-plum-inner">
+        <p class="sg-plum-big">No right answer. No performance. No need to have it all <em>figured out</em>.</p>
+        <p class="sg-plum-small">
+          Just curiosity, willingness, and the opportunity to be heard and to hear one another.
+          To be seen, and to see one another.
+        </p>
+      </div>
+    </section>
+
+    <section class="sg-heart sd-section">
+      <div class="sg-heart-inner">
+        <div class="sg-prose">
+          <div class="sd-eyebrow">At its heart</div>
+          <h2 class="sg-h2">The energy and wisdom of <em>gathering</em></h2>
+          <p>
+            At its heart, the Songdance Sangha is about connection, shared discovery, laughter and meaningful
+            conversation.
+          </p>
+          <p>
+            It is an opportunity to engage with life in a new way, to practice expanding rather than contracting,
+            and to remember that we don't have to walk our paths alone.
+          </p>
+          <p>
+            We close together and, naturally, make time for tea and good company.
+          </p>
+          <p class="sg-small">
+            <strong>Honest small print:</strong> this is not therapy, and it is not a Somatic Vocal Healing
+            processing session. It is a gathering.
+          </p>
+        </div>
+        <aside class="sg-karen">
+          <img src="/media/library/karen.webp" alt="Karen Evans" width="872" height="873" loading="lazy" />
+          <div class="sd-eyebrow">Your host</div>
+          <h3>Karen Evans</h3>
+          <p>
+            Karen co-facilitates the Somatic Vocal Healing courses and hosts their live sessions. A long-time
+            practitioner herself, she knows this work from the inside.
+          </p>
+          <p class="sg-karen-creds">
+            A former chiropractor, 500-hour trained yoga teacher, Reiki master, and trained master coach.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="sg-tickets sd-section" id="tickets">
+      <div class="sg-tickets-inner">
+        <div class="sd-eyebrow">Join us</div>
+        <h2 class="sg-h2">{sessions.length ? <>Choose <em>a date</em></> : <>The dates are <em>on their way</em></>}</h2>
+
+        <div class="sg-ways">
+          <div class="sg-way">
+            <span class="sg-way-price" data-price-full>{fullLabel}</span>
+            <strong>One ticket, one gathering</strong>
+            <span>For everyone. No course needed.</span>
+          </div>
+          <div class="sg-way">
+            <span class="sg-way-price">Half</span>
+            <strong>For current students</strong>
+            <span>In the 12-week or the certification course right now? Enter the address you study with.</span>
+          </div>
+          <div class="sg-way sg-way--pass">
+            <span class="sg-way-price">Included</span>
+            <strong>With a live pass</strong>
+            <span>Every Sangha inside your pass's months is open for you. <a href={passHref}>About the live pass</a></span>
+          </div>
+        </div>
+
+        {sessions.length === 0 ? (
+          <p class="sg-note">
+            Karen is setting the first dates now. They appear here as soon as they are on the calendar.
+            Questions in the meantime? <a href="mailto:support@songdance.co">support@songdance.co</a>
+          </p>
+        ) : (
+          <div class="sg-widget" data-widget>
+            <p class="sg-yours" data-all-yours hidden={!allYours}>
+              <i class="ph-light ph-check-circle" aria-hidden="true"></i>
+              <span>
+                These gatherings are already open for you. There is nothing to pay: you'll find them under
+                <a href="https://circle.songdance.co/events">Events in the Songdance app</a>.
+              </span>
+            </p>
+
+            <form class="sg-form" data-form data-checkout-form="sangha" novalidate>
+              <fieldset class="sg-dates">
+                <legend>Dates, on your own clock</legend>
+                {sessions.map((s) => (
+                  <label class="sg-date" data-date={s.id} data-open={s.open ? '1' : undefined}>
+                    <input type="radio" name="event" value={s.id} checked={s.id === chosen} disabled={s.open} />
+                    <span class="sg-date-when" data-when={s.id}>{s.when}</span>
+                    <span class="sg-date-state" data-state>{s.open ? (s.ticket ? 'Your ticket' : 'Already yours') : ''}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <div class="sg-pay" data-pay hidden={allYours}>
+                <div class="sg-fields">
+                  <label class="sg-field sg-field--full">
+                    <span>Email</span>
+                    <input type="email" name="email" autocomplete="email" placeholder="you@somewhere" required maxlength="254" value={prefillEmail || undefined} data-email />
+                    <small data-student-note hidden={!student}>Your course is running: the ticket is half price for you.</small>
+                  </label>
+                  <label class="sg-field">
+                    <span>First name</span>
+                    <input type="text" name="first_name" autocomplete="given-name" required maxlength="100" value={prefillFirst || undefined} />
+                  </label>
+                  <label class="sg-field">
+                    <span>Last name</span>
+                    <input type="text" name="last_name" autocomplete="family-name" required maxlength="100" value={prefillLast || undefined} />
+                  </label>
+                  <label class="sg-field sg-field--full">
+                    <span>Country</span>
+                    <input type="text" name="country_search" list="sg-country-list" autocomplete="country-name" placeholder="Start typing…" required value={geoMatch?.name ?? ''} data-country-search />
+                    <input type="hidden" name="country" value={geoMatch?.code ?? ''} data-country />
+                  </label>
+                  <label class="sg-field sg-field--full">
+                    <span>Company <small>(optional, for a business invoice)</small></span>
+                    <input type="text" name="company_name" autocomplete="organization" maxlength="200" data-company />
+                  </label>
+                  <label class="sg-field sg-field--full" data-vat hidden>
+                    <span>VAT number <small>(optional, for EU reverse charge)</small></span>
+                    <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" maxlength="20" />
+                  </label>
+                </div>
+
+                <div class="sg-total">
+                  <span>Your ticket</span>
+                  <span class="sg-total-price">
+                    <s data-price-was hidden={!student}>{fullLabel}</s>
+                    <strong data-price>{priceLabel}</strong>
+                  </span>
+                </div>
+
+                <label class="sg-terms">
+                  <input type="checkbox" name="consent_terms" required />
+                  <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms</a> &amp; <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</span>
+                </label>
+
+                <div class="sg-actions">
+                  <button type="submit" class="sd-btn sd-btn-primary" data-submit data-provider="stripe">
+                    <span>Pay by card · <span data-price>{priceLabel}</span></span>
+                    <i class="ph-light ph-arrow-right" aria-hidden="true"></i>
+                  </button>
+                  {paypalOk && (
+                    <button type="submit" class="sd-btn sg-paypal" data-submit data-provider="paypal">Pay with PayPal</button>
+                  )}
+                </div>
+                <p class="sg-error" role="alert" data-error hidden></p>
+                <p class="sg-small">
+                  The price follows your country and is charged in your own currency. After paying you'll find the
+                  gathering, with its Zoom link, under Events in the Songdance app: sign in there with this address.
+                </p>
+              </div>
+            </form>
+            <datalist id="sg-country-list">
+              {COUNTRIES.map((c) => <option value={c.name} data-code={c.code}>{c.flag} {c.name}</option>)}
+            </datalist>
+            <noscript><p class="sg-note">Buying a ticket needs JavaScript. Or write to <a href="mailto:support@songdance.co">support@songdance.co</a>.</p></noscript>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="sg-faq sd-section">
+      <div class="sg-faq-inner">
+        <h2 class="sg-h2">Questions</h2>
+        <div class="sd-faq">
+          <details class="sd-faq-item"><summary>Is the Saturday Sangha part of my live pass?</summary>
+            <p>Yes. Every live pass, also the monthly one, includes each Saturday Sangha that falls inside its months. It is open for you under Events in the Songdance app, with nothing more to buy. <a href={passHref}>See the live pass</a>.</p>
+          </details>
+          <details class="sd-faq-item"><summary>I'm a student. What do I pay?</summary>
+            <p>Half, for as long as your 12-week course or your certification course is running. Fill in the address you study with and the price follows. Once your course's live sessions have ended, a live pass includes the Sangha, or you take a ticket at the usual price.</p>
+          </details>
+          <details class="sd-faq-item"><summary>How long is a gathering?</summary>
+            <p>75 minutes, live on Zoom, once a month on a Saturday. Each date above is shown on your own clock.</p>
+          </details>
+          <details class="sd-faq-item"><summary>Where do I join?</summary>
+            <p>In the Songdance app, on the web at <a href="https://circle.songdance.co/events">circle.songdance.co</a> or on your phone, under Events. Sign in with the email address you bought your ticket with: the gathering is there with its Zoom link.</p>
+          </details>
+          <details class="sd-faq-item"><summary>Do I need experience with sounding?</summary>
+            <p>No. There is no right answer and no performance. If you have never made a sound on purpose, that is a fine place to begin. You can also come and mostly listen.</p>
+          </details>
+          <details class="sd-faq-item"><summary>What do I need?</summary>
+            <p>A place where a little sound is allowed, something to write with, and your tea. Headphones help if you share walls.</p>
+          </details>
+          <details class="sd-faq-item"><summary>Is this therapy?</summary>
+            <p>No. The Saturday Sangha is not therapy and it is not a Somatic Vocal Healing processing session. It is a community gathering. If you are going through something heavy, ongoing support from someone who knows you matters; the Sangha can sit alongside that, not instead of it.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-close">
+      <div class="sg-close-inner">
+        <p class="sg-close-big">Come as you are. Bring your voice, your questions, and a little <em>curiosity</em>.</p>
+        <p class="sg-close-small">You might be surprised by what you discover.</p>
+        <a class="sd-btn sd-btn-on-night" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'}</a>
+      </div>
+    </section>
+  </main>
+  <script type="application/json" id="sg-data" set:html={JSON.stringify(widget)} />
+</SiteLayout>
+
+<script>
+  import { sanghaCurrencyForCountry, sanghaPriceCents } from '../lib/sangha/rules';
+  import { formatMoney } from '../lib/workshops/currency';
+
+  type Data = { prices: Record<string, number>; student: boolean; tz: string; chosen: string; hasEmail: boolean };
+  type Status = { answered: boolean; student: boolean; sessions: Array<{ id: string; when: string; open: boolean; ticket: boolean }> };
+
+  const raw = document.getElementById('sg-data')?.textContent;
+  const data: Data = raw ? JSON.parse(raw) : { prices: {}, student: false, tz: 'Europe/Brussels', chosen: '', hasEmail: false };
+  const root = document.querySelector<HTMLElement>('[data-widget]');
+  const form = root ? root.querySelector<HTMLFormElement>('[data-form]') : null;
+  let student = data.student;
+
+  // The submit handler goes on first: a set-up step that throws below must not
+  // leave a form the browser would submit by itself.
+  const buttons = form ? Array.from(form.querySelectorAll<HTMLButtonElement>('[data-submit]')) : [];
+  let provider: 'stripe' | 'paypal' = 'stripe';
+  buttons.forEach((b) => b.addEventListener('click', () => { provider = b.dataset.provider === 'paypal' ? 'paypal' : 'stripe'; }));
+  const errEl = form ? form.querySelector<HTMLElement>('[data-error]') : null;
+  const showError = (msg: string) => { if (errEl) { errEl.textContent = msg; errEl.hidden = false; } };
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (errEl) errEl.hidden = true;
+      const fd = new FormData(form);
+      const event = String(fd.get('event') ?? '').trim();
+      const email = String(fd.get('email') ?? '').trim();
+      if (!event) return showError('Please choose a date first.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError('Please enter your email address.');
+      if (!String(fd.get('first_name') ?? '').trim() || !String(fd.get('last_name') ?? '').trim()) return showError('Please enter your first and last name.');
+      if (!String(fd.get('country') ?? '').trim()) return showError('Please pick your country from the list.');
+      if (fd.get('consent_terms') !== 'on') return showError('Please agree to the terms to continue.');
+      buttons.forEach((b) => { b.disabled = true; });
+      try {
+        const res = await fetch('/api/sangha/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event,
+            email,
+            first_name: String(fd.get('first_name') ?? '').trim(),
+            last_name: String(fd.get('last_name') ?? '').trim(),
+            country: String(fd.get('country') ?? '').trim(),
+            company_name: String(fd.get('company_name') ?? '').trim() || undefined,
+            vat_number: String(fd.get('vat_number') ?? '').trim() || undefined,
+            consent_terms: true,
+            provider,
+          }),
+        });
+        const out = (await res.json().catch(() => ({}))) as { checkout_url?: string; error?: string; already?: boolean; gone?: boolean };
+        if (!res.ok || !out.checkout_url) {
+          if (out.already || out.gone) refresh(email);
+          throw new Error(out.error || 'Could not start checkout.');
+        }
+        location.href = out.checkout_url;
+      } catch (err) {
+        showError((err as Error).message || 'Could not start checkout. Please try again.');
+        buttons.forEach((b) => { b.disabled = false; });
+      }
+    });
+  }
+
+  // ── Country → currency → price ────────────────────────────────────────
+  const countrySearch = form ? form.querySelector<HTMLInputElement>('[data-country-search]') : null;
+  const countryHidden = form ? form.querySelector<HTMLInputElement>('[data-country]') : null;
+  const options = Array.from(document.querySelectorAll<HTMLOptionElement>('#sg-country-list option'));
+
+  function repaint() {
+    const cur = sanghaCurrencyForCountry(countryHidden && countryHidden.value ? countryHidden.value : null);
+    // Without a form (no dates yet) the server's own figure stays as painted.
+    if (!form) return;
+    const full = formatMoney(sanghaPriceCents(cur, false), cur);
+    const mine = formatMoney(sanghaPriceCents(cur, student), cur);
+    document.querySelectorAll<HTMLElement>('[data-price-full]').forEach((el) => { el.textContent = full; });
+    document.querySelectorAll<HTMLElement>('[data-price]').forEach((el) => { el.textContent = mine; });
+    document.querySelectorAll<HTMLElement>('[data-price-was]').forEach((el) => { el.textContent = full; el.hidden = !student; });
+    document.querySelectorAll<HTMLElement>('[data-student-note]').forEach((el) => { el.hidden = !student; });
+  }
+  function resolveCountry() {
+    const typed = (countrySearch ? countrySearch.value : '').trim().toLowerCase();
+    const match = options.find((o) => o.value.toLowerCase() === typed || (o.dataset.code || '').toLowerCase() === typed);
+    if (countryHidden) countryHidden.value = match ? match.dataset.code || '' : '';
+    repaint();
+  }
+  (['input', 'change', 'blur'] as const).forEach((ev) => { if (countrySearch) countrySearch.addEventListener(ev, resolveCountry); });
+
+  // The VAT number shows once a company name is typed, as on every checkout.
+  const companyInput = form ? form.querySelector<HTMLInputElement>('[data-company]') : null;
+  const vatField = form ? form.querySelector<HTMLElement>('[data-vat]') : null;
+  if (companyInput && vatField) {
+    const toggleVat = () => {
+      const show = companyInput.value.trim().length > 0;
+      vatField.hidden = !show;
+      const input = vatField.querySelector('input');
+      if (!show && input) input.value = '';
+    };
+    companyInput.addEventListener('input', toggleVat);
+    toggleVat();
+  }
+
+  // ── What the server knows about this reader ───────────────────────────
+  // Asked when the browser's timezone is not the one the page was drawn in,
+  // and whenever an address is filled in: the dates on their clock, which are
+  // already theirs, and whether they pay the students' half.
+  let asked = '';
+  async function refresh(email: string) {
+    let tz = data.tz;
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || data.tz; } catch { /* keep the server's */ }
+    const clean = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email.toLowerCase() : '';
+    const key = `${clean}|${tz}`;
+    asked = key;
+    try {
+      const res = await fetch('/api/sangha/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: clean || undefined, tz }),
+      });
+      if (!res.ok) return;
+      const out = (await res.json()) as Status;
+      if (asked !== key || !out.answered) return;
+      student = clean ? out.student : false;
+      let openCount = 0;
+      out.sessions.forEach((s) => {
+        document.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { if (el.dataset.when === s.id) el.textContent = s.when; });
+        const card = root ? Array.from(root.querySelectorAll<HTMLElement>('[data-date]')).find((el) => el.dataset.date === s.id) : null;
+        if (!card) return;
+        const radio = card.querySelector<HTMLInputElement>('input[type=radio]');
+        const state = card.querySelector<HTMLElement>('[data-state]');
+        if (s.open) { card.dataset.open = '1'; openCount += 1; } else { delete card.dataset.open; }
+        if (radio) { radio.disabled = s.open; if (s.open) radio.checked = false; }
+        if (state) state.textContent = s.open ? (s.ticket ? 'Your ticket' : 'Already yours') : '';
+      });
+      if (root && form) {
+        const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-date]'));
+        const allYours = cards.length > 0 && openCount >= cards.length;
+        const yours = root.querySelector<HTMLElement>('[data-all-yours]');
+        const pay = root.querySelector<HTMLElement>('[data-pay]');
+        if (yours) yours.hidden = !allYours;
+        if (pay) pay.hidden = allYours;
+        const radios = Array.from(form.querySelectorAll<HTMLInputElement>('input[type=radio][name=event]'));
+        if (!radios.some((r) => r.checked)) {
+          const first = radios.find((r) => !r.disabled);
+          if (first) first.checked = true;
+        }
+      }
+      repaint();
+    } catch { /* the page stays as the server drew it */ }
+  }
+
+  const emailInput = form ? form.querySelector<HTMLInputElement>('[data-email]') : null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (emailInput) {
+    const ask = () => refresh(emailInput.value.trim());
+    emailInput.addEventListener('change', ask);
+    emailInput.addEventListener('blur', ask);
+    emailInput.addEventListener('input', () => { if (timer) clearTimeout(timer); timer = setTimeout(ask, 900); });
+  }
+
+  let browserTz = data.tz;
+  try { browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || data.tz; } catch { /* keep */ }
+  if (document.querySelector('[data-when]') && (browserTz !== data.tz || (emailInput && emailInput.value.trim() && !data.hasEmail))) {
+    refresh(emailInput ? emailInput.value.trim() : '');
+  }
+  repaint();
+</script>

@@ -61,11 +61,20 @@ test('the allow-list is exactly the thirteen products the app sells', () => {
     assert.equal(isAppleOrderSlug(slug), true);
     assert.equal(parseAppleOrderInput({ ...good, slug }, NOW).ok, true);
   }
-  for (const slug of ['asj-pro', 'journeys-bundle', 'qa-plan-deepening', 'individual-session', 'live-pass-2m', 'album-other', '', null, 7]) {
+  for (const slug of ['asj-pro', 'journeys-bundle', 'qa-plan-deepening', 'individual-session', 'live-pass-2m', 'album-other', 'sangha-', 'sangha-ab', 'sangha-Has Spaces', 'sangha', '', null, 7]) {
     assert.equal(isAppleOrderSlug(slug), false);
     const p = parseAppleOrderInput({ ...good, slug }, NOW);
     assert.equal(p.ok, false);
     assert.equal(p.error, 'unknown-product');
+  }
+});
+
+test('a ticket for one Saturday Sangha is sold too, under the session it is for', () => {
+  for (const slug of ['sangha-0f3b2c1d-9a8e-4f6b-b1c2-3d4e5f6a7b8c', 'sangha-ev-2027-01-16']) {
+    assert.equal(isAppleOrderSlug(slug), true);
+    const p = parseAppleOrderInput({ ...good, slug }, NOW);
+    assert.equal(p.ok, true);
+    assert.equal(p.slug, slug);
   }
 });
 

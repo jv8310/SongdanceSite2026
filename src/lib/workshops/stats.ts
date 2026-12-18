@@ -46,6 +46,7 @@ import { MASTERCLASS_DOOR_SPLIT_START } from './experiments';
 import { businessWindowUtc, businessDayStartMs, businessDayOf } from './periods';
 import { classifyCourseBuyers } from '../ads/course-buyers';
 import type { DripConfig } from '../registrations/drip';
+import { sanghaLabelForSlug } from '../sangha/rules';
 
 export const MASTERCLASS_PRODUCT_SLUG = 'svh-masterclass';
 
@@ -757,7 +758,7 @@ export async function computeCourseSales(
 
     const info = COURSE_PRODUCT_INFO[r.product_slug] ?? {
       group: 'other' as const,
-      label: livePassLabelForSlug(r.product_slug) ?? r.product_slug,
+      label: livePassLabelForSlug(r.product_slug) ?? sanghaLabelForSlug(r.product_slug) ?? r.product_slug,
     };
     const bucket =
       info.group === 'twelve_week' ? report.twelveWeek :
@@ -792,7 +793,7 @@ export async function computeCourseSales(
 
   report.byProduct = [...productMap.entries()]
     .map(([slug, v]) => {
-      const info = COURSE_PRODUCT_INFO[slug] ?? { group: 'other' as const, label: livePassLabelForSlug(slug) ?? slug };
+      const info = COURSE_PRODUCT_INFO[slug] ?? { group: 'other' as const, label: livePassLabelForSlug(slug) ?? sanghaLabelForSlug(slug) ?? slug };
       return {
         slug, label: info.label, group: info.group,
         count: v.count, planCount: v.plans, netEurMinor: v.net, fullValueEurMinor: v.full,

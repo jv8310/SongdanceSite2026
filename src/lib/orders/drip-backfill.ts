@@ -27,6 +27,7 @@ import {
 import { parsePurchasedBumps } from '../courses/db';
 import { BUMPS, isBumpSlug } from '../courses/bumps';
 import { livePassExtraLabel, livePassLabelForSlug } from '../courses/live-pass';
+import { sanghaLabelForSlug } from '../sangha/rules';
 
 type BackfillEnv = {
   DB: D1Database;
@@ -261,7 +262,7 @@ async function buildCourseOrder(
     occurredAt: row.occurred_at ?? reg.paid_at,
     items: [
       {
-        name: COURSE_ITEM_LABELS[reg.product_slug] ?? livePassLabelForSlug(reg.product_slug) ?? reg.product_slug,
+        name: COURSE_ITEM_LABELS[reg.product_slug] ?? livePassLabelForSlug(reg.product_slug) ?? sanghaLabelForSlug(reg.product_slug) ?? reg.product_slug,
         slug: reg.product_slug,
         amountCents: reg.amount_cents,
       },

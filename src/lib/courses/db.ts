@@ -24,7 +24,10 @@ export type CourseRegistrationSlug =
   | 'individual-session'
   // The Songdeck card deck, sold from /music/songdeck (src/lib/songdeck/); its
   // parcel on songdeck_shipments.
-  | 'songdeck';
+  | 'songdeck'
+  // A ticket for one Saturday Sangha, Karen's monthly gathering
+  // (src/lib/sangha/); the id half is the member app's session id.
+  | `sangha-${string}`;
 export type ActivateChoice = 'now' | 'wait';
 // 'subscription' = open-ended, renews until cancelled (installments_total 0;
 // see isOpenEndedPlan in installment-forecast.ts).
