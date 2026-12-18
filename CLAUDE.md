@@ -2023,17 +2023,24 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   at Neem Karoli Baba's ashram, the Kunjapuri sunrise) stands under the timeline as "hoped
   for". "Included" lists only what her messages and the hotel's quote carry: lunch at the house
   and airport transfers were not confirmed, so they are not promised.
-- **The hero is night with one flame** (18 Dec 2026, after Jacob's "Can we do even better?" on the
-  first one, a grey dusk photo stretched across the screen): Vandana's photograph of an aarti lamp
-  held out over the Ganga (`aarti-flame.webp`) has no edge, a mask fades it into the night and an
-  ember glow breathes behind it. It stands right of the words on a wide screen and, on a phone,
-  in the text's own flow between the lyric line and the button (the picture is an element of
-  `.sr-hero-copy`, so the line can wrap without the flame running into it). The eyebrow is the
-  journey's own subtitle; dates, place, group, stay and the booking deadline are one
-  hairline-ruled row of facts at the foot (`.sr-hero-facts`; the deadline cell carries
-  `data-sr-bookby`, so it leaves when booking closes), and "From $2,222" under the buttons is the
-  lowest `priceUsd` of `SR_ROOMS`. The lines rise in turn, once; nothing moves with "reduce
-  motion" on. The old hero photo (`ganga-dusk.webp`) is in the gallery and stays the share image.
+- **The hero is night with one flame, and a scroll scene** (18 Dec 2026, after Jacob's "Can we do
+  even better?" on the first one, then "the text shifts and the boxes appear and the ganga
+  appears"). It opens on Vandana's photograph of an aarti lamp held out over the Ganga
+  (`aarti-flame.webp`, masked into the night, an ember glow breathing behind it) beside the
+  words. The inline script at the foot of `SRHero.astro` adds `is-live` and moves one number,
+  `--p`, from 0 to 1 as the hero is scrolled; the stylesheet's "the scroll scene" block does the
+  rest with the `translate` and `scale` properties (so nothing fights the entrance animations):
+  the flame gives way to the river at dusk (`ganga-dusk.webp`, also the share image), the
+  headline draws in and the lines gather, and the facts (dates, place, group, stay, the booking
+  deadline; `.sr-hero-facts`, the deadline cell carries `data-sr-bookby`) rise in one by one.
+  **Where the scene fits the screen it stays in place** (`is-pinned`: the hero is as tall as the
+  screen plus the scroll, its stage sticks under the nav, the river opens across the whole stage
+  as `.sr-hero-vista`); on a phone, or where it does not fit, the hero scrolls as any section
+  and the river appears in the flame's own frame. **`.sr-site` is `overflow-x: clip`, not
+  `hidden`**: with `hidden` nothing inside it could stick, which is also why the nav scrolled
+  away until this change and stays on screen since. With "reduce motion" on, without the
+  script, or in a browser without `overflow: clip`, the hero is the still one: the flame, every
+  fact in place. "From $2,222" under the buttons is the lowest `priceUsd` of `SR_ROOMS`.
 - **Photographs** are Vandana's own (her brief: real photography only, never generated), shipped
   in `public/images/sacred-remembrance/`. Her folder holds no picture of Sri Bhagvatam, so
   **the house, its hall and its seven rooms are the hotel's own photographs** (`bhagvatam-*.webp`,
@@ -2086,7 +2093,9 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   the retreat is not open yet. Another partner's page is one more entry in `PARTNER_DASHBOARDS`
   and a page file of its own.
 - **Booking conditions in the form** (`SRConditions.astro`, a **draft** of 18 Dec 2026 that Jacob
-  and a lawyer still read): who organises the journey (Vandana) and what Songdance does (offers
+  and a lawyer still read; **closed until clicked**, Jacob the same day: a `<details>` whose closed
+  face says what the nine points are about, opened too by any link to `#conditions`, such as
+  "booking conditions" beside the tick-box): who organises the journey (Vandana) and what Songdance does (offers
   it, takes the registration and the payments), what the place covers, travel, insurance, health,
   "Paying" (every payment goes through this site, the rest by 11 January), "registration is
   final", "If a payment is returned" (the payment processing fee is not refundable, **unless the
