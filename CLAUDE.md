@@ -581,6 +581,19 @@ which must stay in sync — edit the data, not the markup:
 Course price labels in the menu carry `data-sd-price` so `PriceSync` localizes
 the currency (workshop ticket + masterclass only).
 
+## "Find out more" cards — one offer shows once (December 2026)
+
+[`DiscoverMore.astro`](src/components/DiscoverMore.astro) closes most course and retreat pages
+with three cards: one course (server-rendered, the first of its list that is not the page
+itself) and up to two events from `/api/events.json`. The calendar also lists the always-on
+offers as events ("Somatic Vocal Healing Session" is the workshop, at `/workshop`), so under
+the India retreat page, whose own event is first on the calendar, the workshop stood twice
+(Jacob, 18 Dec 2026). Now an event that leads to the page of a card already standing there is
+left out and the next event takes its slot. Two links are one page by `pagePath`
+([`src/data/moved-urls.ts`](src/data/moved-urls.ts), which also holds the worker's
+`MOVED_URLS`, so "/masterclass" is "/courses/masterclass"). A calendar row for a page a course
+card already covers needs nothing more than its real `href`.
+
 ## Countries — one complete list, or people can't register
 
 Every country picker, shipping-country picker and **phone dial-code** selector
@@ -696,6 +709,42 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   (the blend sits on the wrapper, never the img). A new picture needs its size in
   the component's `SIZES`. No face that performs an emotion; an alt text follows
   the copy book like any string.
+- **The courses' main pictures** (18 Dec 2026, Jacob: the 12-week card's picture read
+  as AI-made, the certification card's was a retreat hall on an online training):
+  `course-12-week-{800,1600}.webp` (a woman in profile, hand on her heart, mouth softly
+  open, one fine ember line leaving her mouth across the open paper, a pale wash behind
+  her throat and chest) and `course-certification-{800,1600}.webp` (two people sitting
+  facing each other: a woman sounding with her hand on her heart, a fine ember line
+  rising from her mouth and fading above the space between them, a man holding space in
+  clean pencil, a plum wash under them), same folder, full-frame (their paper is
+  not lifted). Jacob's notes on the versions before these hold for any picture of the
+  practice: **a mouth is sounding, never singing** (loose jaw, softly open, no
+  lipstick, no pout, no colour on the lips); **the sound is one fine line from the
+  mouth with a little colour, not overdone** (fourth version, 18 Dec, 20:47: the bloom
+  of the third version read "a little bit like dots or something strange" from afar, "so
+  maybe again with a line coming out of the mouth and a bit of color, but not overdoing
+  it"; the third came from "I don't like all of these designs where you have a person
+  and then a big wave of sound that becomes big ... like blowing that sound in the face
+  of the practitioners"). So: one slender hand-drawn line, never a wave, a fan, a ribbon
+  or a cloud, no hot spots of colour at the lips or the heart, a pale wash behind throat
+  and chest at most, and the line never reaches or points at the one who holds space
+  (it lifts and fades before the middle of the sheet); and **the one who holds space is
+  not painted over** (clean pencil, a faint wash behind at most).
+  They stand on the `/courses` cards, `DiscoverMore`, the `/events` grid (migration
+  0119; an `image_key` starting with "/" is a path of the site), the certification
+  page's 12-week panel, and the 12-week hero (`tw-hero-bg--drawn`: a light drawing
+  under a deeper veil than the old dark picture needed; on a wide screen the picture is
+  laid 114% wide from the right edge, so her profile stands left of the headline). The older "svhgpt" set of nine
+  is on its way out: don't place one anew.
+- **A card for the 12-week course says what the practice is** (Jacob, 18 Dec 2026: "it doesn't
+  say anything what the practice is. 12-week course of what? ... it should say what somatic
+  vocal healing is ... so it right away is clear why this course is something people want to do
+  or need"). "Twelve weeks to learn the practice" alone told a newcomer nothing. Every short
+  description of the course (`/courses`, `DiscoverMore`, the homepage's `OfferingsGrid`, the
+  certification page's 12-week panel, the `/events` card's summary in migration 0119) now opens
+  on what Somatic Vocal Healing is (giving voice to what you feel, one honest tone, not singing,
+  the sound of what's there) and what it meets (what words don't reach), then the format. A new
+  card or blurb for a course does the same: the practice first, the format second.
 - **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
   block at its end); the kit's file holds only the drawings.
 - **Motion**: each draws once when it comes into view and then holds a slow breath
