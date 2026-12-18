@@ -1,6 +1,7 @@
 /* The Saturday Sangha (/sangha): Karen Evans' monthly gathering.
-   Paper sections with three deliberate breaks: a night hero, a plum band and
-   a night close. Hairlines only; motion is one slow breath in the hero. */
+   A paper hero with the painted gathering, then paper sections with two
+   deliberate breaks: a plum band and a night close. Hairlines only; the
+   drawing arrives once, slowly. */
 
 .sg { background: var(--paper); color: var(--ink); }
 .sg em { font-family: var(--font-lyric); font-style: italic; font-weight: 400; }
@@ -17,45 +18,97 @@
 .sg-welcome a { color: var(--ink); text-decoration-color: var(--ember); }
 @media (max-width: 920px) { .sg-welcome { margin: var(--sp-5) var(--sp-5) 0; } }
 
-/* ── Hero (night) ──────────────────────────────────────────────────────── */
+/* ── Hero (paper, with the painted gathering) ──────────────────────────── */
+/* The words stand on the empty paper at the left of the drawing; the people
+   sit at the right. On a narrow screen the drawing follows the words, wider
+   than the screen so its empty paper falls outside. */
 .sg-hero {
   position: relative; overflow: hidden; isolation: isolate;
   background:
-    radial-gradient(ellipse 70% 80% at 76% 96%, rgba(201, 96, 58, 0.42), rgba(201, 96, 58, 0) 62%),
-    linear-gradient(160deg, var(--night) 0%, #2a1528 48%, var(--plum) 100%);
-  color: var(--paper);
-  padding: clamp(72px, 11vw, 150px) var(--sp-7) clamp(64px, 9vw, 120px);
+    radial-gradient(ellipse 60% 70% at 78% 62%, rgba(242, 220, 201, 0.75), rgba(242, 220, 201, 0) 70%),
+    linear-gradient(180deg, var(--paper-soft) 0%, var(--paper) 100%);
+  color: var(--ink);
 }
-.sg-beams {
-  position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
-  stroke: var(--ember-lift); stroke-width: 1; fill: none;
-  animation: sg-breathe 11s var(--ease) infinite alternate;
+.sg-hero-inner {
+  position: relative;
+  max-width: 1240px; margin: 0 auto;
+  padding: clamp(48px, 6vw, 96px) var(--sp-7) clamp(40px, 5vw, 72px);
+  min-height: clamp(500px, 42vw, 640px);
+  display: flex; align-items: center;
 }
-@keyframes sg-breathe { from { opacity: 0.45; } to { opacity: 1; } }
-.sg-hero-inner { max-width: 1080px; margin: 0 auto; }
+.sg-hero-text { position: relative; z-index: 1; max-width: 30rem; }
 .sg-eyebrow {
   font-family: var(--font-body); font-size: 12px; font-weight: 500;
-  text-transform: uppercase; letter-spacing: 0.22em; color: var(--ember-lift);
+  text-transform: uppercase; letter-spacing: 0.22em; color: var(--ember-deep);
 }
 .sg-title {
   font-family: var(--font-display); font-weight: 400;
-  font-size: var(--t-hero); line-height: var(--lh-tight); letter-spacing: var(--tr-display);
-  margin: var(--sp-5) 0 0; color: var(--paper);
+  font-size: clamp(54px, 7vw, 104px); line-height: 0.98; letter-spacing: var(--tr-display);
+  margin: var(--sp-5) 0 0; color: var(--ink);
 }
+.sg-title span { display: block; }
 .sg-sub {
   font-family: var(--font-display); font-weight: 300;
-  font-size: clamp(26px, 3.4vw, 44px); line-height: 1.15;
-  margin: var(--sp-3) 0 0; color: var(--ember-glow);
+  font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2;
+  margin: var(--sp-4) 0 0; color: var(--ink-soft);
 }
-.sg-sub em { font-size: 1.22em; color: var(--ember-lift); }
+.sg-sub em { font-size: 1.24em; color: var(--plum); }
 .sg-lede {
-  max-width: 34ch; margin: var(--sp-6) 0 0;
-  font-size: var(--t-body-lg); line-height: var(--lh-body); color: rgba(244, 236, 223, 0.86);
+  max-width: 32ch; margin: var(--sp-6) 0 var(--sp-6);
+  font-size: var(--t-body-lg); line-height: var(--lh-body); color: var(--ink-soft);
 }
-.sg-facts { list-style: none; padding: 0; margin: var(--sp-6) 0 var(--sp-6); display: grid; gap: 10px; }
-.sg-facts li { display: flex; gap: 12px; align-items: baseline; font-size: var(--t-body); color: rgba(244, 236, 223, 0.9); }
-.sg-facts i { color: var(--ember-lift); font-size: 18px; transform: translateY(2px); }
-@media (max-width: 720px) { .sg-hero { padding-left: var(--sp-5); padding-right: var(--sp-5); } }
+.sg-hero-pic {
+  position: absolute; z-index: 0; margin: 0;
+  right: max(-70px, -4vw); top: 50%;
+  width: min(1240px, 76vw);
+  transform: translateY(-47%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.sg-hero-pic img {
+  display: block; width: 100%; height: auto;
+  /* The sheet's edges fade out, so no edge of the file can show on the page. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 18%), linear-gradient(180deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+          mask-composite: intersect;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sg-hero-pic { animation: sg-arrive 2200ms var(--ease) 200ms both; }
+}
+@keyframes sg-arrive { from { opacity: 0; } to { opacity: 1; } }
+
+/* The four facts: one hairline row under the hero. */
+.sg-facts {
+  position: relative; z-index: 1;
+  list-style: none; margin: 0 auto; padding: 0;
+  width: min(1240px - 2 * var(--sp-7), 100% - 2 * var(--sp-7));
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+}
+.sg-facts li {
+  display: flex; gap: 12px; align-items: baseline;
+  padding: var(--sp-5) var(--sp-5) var(--sp-6) 0;
+  font-size: var(--t-body-sm); line-height: 1.45; color: var(--ink-soft);
+}
+.sg-facts li + li { padding-left: var(--sp-5); border-left: 1px solid var(--line); }
+.sg-facts i { color: var(--ember); font-size: 19px; flex: none; transform: translateY(3px); }
+@media (max-width: 960px) {
+  .sg-hero-inner { display: block; min-height: 0; padding: clamp(48px, 9vw, 72px) var(--sp-5) 0; }
+  .sg-hero-text { max-width: 34rem; }
+  .sg-hero-pic {
+    position: relative; right: auto; top: auto; transform: none;
+    width: 142%; margin: var(--sp-5) 0 0 -40%;
+  }
+  .sg-facts { grid-template-columns: repeat(2, 1fr); width: calc(100% - 2 * var(--sp-5)); }
+  .sg-facts li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .sg-facts li:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 520px) {
+  .sg-facts { grid-template-columns: 1fr; }
+  .sg-facts li { padding: var(--sp-4) 0; }
+  .sg-facts li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+}
 
 /* ── Blake ─────────────────────────────────────────────────────────────── */
 .sg-blake { text-align: center; }
@@ -256,7 +309,3 @@
   margin: var(--sp-5) 0 var(--sp-7); color: var(--ember-glow);
 }
 @media (max-width: 720px) { .sg-close { padding-left: var(--sp-5); padding-right: var(--sp-5); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .sg-beams { animation: none; }
-}

@@ -1122,6 +1122,16 @@ Being"), live on Zoom. Jacob, 17 Dec 2026. Page **`/sangha`**
 ([`sangha.astro`](src/pages/sangha.astro), `src/styles/sangha.css`, words from Karen's own
 text), logic in [`src/lib/sangha/`](src/lib/sangha/). No migration and no table.
 
+- **75 minutes** (Jacob, 18 Dec 2026): the app's `sangha` preset carries the length; the page
+  says it in the facts under the hero, in the questions and in its description.
+- **The hero is paper with a painted gathering** (18 Dec 2026, Jacob: the night heading read
+  "abstract, rather cold"): seven people sitting in a circle, pencil with a warm wash between
+  them, made after the moodboard like the other sound-art pictures
+  (`public/images/sound-art/gathering-circle-800/-1600/-2400.webp`, paper lifted to white and
+  multiplied onto the page; `gathering-circle-card.jpg` is the share picture; the original and
+  two alternatives are in the project's files). "being" carries the kit's `.sd-underline`. The
+  plum band and the night close stay as the page's dark moments.
+
 - **The sessions live in the member app**, never here: Karen's dates are made on the app's
   calendar with its `sangha` preset (from the planning page or `create_event`), and the site
   asks which are coming through `APP_ADMIN.sanghaSessions({ email? })`

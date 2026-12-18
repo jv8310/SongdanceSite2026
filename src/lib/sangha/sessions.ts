@@ -34,9 +34,11 @@ export async function loadSanghaSessions(
   email?: string | null,
   nowMs: number = Date.now(),
 ): Promise<SanghaListing> {
-  const app = appAdmin(env);
-  if (!app || typeof app.sanghaSessions !== 'function') return { answered: false, sessions: [], student: false };
+  // Everything inside the try: a binding with nothing behind it (local dev)
+  // throws on the property itself, not only on the call.
   try {
+    const app = appAdmin(env);
+    if (!app || typeof app.sanghaSessions !== 'function') return { answered: false, sessions: [], student: false };
     const address = cleanEmail(email);
     const res = await app.sanghaSessions(address ? { email: address } : {});
     if (!res.ok) return { answered: false, sessions: [], student: false };

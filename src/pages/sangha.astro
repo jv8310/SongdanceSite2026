@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../components/SiteLayout.astro';
+import '../styles/sound-art.css';
 import '../styles/sangha.css';
 import { COUNTRIES, findCountry } from '../lib/countries';
 import { edgeCountry, edgeTimezone } from '../lib/geo';
@@ -61,12 +62,6 @@ const paypalOk = paypalConfigured(env) && env.PAYPAL_ENABLED === 'true';
 
 const passHref = `/courses/live-pass${prefillEmail ? `?email=${encodeURIComponent(prefillEmail)}` : ''}`;
 
-// The hero's beams: thin lines fanning out from one point, drawn once.
-const beams = Array.from({ length: 19 }, (_, i) => {
-  const a = (-158 + i * 7.4) * (Math.PI / 180);
-  return { x: 880 + Math.cos(a) * 1400, y: 640 + Math.sin(a) * 1400, o: 0.1 + ((i * 7) % 5) * 0.05 };
-});
-
 const doorways = [
   'A passage from a text',
   'A challenging question',
@@ -83,9 +78,9 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
 
 <SiteLayout
   title="Saturday Sangha with Karen Evans — a monthly gathering | Songdance"
-  description="Once a month the Songdance community gathers on Zoom with Karen Evans: the Sound of the Moment, discussion, free writing and movement. Included in every live pass."
-  image="https://songdance.co/media/library/karen.webp"
-  imageAlt="Karen Evans"
+  description="Once a month the Songdance community gathers on Zoom with Karen Evans, for 75 minutes: the Sound of the Moment, discussion, free writing and movement. Included in every live pass."
+  image="https://songdance.co/images/sound-art/gathering-circle-card.jpg"
+  imageAlt="A pencil drawing of seven people sitting together in a circle, a warm wash of colour between them"
 >
   <main class="sg">
     {welcome && (
@@ -103,29 +98,42 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
     )}
 
     <section class="sg-hero">
-      <svg class="sg-beams" viewBox="0 0 1200 720" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-        {beams.map((b) => <line x1="880" y1="640" x2={b.x.toFixed(0)} y2={b.y.toFixed(0)} stroke-opacity={b.o.toFixed(2)} />)}
-      </svg>
       <div class="sg-hero-inner">
-        <div class="sg-eyebrow">Once a month · live on Zoom · with Karen Evans</div>
-        <h1 class="sg-title">Saturday Sangha</h1>
-        <p class="sg-sub">Expressions of <em>being</em></p>
-        <p class="sg-lede">
-          A gathering of the Songdance community for exploration, expression and discovery.
-          Come as you are.
-        </p>
-        <ul class="sg-facts">
-          <li>
-            <i class="ph-light ph-calendar-blank" aria-hidden="true"></i>
-            {sessions[0]
-              ? <span>Next: <span data-when={sessions[0].id}>{sessions[0].when}</span></span>
-              : <span>The first dates are on their way</span>}
-          </li>
-          <li><i class="ph-light ph-ticket" aria-hidden="true"></i> <span><span data-price-full>{fullLabel}</span> for one gathering, half for current students</span></li>
-          <li><i class="ph-light ph-circles-three" aria-hidden="true"></i> <span>Included in every live pass</span></li>
-        </ul>
-        <a class="sd-btn sd-btn-on-night" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'} <i class="ph-light ph-arrow-down" aria-hidden="true"></i></a>
+        <div class="sg-hero-text">
+          <div class="sg-eyebrow">Once a month · live on Zoom · with Karen Evans</div>
+          <h1 class="sg-title">Saturday <span>Sangha</span></h1>
+          <p class="sg-sub">Expressions of <em class="sd-underline">being</em></p>
+          <p class="sg-lede">
+            A gathering of the Songdance community for exploration, expression and discovery.
+            Come as you are.
+          </p>
+          <a class="sd-btn sd-btn-primary" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'} <i class="ph-light ph-arrow-down" aria-hidden="true"></i></a>
+        </div>
+        {/* Painted for this page (18 Dec 2026), in the drawn-visuals kit's manner: pencil
+            on paper, the wash between the people, never over them. Its paper was lifted
+            to white when the file was made, so the wrapper multiplies it onto the page. */}
+        <figure class="sg-hero-pic">
+          <img
+            src="/images/sound-art/gathering-circle-1600.webp"
+            srcset="/images/sound-art/gathering-circle-800.webp 800w, /images/sound-art/gathering-circle-1600.webp 1600w, /images/sound-art/gathering-circle-2400.webp 2400w"
+            sizes="(max-width: 960px) 150vw, min(1240px, 76vw)"
+            width="1600" height="893"
+            alt="Seven people sit together in a circle on the floor, drawn in pencil. One holds a cup, one rests a hand on her chest, one has a notebook open. A warm wash of colour rises between them."
+            fetchpriority="high" decoding="async"
+          />
+        </figure>
       </div>
+      <ul class="sg-facts">
+        <li>
+          <i class="ph-light ph-calendar-blank" aria-hidden="true"></i>
+          {sessions[0]
+            ? <span>Next: <span data-when={sessions[0].id}>{sessions[0].when}</span></span>
+            : <span>The first dates are on their way</span>}
+        </li>
+        <li><i class="ph-light ph-hourglass-medium" aria-hidden="true"></i> <span>75 minutes together, live on Zoom</span></li>
+        <li><i class="ph-light ph-ticket" aria-hidden="true"></i> <span><span data-price-full>{fullLabel}</span> for one gathering, half for current students</span></li>
+        <li><i class="ph-light ph-circles-three" aria-hidden="true"></i> <span>Included in every live pass</span></li>
+      </ul>
     </section>
 
     <section class="sg-blake sd-section">
@@ -345,6 +353,9 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
           </details>
           <details class="sd-faq-item"><summary>I'm a student. What do I pay?</summary>
             <p>Half, for as long as your 12-week course or your certification course is running. Fill in the address you study with and the price follows. Once your course's live sessions have ended, a live pass includes the Sangha, or you take a ticket at the usual price.</p>
+          </details>
+          <details class="sd-faq-item"><summary>How long is a gathering?</summary>
+            <p>75 minutes, live on Zoom, once a month on a Saturday. Each date above is shown on your own clock.</p>
           </details>
           <details class="sd-faq-item"><summary>Where do I join?</summary>
             <p>In the Songdance app, on the web at <a href="https://circle.songdance.co/events">circle.songdance.co</a> or on your phone, under Events. Sign in with the email address you bought your ticket with: the gathering is there with its Zoom link.</p>
