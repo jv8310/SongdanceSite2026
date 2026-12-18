@@ -1,0 +1,539 @@
+---
+// The registration form of Sacred Remembrance. The Dolphin & Sound form with
+// three room categories, a 15% deposit (the default choice), US dollars, and
+// no bank transfer (the Songdance account is a euro account). What is printed
+// here is only the first paint: prices, places left and whether the deposit is
+// still on offer come from /api/registrations/sacred-remembrance-checkout.
+import { COUNTRIES_PRIORITY, COUNTRIES_OTHER } from '../../lib/countries';
+import SRConditions from './SRConditions.astro';
+import {
+  SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
+  SR_DEPOSIT_PERCENT,
+  SR_MAX_GUESTS,
+  SR_ROOMS,
+  SR_WHEN,
+  SR_WHERE,
+  srDepositCents,
+  srUsd,
+} from '../../lib/registrations/sacred-remembrance';
+
+const usdCents = (cents: number) =>
+  `$${(cents / 100).toLocaleString('en-US', {
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const first = SR_ROOMS[0];
+const firstFull = first.priceUsd * 100;
+const firstDeposit = srDepositCents(firstFull);
+---
+
+<section class="sr-register" id="register">
+  <div class="sr-register-inner sr-wrap">
+    <div class="sr-register-head">
+      <span class="sr-eyebrow sr-eyebrow--center">Registration</span>
+      <h2 class="sr-h2">Reserve your <em>place</em></h2>
+      <div class="sr-register-when">
+        <span>{SR_WHEN}</span>
+        <span class="dot"></span>
+        <span>{SR_WHERE}</span>
+        <span class="dot"></span>
+        <span>{SR_MAX_GUESTS} places</span>
+        <span class="dot" data-places-dot hidden></span>
+        <span data-places hidden></span>
+      </div>
+      <p class="sr-register-bookby" data-sr-bookby>
+        Registration closes on <strong>{SR_BOOK_BY_LABEL}</strong>.
+      </p>
+    </div>
+
+    <!-- After the deadline the form makes way for this note (the script asks
+         the checkout whether booking is still open). -->
+    <div class="sr-closed sr-card" data-booking-closed hidden>
+      <h3>Registration is closed</h3>
+      <p>
+        Registration for this journey closed on {SR_BOOK_BY_LABEL}. If you would still love to
+        come, write to <a href="mailto:info@songdance.co">info@songdance.co</a> and we will see
+        what is still possible.
+      </p>
+    </div>
+
+    <!-- Waiting-list claim: filled in by the script when the page is opened
+         with ?claim=<token> from an offer email. -->
+    <div class="sr-claim" id="sr-claim" hidden></div>
+
+    <form
+      id="sr-reg-form"
+      class="sr-card"
+      novalidate
+      data-checkout-form="sacred-remembrance"
+      data-deposit-percent={SR_DEPOSIT_PERCENT}
+      data-balance-due={SR_BALANCE_DUE_LABEL}
+    >
+      <fieldset class="sr-rooms" aria-label="Room">
+        <legend class="sr-rooms-legend">Choose your room at Sri Bhagvatam</legend>
+
+        {SR_ROOMS.map((r, i) => (
+          <label class="sr-room" data-slug={r.slug}>
+            <input type="radio" name="tier_slug" value={r.slug} checked={i === 0} />
+            <span class="sr-room-body">
+              <span class="sr-room-text">
+                <span class="sr-room-name">{r.label}</span>
+                <span class="sr-room-sub">{r.rooms} · two sharing</span>
+                <span class="sr-room-avail" data-avail hidden></span>
+              </span>
+              <span class="sr-room-price"><span data-price>{srUsd(r.priceUsd)}</span> <em>per person</em></span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      <p class="sr-pay-heading">How would you like to pay?</p>
+      <fieldset class="sr-pay-options" aria-label="Payment option" style="border:0; padding:0; margin:0 0 8px;">
+        <label class="sr-pay" data-pay="deposit">
+          <input type="radio" name="payment_mode" value="deposit" checked />
+          <span class="sr-pay-body">
+            <span class="sr-pay-name">Reserve with a deposit</span>
+            <span class="sr-pay-price">{usdCents(firstDeposit)}</span>
+            <span class="sr-pay-note">{SR_DEPOSIT_PERCENT}% now · the remaining {usdCents(firstFull - firstDeposit)} {SR_BALANCE_DUE_LABEL}.</span>
+          </span>
+        </label>
+        <label class="sr-pay" data-pay="full">
+          <input type="radio" name="payment_mode" value="full" />
+          <span class="sr-pay-body">
+            <span class="sr-pay-name">Pay in full</span>
+            <span class="sr-pay-price">{usdCents(firstFull)}</span>
+            <span class="sr-pay-note">The whole journey, per person.</span>
+          </span>
+        </label>
+      </fieldset>
+      <p class="sr-deposit-gone" data-deposit-gone hidden>
+        The date for the deposit has passed, so a place is now paid in full.
+      </p>
+
+      <div class="sr-grid">
+        <label class="sr-field">
+          <span>First name</span>
+          <input type="text" name="first_name" autocomplete="given-name" required />
+        </label>
+        <label class="sr-field">
+          <span>Last name</span>
+          <input type="text" name="last_name" autocomplete="family-name" required />
+        </label>
+
+        <label class="sr-field sr-field--full">
+          <span>Email address</span>
+          <input type="email" name="email" autocomplete="email" required />
+        </label>
+
+        <label class="sr-field">
+          <span>Country</span>
+          <select name="country" required>
+            <option value="">— select —</option>
+            <optgroup label="Frequently chosen">
+              {COUNTRIES_PRIORITY.map((c) => (<option value={c.code}>{c.name} {c.flag}</option>))}
+            </optgroup>
+            <optgroup label="All countries">
+              {COUNTRIES_OTHER.map((c) => (<option value={c.code}>{c.name} {c.flag}</option>))}
+            </optgroup>
+          </select>
+        </label>
+
+        <div class="sr-field">
+          <span>Phone number</span>
+          <div class="sr-phone">
+            <select name="phone_country" aria-label="Phone country code" required>
+              <option value="">—</option>
+              <optgroup label="Frequently chosen">
+                {COUNTRIES_PRIORITY.map((c) => (<option value={c.code} data-dial={c.dial}>{c.code} {c.flag} +{c.dial} {c.name}</option>))}
+              </optgroup>
+              <optgroup label="All countries">
+                {COUNTRIES_OTHER.map((c) => (<option value={c.code} data-dial={c.dial}>{c.code} {c.flag} +{c.dial} {c.name}</option>))}
+              </optgroup>
+            </select>
+            <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel" required />
+          </div>
+        </div>
+
+        <label class="sr-field sr-field--full">
+          <span>Who are you sharing the room with? <em class="sr-optional">(optional: the name of your room-mate)</em></span>
+          <input type="text" name="roommate_pref" placeholder="e.g. travelling with Sam Jones" />
+        </label>
+
+        <label class="sr-field sr-field--full">
+          <span>Company name <em class="sr-optional">(optional: if registering as a company)</em></span>
+          <input type="text" name="company_name" autocomplete="organization" />
+        </label>
+
+        <label class="sr-field sr-field--full sr-field--biz" hidden>
+          <span>VAT number <em class="sr-optional">(optional)</em></span>
+          <input type="text" name="vat_number" placeholder="e.g. BE0123.456.789" autocomplete="off" />
+        </label>
+
+        <label class="sr-field sr-field--full">
+          <span>Dietary notes <em class="sr-optional">(allergies; all meals are vegetarian)</em></span>
+          <input type="text" name="dietary" placeholder="e.g. vegan, no nuts" />
+        </label>
+
+        <label class="sr-field sr-field--full">
+          <span>Anything else we should know? <em class="sr-optional">(optional)</em></span>
+          <textarea name="notes" rows="3"></textarea>
+        </label>
+      </div>
+
+      <SRConditions />
+
+      <div class="sr-consents">
+        <label class="sr-consent">
+          <input type="checkbox" name="consent_terms" required />
+          <span>
+            I am 18 or older, I agree to the booking conditions above and to the
+            <a href="/terms" target="_blank" rel="noopener">Songdance terms and conditions</a>,
+            and I understand that registration is final and non-refundable.
+          </span>
+        </label>
+      </div>
+
+      <div id="sr-reg-error" class="sr-reg-error" hidden></div>
+
+      <div class="sr-reg-actions">
+        <button type="submit" class="sr-btn sr-btn--primary sr-btn--lg sr-btn--block" id="sr-reg-submit">
+          Pay by card <i class="ph-light ph-arrow-right"></i>
+        </button>
+
+        <button
+          type="button"
+          class="sr-btn sr-btn--primary sr-btn--lg sr-btn--block"
+          id="sr-reg-paypal"
+          hidden
+          style="margin-top:10px;background:#ffc439;color:#003087;box-shadow:none;"
+        >
+          Pay with <strong>PayPal</strong>
+        </button>
+      </div>
+
+      <p class="sr-fine">
+        Secure payment by card via Stripe, or with PayPal. Charged in US dollars, no VAT added.
+        Questions? Email <a href="mailto:info@songdance.co">info@songdance.co</a>.
+      </p>
+    </form>
+  </div>
+</section>
+
+<script>
+  import {
+    claimTokenFromUrl,
+    loadRetreatClaim,
+    prefillFromClaim,
+    renderClaimBanner,
+    type RetreatClaim,
+  } from '../../lib/client/retreat-claim';
+
+  const form = document.getElementById('sr-reg-form') as HTMLFormElement | null;
+  if (form) {
+    const CHECKOUT = '/api/registrations/sacred-remembrance-checkout';
+    const errBox = form.querySelector('#sr-reg-error') as HTMLElement;
+    const submitBtn = form.querySelector('#sr-reg-submit') as HTMLButtonElement;
+    const paypalBtn = form.querySelector('#sr-reg-paypal') as HTMLButtonElement | null;
+
+    const showError = (msg: string) => {
+      errBox.textContent = msg;
+      errBox.hidden = false;
+    };
+
+    // The submit handler goes on first, before any set-up that could throw on
+    // an older browser, so the pay button always answers.
+    let nextProvider: 'stripe' | 'paypal' = 'stripe';
+    let claim: RetreatClaim | null = null;
+
+    type TierInfo = {
+      slug: string;
+      name: string;
+      price_cents: number;
+      deposit_cents: number;
+      remaining: number;
+      sold_out: boolean;
+    };
+    const tiers = new Map<string, TierInfo>();
+    let depositPercent = Number(form.dataset.depositPercent) || 15;
+    let balanceDue = form.dataset.balanceDue || '';
+    let depositOpen = true;
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      errBox.hidden = true;
+      errBox.textContent = '';
+
+      const fd = new FormData(form);
+      const tierSlug = String(fd.get('tier_slug') || '').trim();
+      // A room held on a claim link reads as full to everyone else, but not
+      // to the person it is held for.
+      const claimedTier = !!claim && claim.tier_slug === tierSlug;
+      const picked = tiers.get(tierSlug);
+      if (!tierSlug || (picked && picked.sold_out && !claimedTier)) {
+        showError('Please choose a room that still has a place.');
+        return;
+      }
+      const required: Array<[string, string]> = [
+        ['first_name', 'first name'],
+        ['last_name', 'last name'],
+        ['email', 'email'],
+        ['country', 'country'],
+        ['phone_country', 'phone country'],
+        ['phone', 'phone number'],
+      ];
+      const missing = required
+        .filter(([name]) => !String(fd.get(name) || '').trim())
+        .map(([, label]) => label);
+      const email = String(fd.get('email') || '').trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('valid email');
+      if (fd.get('consent_terms') !== 'on') missing.push('agreement to the terms');
+      if (missing.length) {
+        showError(`Please complete: ${missing.join(', ')}.`);
+        return;
+      }
+
+      const provider = nextProvider;
+      nextProvider = 'stripe';
+
+      const data = {
+        tier_slug: tierSlug,
+        first_name: fd.get('first_name'),
+        last_name: fd.get('last_name'),
+        email,
+        country: fd.get('country'),
+        phone_country: fd.get('phone_country'),
+        phone: fd.get('phone'),
+        roommate_pref: fd.get('roommate_pref'),
+        company_name: fd.get('company_name'),
+        vat_number: fd.get('vat_number'),
+        dietary: fd.get('dietary'),
+        notes: fd.get('notes'),
+        payment_mode: depositOpen && fd.get('payment_mode') === 'deposit' ? 'deposit' : 'full',
+        consent_terms: fd.get('consent_terms') === 'on',
+        provider,
+        // Present only when they came from an offer email; the server checks
+        // it again and lets them book the place kept for them.
+        claim_token: claim ? claim.token : undefined,
+      };
+
+      const original = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      if (paypalBtn) paypalBtn.disabled = true;
+      submitBtn.innerHTML = 'One moment…';
+      const restore = () => {
+        submitBtn.disabled = false;
+        if (paypalBtn) paypalBtn.disabled = false;
+        submitBtn.innerHTML = original;
+      };
+      try {
+        const res = await fetch(CHECKOUT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        const body: any = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showError((body && body.error) || 'Something went wrong. Please try again or email us.');
+          restore();
+          return;
+        }
+        if (body && body.checkout_url) {
+          window.location.href = body.checkout_url;
+          return;
+        }
+        showError('We could not start the payment. Please try again or email us.');
+        restore();
+      } catch {
+        showError('Network error. Please try again or email us.');
+        restore();
+      }
+    });
+
+    if (paypalBtn) {
+      paypalBtn.addEventListener('click', () => {
+        nextProvider = 'paypal';
+        form.requestSubmit();
+      });
+    }
+
+    // The page is static, so PayPal availability can't be known at build
+    // time: ask the server and reveal the button if the gateway is live.
+    fetch('/api/payments/availability')
+      .then((r) => r.json())
+      .then((d: any) => { if (d && d.paypal && paypalBtn) paypalBtn.hidden = false; })
+      .catch(() => {});
+
+    const companyInput = form.querySelector('input[name="company_name"]') as HTMLInputElement;
+    const bizField = form.querySelector('.sr-field--biz') as HTMLElement;
+    const vatInput = form.querySelector('input[name="vat_number"]') as HTMLInputElement;
+    const countrySelect = form.querySelector('select[name="country"]') as unknown as HTMLSelectElement;
+    const phoneCountrySelect = form.querySelector('select[name="phone_country"]') as unknown as HTMLSelectElement;
+    const placesEl = document.querySelector('[data-places]') as HTMLElement | null;
+    const placesDot = document.querySelector('[data-places-dot]') as HTMLElement | null;
+    const roomInputs = Array.from(form.querySelectorAll('input[name="tier_slug"]')) as HTMLInputElement[];
+    const depositLabel = form.querySelector('.sr-pay[data-pay="deposit"]') as HTMLElement | null;
+    const fullLabel = form.querySelector('.sr-pay[data-pay="full"]') as HTMLElement | null;
+    const depositGone = form.querySelector('[data-deposit-gone]') as HTMLElement | null;
+
+    // "$2,222" and "$333.30": dollars with a thousands comma, cents only when
+    // there are any.
+    const fmtUsd = (cents: number) => {
+      const whole = Math.floor(cents / 100);
+      const rest = cents % 100;
+      const head = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return `$${head}${rest ? `.${rest < 10 ? '0' : ''}${rest}` : ''}`;
+    };
+
+    const selectedSlug = () => {
+      const on = roomInputs.find((i) => i.checked);
+      return on ? on.value : roomInputs[0] ? roomInputs[0].value : '';
+    };
+
+    // Mirror the chosen room's prices into the deposit / full options.
+    function renderPayment() {
+      const tier = tiers.get(selectedSlug());
+      if (!tier) return;
+      const set = (root: HTMLElement | null, sel: string, text: string) => {
+        const el = root ? root.querySelector(sel) : null;
+        if (el) el.textContent = text;
+      };
+      set(fullLabel, '.sr-pay-price', fmtUsd(tier.price_cents));
+      set(depositLabel, '.sr-pay-price', fmtUsd(tier.deposit_cents));
+      set(
+        depositLabel,
+        '.sr-pay-note',
+        `${depositPercent}% now · the remaining ${fmtUsd(tier.price_cents - tier.deposit_cents)} ${balanceDue}.`,
+      );
+    }
+
+    function applyDepositOpen() {
+      if (depositOpen) return;
+      if (depositLabel) depositLabel.hidden = true;
+      const fullInput = fullLabel ? (fullLabel.querySelector('input') as HTMLInputElement | null) : null;
+      if (fullInput) fullInput.checked = true;
+      if (depositGone) depositGone.hidden = false;
+    }
+
+    function ensureSelectable() {
+      const current = roomInputs.find((i) => i.checked);
+      if (current && !current.disabled) return;
+      const firstOpen = roomInputs.find((i) => !i.disabled);
+      if (firstOpen) firstOpen.checked = true;
+    }
+
+    // ── Waiting-list claim ──
+    // Opened from an offer email (?claim=<token>): the room held for this
+    // person reads as open (the server leaves their own hold out), the banner
+    // says so, and their details are already in the form.
+    const claimToken = claimTokenFromUrl();
+    const claimBanner = document.getElementById('sr-claim') as HTMLElement | null;
+    const claimReady = claimToken
+      ? loadRetreatClaim(claimToken).then((c) => {
+          claim = c;
+          if (claimBanner) renderClaimBanner(claimBanner, c, { hadToken: true });
+          if (c) prefillFromClaim(form!, c);
+          return c;
+        })
+      : Promise.resolve(null);
+
+    // Live availability and the prices that will be charged.
+    claimReady
+      .then((c) =>
+        fetch(`${CHECKOUT}${c ? `?claim=${encodeURIComponent(c.token)}` : ''}`, {
+          headers: { Accept: 'application/json' },
+        }),
+      )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (!data || !Array.isArray(data.tiers)) return;
+        if (typeof data.balance_due === 'string') balanceDue = data.balance_due;
+        if (typeof data.deposit_percent === 'number') depositPercent = data.deposit_percent;
+        if (data.deposit_available === false) depositOpen = false;
+        // Past the deadline to book: the form makes way for a note. Someone
+        // with a place offered from the waiting list still books.
+        if (data.booking_open === false && !claim) {
+          const closed = document.querySelector('[data-booking-closed]') as HTMLElement | null;
+          if (closed) closed.hidden = false;
+          form!.hidden = true;
+          document.querySelectorAll('[data-sr-bookby]').forEach((el) => {
+            (el as HTMLElement).hidden = true;
+          });
+        }
+
+        for (const t of data.tiers as TierInfo[]) {
+          tiers.set(t.slug, t);
+          const label = form!.querySelector(`.sr-room[data-slug="${t.slug}"]`) as HTMLElement | null;
+          if (!label) continue;
+          const priceEl = label.querySelector('[data-price]');
+          if (priceEl) priceEl.textContent = fmtUsd(t.price_cents);
+          const input = label.querySelector('input') as HTMLInputElement;
+          const avail = label.querySelector('[data-avail]') as HTMLElement | null;
+          if (t.sold_out) {
+            label.classList.add('is-soldout');
+            input.disabled = true;
+            if (avail) {
+              avail.innerHTML = 'Fully booked. <a href="#waiting-list">Join the waiting list</a>';
+              avail.hidden = false;
+            }
+          } else if (t.remaining <= 2 && avail) {
+            avail.textContent = t.remaining === 1 ? 'Only 1 place left' : `Only ${t.remaining} places left`;
+            avail.hidden = false;
+          }
+        }
+        // A claimed room is the one place that IS free for this visitor.
+        if (claim) {
+          const claimed = form!.querySelector(
+            `.sr-room[data-slug="${claim.tier_slug}"] input`,
+          ) as HTMLInputElement | null;
+          if (claimed) {
+            claimed.disabled = false;
+            const row = claimed.closest('.sr-room');
+            if (row) row.classList.remove('is-soldout');
+            claimed.checked = true;
+          }
+        }
+        ensureSelectable();
+        applyDepositOpen();
+        renderPayment();
+
+        if (placesEl && typeof data.total_remaining === 'number') {
+          if (data.total_remaining <= 0) {
+            placesEl.innerHTML = 'Fully booked. <a href="#waiting-list">Join the waiting list</a>';
+            placesEl.hidden = false;
+          } else if (data.total_remaining <= 6) {
+            placesEl.textContent =
+              data.total_remaining === 1 ? 'Only 1 place left' : `Only ${data.total_remaining} places left`;
+            placesEl.hidden = false;
+          }
+          if (placesDot) placesDot.hidden = placesEl.hidden;
+        }
+      })
+      .catch(() => {});
+
+    roomInputs.forEach((i) => i.addEventListener('change', renderPayment));
+
+    // Geo prefill (Cloudflare attaches the country to the request).
+    fetch('/api/geo', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        const detected = data && (data.country as string | undefined);
+        if (!detected) return;
+        const has = (sel: HTMLSelectElement, code: string) => !!sel.querySelector(`option[value="${code}"]`);
+        if (countrySelect && !countrySelect.value && has(countrySelect, detected)) countrySelect.value = detected;
+        if (phoneCountrySelect && !phoneCountrySelect.value && has(phoneCountrySelect, detected)) phoneCountrySelect.value = detected;
+      })
+      .catch(() => {});
+
+    // The VAT number field shows once a company name is typed, as on every
+    // checkout.
+    const toggleVat = () => {
+      const show = companyInput.value.trim().length > 0;
+      bizField.hidden = !show;
+      if (!show) vatInput.value = '';
+    };
+    companyInput.addEventListener('input', toggleVat);
+    toggleVat();
+  }
+</script>

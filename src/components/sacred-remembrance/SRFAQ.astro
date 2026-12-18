@@ -1,0 +1,98 @@
+---
+import {
+  SR_BALANCE_DUE_LABEL,
+  SR_BOOK_BY_LABEL,
+  SR_DEPOSIT_PERCENT,
+  SR_MAX_GUESTS,
+} from '../../lib/registrations/sacred-remembrance';
+
+const faqs = [
+  {
+    q: 'Until when can I register?',
+    a: [
+      `Registration closes on ${SR_BOOK_BY_LABEL}, or sooner once the ${SR_MAX_GUESTS} places are taken. After that date, write to us at info@songdance.co and we will see what is still possible.`,
+    ],
+  },
+  {
+    q: 'Can I reserve with a deposit?',
+    a: [
+      `Yes. You reserve your place with ${SR_DEPOSIT_PERCENT}% and pay the rest ${SR_BALANCE_DUE_LABEL}. Choose “Reserve with a deposit” in the form. We email you the link for the rest.`,
+    ],
+  },
+  {
+    q: 'Is the registration refundable?',
+    a: [
+      'No. Once you place a deposit or register for the journey, your registration is final.',
+      'In some cases someone on the waiting list can take your place. Write to us at info@songdance.co if something changes for you.',
+    ],
+  },
+  {
+    q: 'Can I have a room to myself?',
+    a: [
+      `No. The house has eight rooms and we travel with ${SR_MAX_GUESTS}, so every room is shared by two. There are no private rooms on this journey.`,
+      'Travelling with a partner or a friend? Give us their name in the form and you share a room. Travelling alone, you share with another traveller of the group.',
+    ],
+  },
+  {
+    q: 'Do I need to be able to sing or chant?',
+    a: [
+      'No. The mantras are sung together, call and response, and you learn them by ear as we go.',
+      'Sounding is something else, and it is not singing: one tone, the tone of what is there. The voice never forces you, and a soft sound is a sound.',
+    ],
+  },
+  {
+    q: 'Do I need experience with yoga, meditation or Somatic Vocal Healing?',
+    a: [
+      'No. Come as you are. Everything is offered so that you can join at your own depth, and you can always sit a practice out.',
+    ],
+  },
+  {
+    q: 'What is life at the ashram like?',
+    a: [
+      'Simple. The rooms are plain and quiet, the food is vegetarian, the mornings start early and some meals are eaten in silence. It is a living ashram with a rhythm of its own, and for three nights we follow it.',
+    ],
+  },
+  {
+    q: 'Which flights should I book?',
+    a: [
+      'The closest airport is Dehradun (Jolly Grant), usually reached by way of Delhi. After you register we send you the arrival and departure times to aim for. Please wait for those before you book.',
+    ],
+  },
+  {
+    q: 'Do I need a visa or vaccinations?',
+    a: [
+      'Most travellers need a visa for India and can apply for an e-visa online before they leave. Check the rules for your own passport, and how long it must still be valid, well ahead.',
+      'For vaccinations and anything about your health on the road, ask your doctor or a travel clinic in good time.',
+    ],
+  },
+  {
+    q: 'Why is the price in US dollars?',
+    a: [
+      'The journey is arranged with Vandana from the United States, so it is priced in US dollars for everyone. Your card or PayPal converts it to your own currency. No VAT is added.',
+    ],
+  },
+];
+---
+
+<section class="sr-section sr-section--plum" id="faq">
+  <div class="sr-wrap">
+    <div class="sr-faq-head">
+      <span class="sr-eyebrow sr-eyebrow--on-dark sr-eyebrow--center">Good to know</span>
+      <h2 class="sr-h2 sr-h2--on-dark sr-reveal">Questions, <em>answered</em></h2>
+    </div>
+
+    <div class="sr-faq-list">
+      {faqs.map((f) => (
+        <details class="sr-faq-item">
+          <summary>
+            <span>{f.q}</span>
+            <span class="sr-faq-plus" aria-hidden="true"></span>
+          </summary>
+          <div class="sr-faq-answer">
+            {f.a.map((p) => (<p>{p}</p>))}
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

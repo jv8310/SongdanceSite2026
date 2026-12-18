@@ -756,6 +756,49 @@ export async function getCapture(
   };
 }
 
+// What PayPal kept of one capture. `paypal_fee` is in the currency the buyer
+// paid in; `receivable_amount` is only there when PayPal converted the money
+// into the account's own currency, and is then the net that arrived. Read for
+// the revenue-share report of a retreat held with a partner
+// (src/lib/registrations/revenue-share.ts), where the fee comes off the
+// partner's part. Read-only.
+export async function getCaptureFee(
+  env: PaypalEnv,
+  captureId: string,
+): Promise<{
+  amountMinor: number | null;
+  currency: string | null;
+  feeMinor: number | null;
+  feeCurrency: string | null;
+  netMinor: number | null;
+  netCurrency: string | null;
+}> {
+  type Money = { value?: string; currency_code?: string };
+  const c = await ppFetch<{
+    amount?: Money;
+    seller_receivable_breakdown?: {
+      paypal_fee?: Money;
+      net_amount?: Money;
+      receivable_amount?: Money;
+    };
+  }>(env, 'GET', `/v2/payments/captures/${encodeURIComponent(captureId)}`);
+  const minor = (m: Money | undefined) => {
+    const v = m?.value ? Math.round(parseFloat(m.value) * 100) : NaN;
+    return Number.isFinite(v) ? v : null;
+  };
+  const cur = (m: Money | undefined) => m?.currency_code?.toUpperCase() ?? null;
+  const b = c.seller_receivable_breakdown;
+  const net = b?.receivable_amount?.value ? b.receivable_amount : b?.net_amount;
+  return {
+    amountMinor: minor(c.amount),
+    currency: cur(c.amount),
+    feeMinor: minor(b?.paypal_fee),
+    feeCurrency: cur(b?.paypal_fee),
+    netMinor: minor(net),
+    netCurrency: cur(net),
+  };
+}
+
 export async function refundCapture(input: {
   env: PaypalEnv;
   captureId: string;

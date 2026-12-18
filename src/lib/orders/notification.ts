@@ -44,6 +44,7 @@ import { logEvent } from '../registrations/db';
 import { getSubscriber } from '../registrations/drip';
 import { formatMoney } from '../workshops/currency';
 import { sendEmail } from '../workshops/resend';
+import { sendSacredRemembranceConfirmation } from '../registrations/sacred-remembrance-email';
 import type { EmailContent } from '../workshops/emails';
 
 export type OrderEnv = {
@@ -786,6 +787,9 @@ export async function notifyRetreatOrder(
   const tier = await env.DB.prepare('SELECT name FROM tiers WHERE id = ?')
     .bind(reg.tier_id)
     .first<{ name: string }>();
+  // The guest's own confirmation, for the retreats that have one (India 2027).
+  // Before the SD-ORDER and independent of it: its own claim, its own errors.
+  await sendSacredRemembranceConfirmation(env, reg, product ?? null, tier ?? null);
   await sendOrderNotification(env, {
     orderType: 'retreat',
     orderId: reg.id,

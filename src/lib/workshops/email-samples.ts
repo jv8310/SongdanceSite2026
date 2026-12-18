@@ -54,6 +54,7 @@ import {
   balancePaymentReference,
   buildBalanceEmail,
 } from '../registrations/balance-email';
+import { sacredRemembranceConfirmationEmail } from '../registrations/sacred-remembrance-email';
 import {
   sessionCancelledEmail,
   sessionConfirmedEmail,
@@ -721,6 +722,23 @@ export function buildEmailSamples(base: string): EmailSample[] {
         // within a day of the send (see registrations/balance-link.ts).
         link: 'https://songdance.co/registrations/balance?t=54.0a1b2c3d4e5f60718293',
         reference: balancePaymentReference(54),
+      }),
+    },
+
+    // ── Sacred Remembrance, India 2027: the guest's confirmation ─────────
+    {
+      id: 'retreat_confirmation_sacred_remembrance',
+      group: 'Retreat balance (transactional)',
+      label: 'Sacred Remembrance (India) — your place is reserved',
+      timing: 'Sent once, when the deposit or the full amount is paid',
+      audience:
+        'Everyone who books the India retreat. Says what was paid, what is still to pay and by when, and that the practical note follows.',
+      content: sacredRemembranceConfirmationEmail({
+        first_name: 'Maria',
+        room: 'Super Deluxe room, Ganga view',
+        paid_cents: 36660,
+        balance_cents: 207740,
+        currency: 'USD',
       }),
     },
 

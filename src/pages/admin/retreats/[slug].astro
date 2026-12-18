@@ -62,6 +62,8 @@ import {
 } from '../../../lib/intake/transport-sheet';
 import { pillClassFor, classificationLabel } from '../../../lib/intake/admin';
 import { tidyName } from '../../../lib/email/names';
+import { revenueShareFor } from '../../../lib/registrations/revenue-share-rules';
+import { loadRevenueShare } from '../../../lib/registrations/revenue-share';
 
 export const prerender = false;
 
@@ -610,6 +612,22 @@ const incomeRows = [
   { label: 'Still to receive', cents: toReceiveCents },
 ];
 
+// ─── Revenue share (a retreat held with a partner) ───
+// Only a retreat named in revenue-share-rules.ts has one: Songdance keeps its
+// percent of what the guests paid, the partner the rest less the gateways'
+// fees. A failure here must never take the page down with it.
+const shareRule = revenueShareFor(productSlug);
+let shareView: Awaited<ReturnType<typeof loadRevenueShare>> | null = null;
+let shareError = false;
+if (shareRule) {
+  try {
+    shareView = await loadRevenueShare(env, { id: product.id, currency }, shareRule);
+  } catch (err) {
+    shareError = true;
+    console.error(`revenue share for ${productSlug}: ${String(err)}`);
+  }
+}
+
 // ─── Waiting list ───
 // Everyone who put their name down for this retreat, plus the places each
 // live offer is currently holding back from sale (see
@@ -1058,6 +1076,121 @@ const flash = (() => {
         {hasVat && ` Prices are VAT-inclusive — the Ex VAT and VAT columns split each figure at ${vatPct}%.`}
       </p>
     </section>
+
+    <!-- ─── Revenue share ─── -->
+    {shareRule && (
+      <section class="adm-section" id="revenue-share">
+        <h2>
+          Revenue share
+          <small>(Songdance {shareRule.songdancePercent}% · {shareRule.partner} the rest, less transaction fees)</small>
+        </h2>
+        {shareError && (
+          <p class="adm-table-note">The report could not be worked out just now. Reload the page to try again.</p>
+        )}
+        {shareView && (
+          <>
+            <table class="adm-table adm-table--income">
+              <thead>
+                <tr>
+                  <th>Money</th>
+                  <th class="num">Received so far</th>
+                  <th class="num">Still to come</th>
+                  <th class="num">Expected total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Paid by the guests</td>
+                  <td class="num">{eur(shareView.report.received.revenueMinor, shareView.currency)}</td>
+                  <td class="num">{eur(shareView.report.toCome.revenueMinor, shareView.currency)}</td>
+                  <td class="num">{eur(shareView.report.received.revenueMinor + shareView.report.toCome.revenueMinor, shareView.currency)}</td>
+                </tr>
+                <tr>
+                  <td>Songdance, {shareRule.songdancePercent}%</td>
+                  <td class="num">{eur(shareView.report.received.songdanceMinor, shareView.currency)}</td>
+                  <td class="num">{eur(shareView.report.toCome.songdanceMinor, shareView.currency)}</td>
+                  <td class="num">{eur(shareView.report.received.songdanceMinor + shareView.report.toCome.songdanceMinor, shareView.currency)}</td>
+                </tr>
+                <tr>
+                  <td>Transaction fees (Stripe, PayPal)</td>
+                  <td class="num">−{eur(shareView.report.received.feesMinor, shareView.currency)}{shareView.report.feesUnread > 0 ? ' *' : ''}</td>
+                  <td class="num">not known yet</td>
+                  <td class="num">—</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="adm-row--total">
+                  <th scope="row">For {shareRule.partnerShort}</th>
+                  <td class="num">{eur(shareView.report.received.partnerMinor, shareView.currency)}{shareView.report.feesUnread > 0 ? ' *' : ''}</td>
+                  <td class="num">{eur(shareView.report.toCome.partnerMinor, shareView.currency)} before fees</td>
+                  <td class="num">{eur(shareView.report.received.partnerMinor + shareView.report.toCome.partnerMinor, shareView.currency)} before the fees still to come</td>
+                </tr>
+              </tfoot>
+            </table>
+            <p class="adm-table-note">
+              Songdance keeps <strong>{shareRule.songdancePercent}%</strong> of what the guests pay, for promoting the retreat. Everything else is {shareRule.partnerShort}'s, less the fee Stripe or PayPal took on each payment, so the fees come out of {shareRule.partnerShort}'s part and never out of the {shareRule.songdancePercent}%.
+              Refunds are taken off first; the fee of a refunded payment stays with the gateway, so it still counts. No VAT is charged on this retreat.
+              Each fee is read from the gateway itself the first time this page is opened after a payment{shareView.currency !== 'EUR' ? `, and shown in ${shareView.currency} at that payment's own exchange rate` : ''}. A payment marked paid by hand passed no gateway and has no fee.
+              {shareView.report.feesUnread > 0 && (
+                <>
+                  {' '}<strong>* {shareView.report.feesUnread === 1 ? 'The fee of one payment is' : `The fees of ${shareView.report.feesUnread} payments are`} not read yet</strong>{shareView.readFailed ? ' (the gateway did not answer)' : ''}, so {shareRule.partnerShort}'s figure is still too high by {shareView.report.feesUnread === 1 ? 'that fee' : 'those fees'}. Reload the page to read {shareView.report.feesUnread === 1 ? 'it' : 'them'}.
+                </>
+              )}
+              {shareView.arrived.length > 0 && (
+                <>
+                  {' '}After fees, <strong>{shareView.arrived.map((a) => eur(a.minor, a.currency)).join(' and ')}</strong> arrived on Songdance's accounts for these payments.
+                </>
+              )}
+            </p>
+
+            {shareView.report.rows.length === 0 ? (
+              <p class="adm-empty">No payments yet. Each booking shows here with its part for Songdance and for {shareRule.partnerShort} as soon as it is paid.</p>
+            ) : (
+              <table class="adm-table adm-table--income" style="margin-top: 18px;">
+                <thead>
+                  <tr>
+                    <th>Guest</th>
+                    <th>Room</th>
+                    <th class="num">Paid</th>
+                    <th class="num">Still owed</th>
+                    <th class="num">Fees</th>
+                    <th class="num">Songdance {shareRule.songdancePercent}%</th>
+                    <th class="num">For {shareRule.partnerShort}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shareView.report.rows.map((r) => (
+                    <tr>
+                      <td>
+                        {tidyName(r.name)}
+                        {r.status === 'refunded' && <small> · refunded</small>}
+                        {r.status === 'pending' && <small> · not paid yet</small>}
+                      </td>
+                      <td>{r.room.split(' · ').pop()}</td>
+                      <td class="num">{eur(r.receivedMinor, shareView.currency)}</td>
+                      <td class="num">{r.outstandingMinor > 0 ? eur(r.outstandingMinor, shareView.currency) : '—'}</td>
+                      <td class="num">{r.feesMinor > 0 ? `−${eur(r.feesMinor, shareView.currency)}` : r.feesUnread > 0 ? '' : '—'}{r.feesUnread > 0 ? ' *' : ''}</td>
+                      <td class="num">{eur(r.songdanceMinor, shareView.currency)}</td>
+                      <td class="num">{eur(r.partnerMinor, shareView.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr class="adm-row--total">
+                    <th scope="row" colspan="2">Total</th>
+                    <td class="num">{eur(shareView.report.received.revenueMinor, shareView.currency)}</td>
+                    <td class="num">{shareView.report.toCome.revenueMinor > 0 ? eur(shareView.report.toCome.revenueMinor, shareView.currency) : '—'}</td>
+                    <td class="num">−{eur(shareView.report.received.feesMinor, shareView.currency)}</td>
+                    <td class="num">{eur(shareView.report.received.songdanceMinor, shareView.currency)}</td>
+                    <td class="num">{eur(shareView.report.received.partnerMinor, shareView.currency)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            )}
+          </>
+        )}
+      </section>
+    )}
 
     <!-- ─── Rooms ─── -->
     <section class="adm-section">
