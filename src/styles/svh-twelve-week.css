@@ -919,3 +919,23 @@ html, body { background: var(--paper); }
           mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 80%, transparent 100%);
 }
 .tw-phil-wash { --sd-pic-w: max(1500px, 135%); --sd-pic-opacity: 0.6; }
+
+/* The hero's picture is a pencil and watercolour drawing on light paper (18 Dec
+   2026), not the dark lantern-light picture the rules above were written for:
+   it sits lower in the night ground and under a deeper veil, so the cream
+   headline keeps its contrast, and it is anchored left so the face stays
+   beside the headline on a wide screen. */
+.tw-hero-bg--drawn img {
+  opacity: 0.6;
+  filter: saturate(1.05);
+  object-position: 12% 32%;
+}
+.tw-hero-bg--drawn::after {
+  background:
+    linear-gradient(180deg, rgba(26,16,24,0.5) 0%, rgba(26,16,24,0.3) 36%, rgba(26,16,24,0.82) 100%),
+    radial-gradient(ellipse 46% 42% at 50% 46%, rgba(26,16,24,0.42) 0%, rgba(26,16,24,0) 100%),
+    radial-gradient(ellipse at 50% 88%, rgba(26,16,24,0.7) 0%, rgba(26,16,24,0) 62%);
+}
+@media (max-width: 720px) {
+  .tw-hero-bg--drawn img { object-position: 30% 30%; opacity: 0.5; }
+}

@@ -693,6 +693,16 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   (the blend sits on the wrapper, never the img). A new picture needs its size in
   the component's `SIZES`. No face that performs an emotion; an alt text follows
   the copy book like any string.
+- **The courses' main pictures** (18 Dec 2026, Jacob: the 12-week card's picture read
+  as AI-made, the certification card's was a retreat hall on an online training):
+  `course-12-week-{800,1600}.webp` (a woman in profile on a long tone, ember wash at the
+  throat) and `course-certification-{800,1600}.webp` (two people, one sounding, one
+  holding space, on a plum wash), same folder, full-frame (their paper is not lifted).
+  They stand on the `/courses` cards, `DiscoverMore`, the `/events` grid (migration
+  0119; an `image_key` starting with "/" is a path of the site), the certification
+  page's 12-week panel, and the 12-week hero (`tw-hero-bg--drawn`: a light drawing
+  under a deeper veil than the old dark picture needed). The older "svhgpt" set of nine
+  is on its way out: don't place one anew.
 - **Placement lives in each page's own stylesheet** (the "Drawn sound visuals"
   block at its end); the kit's file holds only the drawings.
 - **Motion**: each draws once when it comes into view and then holds a slow breath
