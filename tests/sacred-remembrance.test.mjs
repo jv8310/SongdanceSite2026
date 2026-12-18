@@ -40,8 +40,8 @@ test('the deposit is 15% of the room price', () => {
 
 test('the deposit is offered until the balance date, not after it', () => {
   assert.equal(srDepositOpen(Date.parse('2026-12-17T12:00:00Z')), true);
-  assert.equal(srDepositOpen(Date.parse('2027-01-23T23:00:00Z')), true);
-  assert.equal(srDepositOpen(Date.parse('2027-01-24T00:00:00Z')), false);
+  assert.equal(srDepositOpen(Date.parse('2027-01-11T23:00:00Z')), true);
+  assert.equal(srDepositOpen(Date.parse('2027-01-12T12:00:00Z')), false);
 });
 
 test('dollars are printed with a thousands comma', () => {

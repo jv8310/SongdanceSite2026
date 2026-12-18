@@ -1996,10 +1996,12 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
 - **Checkout** (`/api/registrations/sacred-remembrance-checkout`): the dolphin checkout with the
   deposit at 15% (the form's default choice), every amount through `formatMoney` with the
   product's currency, Company + VAT number, and **no bank transfer** (the Songdance account is
-  a euro account): card through Stripe, or PayPal. The balance date
-  (`SR_BALANCE_DUE_LABEL`, "by 23 January 2027") is a **default put in while building, to be
-  confirmed**; once it has passed, `srDepositOpen` is false, the form hides the deposit and
-  the checkout charges in full whatever was posted.
+  a euro account): card through Stripe, or PayPal. **The rest is due by
+  11 January 2027, the day booking closes, and Songdance collects it** (Vandana asked, Jacob
+  said yes, 18 Dec 2026: one party holds all the money; `SR_BALANCE_DUE_LABEL`, until then a
+  default of 23 January). The deposit is offered for as long as booking is open
+  (`srDepositOpen`); after that the form hides it and the checkout charges in full whatever
+  was posted.
 - **The balance follows the booking's currency** (`balance.ts`, `balance-email.ts`,
   `registrations/balance.astro`): the amount is printed with `formatMoney`, and for a booking
   that is not in euros the bank-transfer block is left out of the email and the page
@@ -2086,7 +2088,11 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
 - **Booking conditions in the form** (`SRConditions.astro`, a **draft** of 18 Dec 2026 that Jacob
   and a lawyer still read): who organises the journey (Vandana) and what Songdance does (offers
   it, takes the registration and the payments), what the place covers, travel, insurance, health,
-  "registration is final", and that `/terms` applies to the rest (its article 1.4 allows special
+  "Paying" (every payment goes through this site, the rest by 11 January), "registration is
+  final", "If a payment is returned" (the payment processing fee is not refundable, **unless the
+  law gives the guest the right to the full amount**: when an organiser cancels a package the
+  traveller is owed everything back, so that clause must stay), and that `/terms` applies to the
+  rest (its article 1.4 allows special
   conditions). **It says nowhere that Songdance is not liable**: under the package travel rules a
   seller cannot sign that away, and a retailer of an organiser outside Europe carries the
   organiser's duties. What moves that risk between the two is the written agreement between
