@@ -5,6 +5,7 @@
 // here is only the first paint: prices, places left and whether the deposit is
 // still on offer come from /api/registrations/sacred-remembrance-checkout.
 import { COUNTRIES_PRIORITY, COUNTRIES_OTHER } from '../../lib/countries';
+import SRConditions from './SRConditions.astro';
 import {
   SR_BALANCE_DUE_LABEL,
   SR_BOOK_BY_LABEL,
@@ -181,11 +182,13 @@ const firstDeposit = srDepositCents(firstFull);
         </label>
       </div>
 
+      <SRConditions />
+
       <div class="sr-consents">
         <label class="sr-consent">
           <input type="checkbox" name="consent_terms" required />
           <span>
-            I am 18 or older, I agree to the
+            I am 18 or older, I agree to the booking conditions above and to the
             <a href="/terms" target="_blank" rel="noopener">Songdance terms and conditions</a>,
             and I understand that registration is final and non-refundable.
           </span>

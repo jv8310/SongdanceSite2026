@@ -2015,7 +2015,34 @@ form and the checkout read: [`src/lib/registrations/sacred-remembrance.ts`](src/
   payment marked paid by hand has no fee; a refunded payment's fee still counts. The report
   also says what arrived on Songdance's accounts after fees, per currency. It tracks no payout
   to Vandana: what was sent to her is not recorded anywhere yet.
-- **Selestine's picture** (`selestine.webp`) is the one Jacob sent on 18 Dec 2026. The Aarti
+- **`/vandana`: Vandana's own page of that report, behind a password** (Jacob, 18 Dec 2026;
+  [`src/pages/vandana.astro`](src/pages/vandana.astro),
+  [`partner-dashboard.ts`](src/lib/registrations/partner-dashboard.ts), tested by `npm test`). The
+  same loader as the admin's "Revenue share", in her words ("Yours"): places paid, paid by the
+  guests, hers so far, the whole picture and each booking. The gate is the `/ads` one: the password
+  is Jacob's word, kept as the default in that file, and replaced by setting the Worker secret
+  `VANDANA_DASHBOARD_PASSWORD`; the cookie (`sd_partner_vandana`, 30 days, only sent to `/vandana`)
+  is signed with a key derived from `ADMIN_SESSION_SECRET` and the partner's key, so it is no
+  admin or ads session; a signed-in admin sees the page without it. Because the password is a short
+  word, **wrong ones are counted** (`events`, kind `partner.login.failed`, source `partner:vandana`,
+  nothing about the visitor) and the form closes for 15 minutes after 8. **A guest is a first name
+  and an initial there** (`guestShortName`), with no address or phone number; the page is
+  `noindex`, never cached, and links nowhere into `/admin`. Before migration 0118 has run it says
+  the retreat is not open yet. Another partner's page is one more entry in `PARTNER_DASHBOARDS`
+  and a page file of its own.
+- **Booking conditions in the form** (`SRConditions.astro`, a **draft** of 18 Dec 2026 that Jacob
+  and a lawyer still read): who organises the journey (Vandana) and what Songdance does (offers
+  it, takes the registration and the payments), what the place covers, travel, insurance, health,
+  "registration is final", and that `/terms` applies to the rest (its article 1.4 allows special
+  conditions). **It says nowhere that Songdance is not liable**: under the package travel rules a
+  seller cannot sign that away, and a retailer of an organiser outside Europe carries the
+  organiser's duties. What moves that risk between the two is the written agreement between
+  Songdance and Vandana (a Claude Doc, draft of the same day; not in the repository). Open: article
+  8.4.1 of the terms gives 50% back on a full payment up to 8 weeks before, while this page says
+  final.
+- **Vandana's picture** on her card (`vandana-harmonium.webp`) and **Selestine's picture**
+  (`selestine.webp`) are the ones Jacob sent on 18 Dec 2026 (a second, close portrait of Vandana
+  sent with hers looks machine-made and was left out). The Aarti
   quote ("Way beyond a holiday with a view, this is a devotional homecoming.") and the lines
   about the house as a warm, cosy home in the lap of the Ganga are wording Vandana and Jacob
   agreed that day; keep them as they are.
