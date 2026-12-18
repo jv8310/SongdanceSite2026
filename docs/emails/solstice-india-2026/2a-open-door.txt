@@ -1,6 +1,6 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE. It belongs to the courses, and I almost never open it.
+Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.
 
 This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, free.
 

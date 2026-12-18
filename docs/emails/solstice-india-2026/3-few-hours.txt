@@ -1,6 +1,6 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is our monthly deepening session, and this once it is open to everyone on this list, free.
+Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is open to everyone on this list, free.
 
 19:00 Brussels · 18:00 London · 1:00 PM New York · 10:00 AM Los Angeles
 

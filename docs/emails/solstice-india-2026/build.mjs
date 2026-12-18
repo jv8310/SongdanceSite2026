@@ -187,7 +187,14 @@ The year turns on Monday. We keep time to look back, and to set an intention for
 const WHEN_TEXT = `Monday 21 December 2026, two hours, on Zoom.
 ${CITIES_TEXT}`;
 const HOW_TEXT = 'The session is in the Songdance app, on the web or on your phone. Sign in with your email address (no account yet? This makes one, free), say you are coming, and the Join button appears on that page fifteen minutes before we start.';
-const CANDLE = [`${LIB}svhgpt-09-closing-candle.webp`, 'A single candle burning in a dark room'];
+// The painted header of the solstice emails (Jacob, 18 Dec 2026: a graphic in the new painted
+// style instead of the candle, with mantra and its Devanagari in it). Made with Gemini 3 Pro
+// Image, the word set with Tiro Devanagari Sanskrit and baked in; three versions lie in
+// public/email/solstice-2026/ (mantra-sun, mantra-circles, mantra-paper). 1200 x 520.
+const HEADER = 'https://songdance.co/email/solstice-2026/mantra-sun.jpg';
+const HEADER_ALT = 'Mantra, मन्त्र: a painted sun of sound circles rising on a plum night';
+const painted = (href) =>
+  `<tr><td style="padding:0;"><a href="${href}" style="display:block;"><img src="${HEADER}" width="600" alt="${HEADER_ALT}" style="display:block;width:100%;height:auto;background-color:#3F2140;"></a></td></tr>`;
 
 // =====================================================================
 const emails = [
@@ -239,7 +246,7 @@ const emails = [
       panel({
         tag: 'This Monday&nbsp;&middot; the solstice&nbsp;&middot; free',
         lyric: 'A first taste, before India.',
-        body: `On ${DAY}, Vandana joins our monthly deepening session. She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.<br><br>These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at ${CITIES_LINE}.`,
+        body: `On ${DAY}, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.<br><br>These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at ${CITIES_LINE}.`,
         href: SESSION,
         cta: 'Join us on Monday',
       }),
@@ -286,7 +293,7 @@ ${INDIA}?${utmText('1-india')}
 
 THIS MONDAY, THE SOLSTICE, FREE: A FIRST TASTE BEFORE INDIA
 
-On Monday 21 December, Vandana joins our monthly deepening session. She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.
+On Monday 21 December, Vandana joins CEEE, our monthly deepening session (the letters stand for Continued Exploration, Education and Exchange). She brings mantra in its original form, we sing it in English too, and then we take one mantra into Somatic Vocal Healing: what does it stir in you, and what is the sound of that? With time to set an intention for the year ahead.
 
 These sessions are for our students. This once, everyone on this list is welcome, free. Two hours on Zoom, at ${CITIES_TEXT}.
 
@@ -308,12 +315,12 @@ ${TEXT_FOOT}`,
     subject: 'On Monday, the door is open',
     preheader: 'Our monthly deepening session is for students. On the solstice, everyone on this list is welcome. Free.',
     rows: (k) => [
-      hero(CANDLE[0], CANDLE[1], SESSION, 'center 78%', 300),
+      painted(SESSION),
       row(
         eyebrow(`${DAY}&nbsp;&middot; the solstice`) +
           h1(`On Monday,<br>${em('the door is open.')}`) +
           p(HELLO) +
-          p('Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE. It belongs to the courses, and I almost never open it.') +
+          p('Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.') +
           p(`This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, ${b('everyone on this list is welcome, free.')}`, true),
         '46px 44px 8px',
       ),
@@ -332,7 +339,7 @@ ${TEXT_FOOT}`,
     ],
     text: (k) => `${HELLO}
 
-Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE. It belongs to the courses, and I almost never open it.
+Once a month, the students of Somatic Vocal Healing meet for two hours and go deeper into one theme. We call it CEEE: Continued Exploration, Education and Exchange. It belongs to the courses, and I almost never open it.
 
 This Monday I do. It is the solstice, it is the last session of the year, and I have invited a guest. So this once, everyone on this list is welcome, free.
 
@@ -371,7 +378,7 @@ ${TEXT_FOOT}`,
     subject: 'Monday: the last deepening session of the year',
     preheader: 'On the solstice, with Vandana Sharma and mantra. And this once, with guests.',
     rows: (k) => [
-      hero(CANDLE[0], CANDLE[1], SESSION, 'center 78%', 300),
+      painted(SESSION),
       row(
         eyebrow(`CEEE&nbsp;&middot; ${DAY}`) +
           h1(`The last one of the year.<br>${em('It will be a good one.')}`) +
@@ -436,7 +443,7 @@ ${TEXT_FOOT}`,
     subject: 'Join again. Sound again.',
     preheader: 'Monday\u2019s deepening session is open to you, free. On the solstice, with mantra.',
     rows: (k) => [
-      hero(CANDLE[0], CANDLE[1], SESSION, 'center 78%', 300),
+      painted(SESSION),
       row(
         eyebrow('For the CEEE 2025 circle') +
           h1(`Join again. Sound again.<br>${em('Dive again.')}`) +
@@ -499,12 +506,12 @@ ${TEXT_FOOT}`,
     subject: 'We begin in a few hours',
     preheader: 'The solstice session: 19:00 Brussels time, free, open to everyone this once. Here is how to get in.',
     rows: () => [
-      hero(CANDLE[0], CANDLE[1], SESSION, 'center 78%', 260),
+      painted(SESSION),
       row(
         eyebrow('Today&nbsp;&middot; the solstice') +
           h1(`We begin<br>${em('in a few hours.')}`) +
           p(HELLO) +
-          p(`Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is our monthly deepening session, and this once it is ${b('open to everyone on this list, free.')}`) +
+          p(`Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is ${b('open to everyone on this list, free.')}`) +
           label('The hour where you are', 12) +
           clocks(),
         '46px 44px 0',
@@ -528,7 +535,7 @@ ${TEXT_FOOT}`,
     ],
     text: () => `${HELLO}
 
-Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is our monthly deepening session, and this once it is open to everyone on this list, free.
+Today the year turns, and in a few hours we meet: two hours of mantra and sounding with Vandana Sharma and me. It is CEEE (Continued Exploration, Education and Exchange), our monthly deepening session, and this once it is open to everyone on this list, free.
 
 ${CITIES_TEXT}
 
