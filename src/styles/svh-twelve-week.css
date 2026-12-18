@@ -932,8 +932,8 @@ html, body { background: var(--paper); }
   object-position: 12% 32%;
 }
 /* On a wide screen the picture is laid wider than the hero and hung from its
-   right edge, so her profile and open mouth stand left of the centred
-   headline and the tone runs on behind it. */
+   right edge, so her profile and the bloom around her mouth and heart stand
+   left of the centred headline. */
 @media (min-width: 721px) {
   .tw-hero-bg--drawn img {
     position: absolute; top: 0; right: 0;
@@ -949,5 +949,5 @@ html, body { background: var(--paper); }
     radial-gradient(ellipse at 50% 88%, rgba(26,16,24,0.7) 0%, rgba(26,16,24,0) 62%);
 }
 @media (max-width: 720px) {
-  .tw-hero-bg--drawn img { object-position: 33% 30%; opacity: 0.5; }
+  .tw-hero-bg--drawn img { object-position: 9% 30%; opacity: 0.5; }
 }
