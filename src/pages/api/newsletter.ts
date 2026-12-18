@@ -45,6 +45,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const tags = ['Newsletter'];
   if (source === 'forgiveness-course') tags.push('Forgiveness Course waitlist');
+  // The form on the Instagram bio's link page (/links).
+  if (source === 'instagram') tags.push('Instagram');
 
   // The contact list is where the sign-up lives (broadcasts go from there). A
   // do-not-mail row is left as it is: lifting one takes the admin's Resubscribe.

@@ -594,6 +594,19 @@ left out and the next event takes its slot. Two links are one page by `pagePath`
 `MOVED_URLS`, so "/masterclass" is "/courses/masterclass"). A calendar row for a page a course
 card already covers needs nothing more than its real `href`.
 
+## The Instagram bio's link page — /links (December 2026)
+
+`songdance.co/links` (also `/bio`, `/link`) is the page Songdance's Instagram bio points to
+(Jacob, 18 Dec 2026: "a small link page ... And then you can update it yourself"). **The list
+in [`src/data/links.ts`](src/data/links.ts) is the page**: edit its entries and nothing else.
+`featured` ones are large cards at the top (plum, then night), the rest rows with a square
+picture; `showFrom` / `showUntil` (UTC) put a dated offer up and take it down by themselves
+(`currentBioLinks`), `at` prints a time on the reader's clock with its city (`formatInTz`),
+`imagePosition` / `imageRatio` fix a crop. The page renders per request (5-minute cache).
+Its letter form posts to `/api/newsletter` with source `instagram` (tags `Newsletter` +
+`Instagram`). Tested by `npm test` (`tests/links.test.mjs`: every entry complete, each
+picture in `public/` present, no "release" / "letting go"). No click counting.
+
 ## Countries — one complete list, or people can't register
 
 Every country picker, shipping-country picker and **phone dial-code** selector

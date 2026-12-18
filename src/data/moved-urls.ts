@@ -36,6 +36,10 @@ export const MOVED_URLS: Record<string, string> = {
   // in Drip's "Join CEEE Monthly" mail among others.
   '/ceee': '/courses/live-pass',
   '/ceee-2026': '/courses/live-pass',
+  // The Instagram bio's link page (src/data/links.ts), under the names people
+  // guess (December 2026).
+  '/bio': '/links',
+  '/link': '/links',
 };
 
 // The page an address leads to: its new home when it is one of the old or short
