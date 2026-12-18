@@ -1,0 +1,433 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteMenu from '../components/SiteMenu.astro';
+import { currentBioLinks } from '../data/links';
+import { edgeTimezone } from '../lib/geo';
+import { formatInTz } from '../lib/workshops/time';
+
+export const prerender = false;
+
+// The link page for Songdance's Instagram bio (songdance.co/links, also /bio
+// and /link). What it lists is src/data/links.ts and nothing else: edit that
+// list to change the page. Rendered per request, so a dated entry comes down
+// at its own moment and a time is printed on the reader's clock.
+const tz = edgeTimezone(Astro.locals) ?? 'Europe/Brussels';
+const links = currentBioLinks(new Date()).map((l) => ({
+  ...l,
+  when: l.at ? formatInTz(l.at, tz) : '',
+  external: /^https?:\/\//.test(l.href),
+}));
+const featured = links.filter((l) => l.featured);
+const rows = links.filter((l) => !l.featured);
+
+// Short-lived: a dated entry must not linger in a cache after it came down.
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+---
+
+<Layout
+  title="Songdance — links"
+  description="Somatic Vocal Healing with Jacob: what's on now at Songdance, the courses, the workshop, the Saturday Sangha and the retreats."
+  image="/images/sound-art/gathering-circle-card.jpg"
+  imageAlt="A pencil drawing of people sitting together in a circle, a warm wash of colour between them"
+>
+  <div class="lk">
+    <header class="lk-top">
+      <a href="/" class="lk-mark" aria-label="Songdance home">
+        <img src="/brand/logo-wordmark.svg" alt="Songdance" />
+      </a>
+      <button class="sm-trigger lk-menu" data-sm-trigger aria-label="Open menu" aria-expanded="false">
+        <i class="ph-light ph-list"></i>
+      </button>
+    </header>
+    <SiteMenu />
+
+    <main class="lk-main">
+      <section class="lk-intro">
+        <img class="lk-symbol" src="/brand/symbol-orange.png" alt="" aria-hidden="true" />
+        <h1 class="lk-title">Somatic Vocal Healing</h1>
+        <p class="lk-lyric">the sound of what you <em>feel</em></p>
+      </section>
+
+      {featured.length > 0 && (
+        <section class="lk-featured" aria-label="Now">
+          {featured.map((l) => (
+            <a class="lk-card" href={l.href} rel={l.external ? 'noopener' : undefined}>
+              {l.image && (
+                <span class="lk-card-pic" style={l.imageRatio ? `aspect-ratio: ${l.imageRatio}` : undefined}>
+                  <img src={l.image} alt={l.imageAlt ?? ''} loading="eager" decoding="async" style={l.imagePosition ? `object-position: ${l.imagePosition}` : undefined} />
+                </span>
+              )}
+              <span class="lk-card-body">
+                {l.tag && <span class="lk-tag">{l.tag}</span>}
+                <span class="lk-card-title">{l.title}</span>
+                {l.when && <span class="lk-when"><i class="ph-light ph-calendar-blank" aria-hidden="true"></i> {l.when}</span>}
+                <span class="lk-note">{l.note}</span>
+                <span class="lk-go">{l.external ? 'Open in the app' : 'Find out more'} <i class="ph-light ph-arrow-right" aria-hidden="true"></i></span>
+              </span>
+            </a>
+          ))}
+        </section>
+      )}
+
+      <ul class="lk-list">
+        {rows.map((l) => (
+          <li>
+            <a class="lk-row" href={l.href} rel={l.external ? 'noopener' : undefined}>
+              {l.image && (
+                <span class="lk-row-pic"><img src={l.image} alt="" style={l.imagePosition ? `object-position: ${l.imagePosition}` : undefined} /></span>
+              )}
+              <span class="lk-row-body">
+                {l.tag && <span class="lk-tag">{l.tag}</span>}
+                <span class="lk-row-title">{l.title}</span>
+                {l.when && <span class="lk-when">{l.when}</span>}
+                <span class="lk-note">{l.note}</span>
+              </span>
+              <i class="ph-light ph-arrow-right lk-arrow" aria-hidden="true"></i>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <section class="lk-news">
+        <h2>The occasional letter</h2>
+        <p>Practices, and what's coming next. No fixed schedule, easy to leave.</p>
+        <form class="lk-news-form" data-lk-news novalidate>
+          <input type="text" name="first_name" placeholder="First name" aria-label="First name" autocomplete="given-name" />
+          <input type="email" name="email" placeholder="you@somewhere" aria-label="Email" autocomplete="email" required />
+          <input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" class="lk-hp" />
+          <button type="submit" class="lk-news-btn">Keep me in the loop</button>
+        </form>
+        <p class="lk-news-msg" data-lk-news-msg role="status" hidden></p>
+      </section>
+
+      <footer class="lk-foot">
+        <a href="https://circle.songdance.co" rel="noopener">Members: open the Songdance app</a>
+        <span aria-hidden="true">·</span>
+        <a href="/">songdance.co</a>
+      </footer>
+    </main>
+  </div>
+</Layout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-lk-news]');
+  const msg = document.querySelector<HTMLParagraphElement>('[data-lk-news-msg]');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const say = (text: string) => {
+      if (!msg) return;
+      msg.textContent = text;
+      msg.hidden = false;
+    };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      say('Please check the email address.');
+      return;
+    }
+    const button = form.querySelector('button');
+    if (button) button.disabled = true;
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          first_name: String(data.get('first_name') ?? ''),
+          hp: String(data.get('hp') ?? ''),
+          source: 'instagram',
+        }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      form.hidden = true;
+      say('Thank you. We’ll write when there’s something worth sending.');
+    } catch {
+      if (button) button.disabled = false;
+      say('That didn’t go through. Please try again in a moment.');
+    }
+  });
+</script>
+
+<style>
+  .lk {
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .lk-top {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 18px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lk-mark img {
+    height: 30px;
+    width: auto;
+    display: block;
+  }
+  .lk-menu {
+    color: inherit;
+  }
+  .lk-main {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 8px 20px 48px;
+  }
+
+  .lk-intro {
+    text-align: center;
+    padding: 28px 0 26px;
+  }
+  .lk-symbol {
+    width: 34px;
+    height: auto;
+    margin: 0 auto 14px;
+    display: block;
+    animation: lk-breathe 6s var(--ease, ease-in-out) infinite;
+  }
+  .lk-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .lk-lyric {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-size: 24px;
+    color: var(--ink-soft);
+    margin: 4px 0 0;
+  }
+  .lk-lyric em {
+    color: var(--ember);
+  }
+
+  /* The cards: now, and what is coming. */
+  .lk-featured {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .lk-card {
+    display: block;
+    text-decoration: none;
+    color: var(--paper);
+    background: var(--plum);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.5s var(--ease, ease), box-shadow 0.5s var(--ease, ease);
+  }
+  .lk-card:nth-child(2n) {
+    background: var(--night);
+  }
+  .lk-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 34px -18px rgba(26, 16, 24, 0.55);
+  }
+  .lk-card-pic {
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .lk-card-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    filter: var(--sd-img-filter, none);
+  }
+  .lk-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px 18px;
+  }
+  .lk-card .lk-tag {
+    color: var(--ember-lift);
+  }
+  .lk-card-title {
+    font-family: var(--font-display);
+    font-size: 23px;
+    line-height: 1.2;
+  }
+  .lk-card .lk-when {
+    color: var(--paper);
+  }
+  .lk-card .lk-note {
+    color: rgba(244, 236, 223, 0.78);
+  }
+  .lk-go {
+    margin-top: 6px;
+    font-size: var(--t-body-sm);
+    color: var(--ember-lift);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .lk-tag {
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ember-deep);
+  }
+  .lk-when {
+    font-family: var(--font-body);
+    font-size: var(--t-body-sm);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lk-note {
+    font-family: var(--font-body);
+    font-size: var(--t-body-sm);
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+
+  /* The rows. */
+  .lk-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .lk-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--ink);
+    transition: background 0.4s var(--ease, ease);
+  }
+  .lk-row:hover {
+    background: var(--paper-soft);
+  }
+  .lk-row-pic {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper-deep);
+  }
+  .lk-row-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    /* Several drawings had their paper lifted to white: multiplied onto the
+       tile, only the paint shows. */
+    mix-blend-mode: multiply;
+  }
+  .lk-row-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .lk-row-title {
+    font-family: var(--font-display);
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  .lk-arrow {
+    flex: 0 0 auto;
+    font-size: 20px;
+    color: var(--ember);
+    transition: transform 0.4s var(--ease, ease);
+  }
+  .lk-row:hover .lk-arrow {
+    transform: translateX(3px);
+  }
+
+  /* The letter. */
+  .lk-news {
+    margin-top: 34px;
+    padding: 24px 20px 26px;
+    background: var(--paper-deep);
+    border-radius: 14px;
+    text-align: center;
+  }
+  .lk-news h2 {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 27px;
+    margin: 0 0 4px;
+  }
+  .lk-news p {
+    font-size: var(--t-body-sm);
+    color: var(--ink-soft);
+    margin: 0 0 14px;
+  }
+  .lk-news-form {
+    display: grid;
+    gap: 10px;
+  }
+  .lk-news-form input {
+    font: inherit;
+    font-size: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--paper-soft);
+    color: var(--ink);
+  }
+  .lk-hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .lk-news-btn {
+    font: inherit;
+    font-weight: 500;
+    padding: 13px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ember);
+    color: var(--paper);
+    cursor: pointer;
+  }
+  .lk-news-btn:disabled {
+    opacity: 0.6;
+  }
+  .lk-news-msg {
+    margin: 12px 0 0 !important;
+    color: var(--ink) !important;
+  }
+
+  .lk-foot {
+    margin-top: 28px;
+    text-align: center;
+    font-size: var(--t-caption);
+    color: var(--ink-quiet);
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .lk-foot a {
+    color: inherit;
+  }
+
+  @keyframes lk-breathe {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.06); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lk-symbol { animation: none; }
+    .lk-card, .lk-row, .lk-arrow { transition: none; }
+  }
+</style>
