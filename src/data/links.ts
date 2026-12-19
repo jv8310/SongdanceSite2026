@@ -12,6 +12,9 @@
 //   nobody has to remember. Leave both out for an entry that always stands.
 // - `at` (a UTC instant) is printed on the reader's own clock, with the city
 //   ("Mon 21 Dec 2026, 19:00 Brussels time"), after `note`.
+// - A `featured` entry also stands on the homepage under "What's on" for as
+//   long as it shows here (src/lib/home/now-rules.ts), nearest first when it
+//   has an `at`. `thumb` is its picture for the small rows there.
 // - `image` is a site path (/images/…, /media/…, /email/…). Featured cards are
 //   cropped to 16:9 unless `imageRatio` gives the picture's own shape
 //   ("1200 / 520"), rows to a square.
@@ -31,6 +34,8 @@ export interface BioLink {
   imageRatio?: string;
   /** Where a crop centres the picture, as CSS object-position ("20% 30%"). */
   imagePosition?: string;
+  /** A picture that survives a square crop, for small places (the homepage's "What's on" rows). */
+  thumb?: string;
   /** A short label over the title: "Free · Monday", "Book by 11 January". */
   tag?: string;
   featured?: boolean;
@@ -54,6 +59,7 @@ export const BIO_LINKS: BioLink[] = [
     image: '/email/solstice-2026/mantra-sun.jpg',
     imageAlt: 'A sun of rings rising on a plum night, with the word mantra written beside it',
     imageRatio: '1200 / 520',
+    thumb: '/images/sound-art/solstice-sun-card.jpg',
     showUntil: '2026-12-21T20:00:00Z', // the session's end
   },
   {

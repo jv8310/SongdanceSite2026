@@ -1,0 +1,100 @@
+---
+// One voice of someone who has done the work, a different one on each visit
+// (Jacob, 19 Dec 2026: "each time people land on the homepage it's a bit
+// different"). The words are /reviews' own (src/data/voices.ts): real, shared
+// with permission, never reworded. The page is built with the first; the
+// browser picks which one stands, before the section is scrolled to.
+import { ALL_VOICES } from '../data/voices';
+
+const first = ALL_VOICES[0];
+---
+
+<section class="sd-voice" aria-label="In their words">
+  <figure class="sd-voice-inner" data-anim="reveal" data-voices={JSON.stringify(ALL_VOICES)}>
+    <div class="sd-eyebrow sd-voice-eyebrow">In their words</div>
+    <blockquote class="sd-voice-quote" data-voice-quote>{first.quote}</blockquote>
+    <figcaption class="sd-voice-who">
+      <img class="sd-voice-avatar" data-voice-avatar alt="" width="44" height="44" hidden={!first.avatar} src={first.avatar} />
+      <span><span data-voice-name>{first.name}</span> · <span class="sd-voice-place" data-voice-place>{first.place}</span></span>
+    </figcaption>
+    <a href="/reviews" class="sd-link sd-voice-more">More in their words →</a>
+  </figure>
+</section>
+
+<script is:inline>
+  // textContent only: a quote is shown exactly as it was given.
+  (function () {
+    var box = document.querySelector('[data-voices]');
+    if (!box) return;
+    try {
+      var list = JSON.parse(box.getAttribute('data-voices') || '[]');
+      if (list.length < 2) return;
+      var i = Math.floor(Math.random() * list.length);
+      try {
+        var last = parseInt(localStorage.getItem('sd-home-voice') || '-1', 10);
+        if (i === last) i = (i + 1) % list.length;
+        localStorage.setItem('sd-home-voice', String(i));
+      } catch (e) {
+        /* private mode: plain chance */
+      }
+      var v = list[i];
+      box.querySelector('[data-voice-quote]').textContent = v.quote;
+      box.querySelector('[data-voice-name]').textContent = v.name;
+      box.querySelector('[data-voice-place]').textContent = v.place;
+      var img = box.querySelector('[data-voice-avatar]');
+      if (v.avatar) {
+        img.src = v.avatar;
+        img.hidden = false;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+    } catch (e) {
+      /* keep the voice the page was built with */
+    }
+  })();
+</script>
+
+<style>
+  .sd-voice {
+    background: var(--paper-soft);
+    padding: var(--sp-10) var(--sp-7);
+    text-align: center;
+  }
+  .sd-voice-inner { margin: 0 auto; max-width: 880px; }
+  .sd-voice-eyebrow { display: inline-block; margin-bottom: var(--sp-6); }
+  .sd-voice-quote {
+    margin: 0 auto;
+    max-width: 24ch;
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(30px, 4.2vw, 52px);
+    line-height: 1.18;
+    color: var(--plum);
+    text-wrap: balance;
+  }
+  .sd-voice-quote::before { content: '“'; }
+  .sd-voice-quote::after { content: '”'; }
+  .sd-voice-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: var(--sp-6);
+    font-family: var(--font-body);
+    font-size: 15px;
+    color: var(--ink-quiet);
+  }
+  .sd-voice-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    filter: var(--sd-img-filter);
+  }
+  .sd-voice-avatar[hidden] { display: none; }
+  .sd-voice-place { color: var(--ember-deep); }
+  .sd-voice-more { display: block; width: fit-content; margin: var(--sp-6) auto 0; }
+  @media (max-width: 880px) {
+    .sd-voice { padding: var(--sp-9) var(--sp-5); }
+  }
+</style>

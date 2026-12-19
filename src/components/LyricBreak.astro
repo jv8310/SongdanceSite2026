@@ -1,19 +1,49 @@
 ---
 // Full-width lyric strip. Default copy is the homepage line; pages can pass
 // their own `text` (e.g. the safety/permission band after the offerings).
+//
+// `pool` gives the strip more than one line: `text` (or the first of the pool)
+// is what the page is built with, and the browser shows another on each visit
+// (Jacob, 19 Dec 2026: "each time people land on the homepage it's a bit
+// different"). Every line of a pool is the copy book's own (its "In his voice"
+// lines and headline bank); none is attributed to anyone.
 interface Props {
   text?: string;
+  pool?: string[];
 }
 const {
   text = 'Your body has been talking the whole time. Sounding is how you finally learn what it’s been saying.',
+  pool,
 } = Astro.props;
+const lines = pool && pool.length ? pool : null;
+const first = lines ? lines[0] : text;
 ---
 
 <section class="sd-lyric-break">
   <div class="sd-lyric-break-inner" data-anim="lyric">
     <img src="/brand/symbol-orange.png" alt="" class="sd-lyric-mark" />
-    <p class="sd-lyric-text">
-      {text}
+    <p class="sd-lyric-text" data-lyric-pool={lines ? JSON.stringify(lines) : undefined}>
+      {first}
     </p>
   </div>
 </section>
+
+{lines && (
+  <script is:inline>
+    // One line of each pool per visit; inline, so it is chosen before the
+    // strip fades in. textContent, never HTML.
+    (function () {
+      var all = document.querySelectorAll('[data-lyric-pool]:not([data-lyric-set])');
+      for (var k = 0; k < all.length; k++) {
+        var el = all[k];
+        el.setAttribute('data-lyric-set', '');
+        try {
+          var list = JSON.parse(el.getAttribute('data-lyric-pool') || '[]');
+          if (list.length > 1) el.textContent = list[Math.floor(Math.random() * list.length)];
+        } catch (e) {
+          /* keep the line the page was built with */
+        }
+      }
+    })();
+  </script>
+)}
