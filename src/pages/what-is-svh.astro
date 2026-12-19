@@ -3,23 +3,25 @@ import SiteLayout from '../components/SiteLayout.astro';
 import SoftCta from '../components/SoftCta.astro';
 import SoundWave from '../components/sound/SoundWave.astro';
 import SoundSignatures from '../components/sound/SoundSignatures.astro';
+import SoundGlow from '../components/sound/SoundGlow.astro';
+import SoundLine from '../components/sound/SoundLine.astro';
 import type { WaveKind } from '../components/sound/kinds';
+import { EUR_COPY_LABEL, type MarketingProduct } from '../lib/workshops/marketing-prices';
 
-// Illustrated chapter set (R2 `library/svhgpt-*`) made for exactly these
-// ideas — candle-lit, throat-lit, wholly on-brand. Real retreat photography
-// lives elsewhere; here the illustration carries the inner experience.
-// `iw`/`ih` are the intrinsic pixel sizes of the R2 originals (CLS hints);
-// `pos` nudges the 5/4 crop when the subject isn't centered.
+// The chapter drawings (`public/images/sound-art/svh-*`, 18 Dec 2026): pencil
+// with a wash, after the masterclass moodboard, made for exactly these ideas.
+// They replaced the candle-lit "svhgpt" set. Each is painted on paper that was
+// lifted to white, and the page multiplies it onto its own paper (see
+// `.wsv-chapter-fig`), so a drawing has no frame. `img` is the file's name;
+// every one is 1600 wide and `ih` high (framed to the drawing's own bounds).
 const chapters = [
   {
     n: '01',
     label: 'Where it went quiet',
     h: 'You arrived knowing how to do this',
-    img: '/media/library/svhgpt-02-we-lost-the-voice.webp',
-    imgAlt: 'A woman in profile, eyes closed; in her chest a small child sounds out, glowing like an ember.',
-    iw: 1122,
-    ih: 1402,
-    pos: '50% 33%',
+    img: 'svh-within',
+    ih: 1600,
+    imgAlt: 'A pencil drawing of a woman in profile, eyes closed. Within her chest, in a pale wash, the small child she was is sounding, and a fine ember line rises up her throat.',
     p: [
       'Watch a small child for an afternoon. Delight, protest, grief, wonder — all of it sounded the moment it arrives, with the whole body behind it. Nobody taught them that. It’s just what a voice does.',
       'Then come the other lessons: keep it down, keep it pleasant, keep it from saying too much. The full voice doesn’t disappear. It goes quiet and waits — and it’s still in there.',
@@ -29,10 +31,9 @@ const chapters = [
     n: '02',
     label: 'Sounding, not singing',
     h: 'One tone is the whole instruction',
-    img: '/media/library/svhgpt-03-sounding-not-singing.webp',
-    imgAlt: 'A profile in candlelight, mouth open, rings of sound moving outward.',
-    iw: 1254,
-    ih: 1254,
+    img: 'svh-tone',
+    ih: 1369,
+    imgAlt: 'A pencil drawing, close on a face in profile: the jaw loose, the mouth softly open, one fine ember line leaving it across the open paper.',
     flip: true,
     p: [
       'Singing reaches for melody — for something shaped and lovely, something to get right. Sounding reaches for none of that. You cannot do it wrong: it will always express something.',
@@ -48,10 +49,9 @@ const chapters = [
     n: '03',
     label: 'The sound of the moment',
     h: 'You begin where you are',
-    img: '/media/library/svhgpt-04-sound-of-not-for.webp',
-    imgAlt: 'A seated figure, chest glowing, sound radiating into a dark room.',
-    iw: 1672,
-    ih: 941,
+    img: 'svh-moment',
+    ih: 1473,
+    imgAlt: 'A pencil drawing of a man sitting cross-legged, eyes closed, a hand on his belly, one fine ember line leaving his mouth.',
     p: [
       'There’s no script. The only question is <em>what is the sound of this moment?</em> One tone — the sound of how it actually is, right now — not a song, not yet a story.',
       'You stay with it and let it finish on its own. Sometimes it shifts on its own: turns softer, opens into something rounder, dissolves. You don’t force it anywhere. You attend it.',
@@ -63,10 +63,9 @@ const chapters = [
     n: '04',
     label: 'The body',
     h: 'Your body is on your side',
-    img: '/media/library/svhgpt-05-the-cup-receiving.webp',
-    imgAlt: 'Two cupped hands holding a small, warm light.',
-    iw: 1122,
-    ih: 1402,
+    img: 'svh-body',
+    ih: 1600,
+    imgAlt: 'A pencil drawing of someone with one hand resting on their chest and one on their belly, a pale wash behind them.',
     flip: true,
     p: [
       'We tend to treat the body as something that can fail us — the tension, the ache, the symptom that won’t stop.',
@@ -76,15 +75,14 @@ const chapters = [
   {
     n: '05',
     label: 'Whose work it is',
-    h: 'You are your own healer — given to you',
-    img: '/media/library/svhgpt-06-holding-space.webp',
-    imgAlt: 'Two people seated facing each other, a thread of light between them.',
-    iw: 1448,
-    ih: 1086,
+    h: 'You are the healer, and you are the healed',
+    img: 'svh-space',
+    ih: 1193,
+    imgAlt: 'A pencil drawing of two people sitting facing each other: one sounding, a fine ember line rising from his mouth, the other holding space for him, quiet and attentive.',
     flip: true,
     p: [
       'No one can heal you — not a teacher, not a method, not a sound. Nobody can make your sound for you, which means nobody can do your acknowledging for you. And the healing is in the acknowledgment.',
-      'That doesn’t mean you do it alone — we never stop needing each other. But what we give each other isn’t the healing; it’s the space where healing becomes possible. A guide holds that space. What rises in it is yours.',
+      'That doesn’t mean you do it alone — we never stop needing each other. But what we give each other isn’t the healing; it’s the space where healing becomes possible. A space holder keeps that space steady. What rises in it is yours.',
     ],
   },
 ];
@@ -136,7 +134,11 @@ const faqs = [
   },
   {
     q: 'Is this therapy?',
-    a: 'No. Somatic Vocal Healing is a body-based practice, not a clinical treatment, and it isn’t a substitute for therapy or medical care. Many people practice it alongside therapy — the voice often reaches what words have been circling for years.',
+    a: 'No. Somatic sounding is a tool: for self-regulation, for emotional regulation, for looking inward. It is not a therapy in itself, and it doesn’t replace therapy or medical care. Many people practice it alongside therapy — the voice often reaches what words have been circling for years.',
+  },
+  {
+    q: 'Somatic sounding or Somatic Vocal Healing — which is it?',
+    a: 'Both, and they’re not quite the same. Somatic sounding is the act itself: making the sound of what you feel. What the sounds bring up still wants to be spoken about, reflected on, integrated — and that takes a framework laid over the sounding. The combination is what the name Somatic Vocal Healing refers to: the method, and what the trainings teach.',
   },
   {
     q: 'What if I’m embarrassed by the sounds I make?',
@@ -148,7 +150,33 @@ const faqs = [
   },
   {
     q: 'Where do I start?',
-    a: 'The simplest door is the <a href="/workshop">live online workshop</a> — 70 minutes, 22€, no experience needed. You sound along from home and feel what this actually does in your own body.',
+    a: 'The simplest door is the <a href="/workshop">live online workshop</a> — 70 minutes, 22€, no experience needed. You sound along from home and feel what this actually does in your own body. From there, the <a href="/courses/12-week">12-week course</a> teaches the practice step by step, until it’s your own, and the <a href="/courses/certification">practitioner training</a> is where you learn to hold space for someone else.',
+  },
+];
+
+// Where the page leads on: the three doors, smallest first. The same pictures
+// and prices as /courses; a card says what the practice is before its format.
+const ways: { label: string; href: string; img: string; desc: string; price: MarketingProduct; pos?: string }[] = [
+  {
+    label: 'Vocal Healing Workshop',
+    href: '/workshop',
+    img: '/media/library/svh-retreat-sounding-blue.webp',
+    desc: 'Seventy minutes, live and online. You don’t watch — you sound: one honest tone, and what it opens. The simplest way to feel what this is.',
+    price: 'ticket',
+  },
+  {
+    label: '12-Week Course',
+    href: '/courses/12-week',
+    img: '/images/sound-art/course-12-week-1600.webp',
+    desc: 'Giving voice to what you feel, one honest tone at a time, to meet what words don’t reach. Twelve weeks of guided modules and live weekly Q&A, until the practice is your own.',
+    price: 'twelve-week',
+  },
+  {
+    label: 'Practitioner Training',
+    href: '/courses/certification',
+    img: '/images/sound-art/course-certification-1600.webp',
+    desc: 'Go fully in with your own voice, and learn to hold space for another’s. Self-paced, with a live field around it.',
+    price: 'cert',
   },
 ];
 
@@ -166,30 +194,35 @@ const faqSchema = {
 <SiteLayout
   title="What is Somatic Vocal Healing? — Songdance"
   description="Somatic Vocal Healing is the body's most direct language: the honest sound of what you feel, made out loud until it's been heard. Not singing, not performance — meeting what's here and giving it sound."
-  image="/media/library/svhgpt-03-sounding-not-singing.webp"
-  imageAlt="A face giving sound to what's felt — sounding, not singing."
+  image="/images/sound-art/svh-share.jpg"
+  imageAlt="A pencil drawing of a man with his hand on his chest, one fine line of sound leaving his mouth."
 >
   <!-- Hero -------------------------------------------------------------- -->
   <header class="wsv-hero">
-    <img
-      class="wsv-hero-bg"
-      src="/media/library/svhgpt-01-hero-in-one-breath.webp"
-      alt="A woman in candlelight, head tilted back, her throat lit from within as she sounds."
-      width="1536"
-      height="1024"
-      fetchpriority="high"
-    />
-    <div class="wsv-hero-scrim"></div>
+    <!-- Paper, with the drawing multiplied onto it (its own paper is white),
+         so the man stands on the page and his line runs toward the words. -->
+    <div class="wsv-hero-pic">
+      <img
+        src="/images/sound-art/svh-hero-1600.webp"
+        srcset="/images/sound-art/svh-hero-800.webp 800w, /images/sound-art/svh-hero-1600.webp 1600w"
+        sizes="(max-width: 900px) 150vw, 77vw"
+        alt="A pencil drawing of a man in profile, eyes closed, a hand on his chest, one fine ember line leaving his mouth."
+        width="1600"
+        height="893"
+        fetchpriority="high"
+      />
+    </div>
     <div class="wsv-hero-inner">
       <div class="wsv-hero-copy">
-        <div class="wsv-eyebrow wsv-eyebrow--light">Somatic Vocal Healing</div>
+        <div class="wsv-eyebrow">Somatic Vocal Healing</div>
         <h1 class="wsv-hero-title">
           What is <span class="wsv-italic">Somatic Vocal&nbsp;Healing?</span>
         </h1>
         <p class="wsv-hero-lede">A practice of meeting what you feel — and giving it sound.</p>
         <p class="wsv-hero-def">
-          Not singing. Not performance. The honest sound of what’s here,
-          made out loud until it’s been heard.
+          Not singing, not performance: one honest tone, the sound of what’s
+          here, made out loud until it’s been heard. A way to meet the tension,
+          grief, anger or fear that words don’t reach.
         </p>
         <div class="wsv-hero-actions">
           <a href="/workshop" class="wsv-btn wsv-btn--primary" data-sd-price="ticket">Try a live workshop — 22€</a>
@@ -222,15 +255,16 @@ const faqSchema = {
   {chapters.slice(0, 3).map((c) => (
     <section class={'wsv-chapter' + (c.flip ? ' wsv-chapter--flip' : '')}>
       <div class="wsv-chapter-inner wsv-reveal">
-        <figure class="wsv-chapter-fig">
+        <figure class="wsv-chapter-fig" style={`aspect-ratio: 1600 / ${c.ih}`}>
           <img
-            src={c.img}
+            src={`/images/sound-art/${c.img}-1600.webp`}
+            srcset={`/images/sound-art/${c.img}-800.webp 800w, /images/sound-art/${c.img}-1600.webp 1600w`}
+            sizes="(max-width: 900px) 100vw, 600px"
             alt={c.imgAlt}
-            width={c.iw}
+            width="1600"
             height={c.ih}
             loading="lazy"
             decoding="async"
-            style={c.pos ? `object-position: ${c.pos}` : undefined}
           />
         </figure>
         <div class="wsv-chapter-text">
@@ -289,6 +323,18 @@ const faqSchema = {
     lede="A sound carries information, and the information has patterns. High or low. Forward or back. Sharp or round. Steady or trembling. Once you know what to listen for, your own voice becomes readable."
   />
 
+  <!-- A participant's words (copy book, ch. 10; never reworded) ------------ -->
+  <section class="wsv-open wsv-voice">
+    <figure class="wsv-open-inner wsv-reveal">
+      <div class="wsv-eyebrow">A participant</div>
+      <blockquote class="wsv-lyric">
+        “Since learning this, I catch myself the moment I’m not being fully
+        honest — I hear it in my own voice. We’re all becoming human lie
+        detectors.”
+      </blockquote>
+    </figure>
+  </section>
+
   <!-- Wave band: in and out at once ------------------------------------- -->
   <section class="wsv-wave">
     <div class="wsv-wave-inner wsv-reveal">
@@ -309,11 +355,13 @@ const faqSchema = {
   {chapters.slice(3, 4).map((c) => (
     <section class={'wsv-chapter' + (c.flip ? ' wsv-chapter--flip' : '')}>
       <div class="wsv-chapter-inner wsv-reveal">
-        <figure class="wsv-chapter-fig">
+        <figure class="wsv-chapter-fig" style={`aspect-ratio: 1600 / ${c.ih}`}>
           <img
-            src={c.img}
+            src={`/images/sound-art/${c.img}-1600.webp`}
+            srcset={`/images/sound-art/${c.img}-800.webp 800w, /images/sound-art/${c.img}-1600.webp 1600w`}
+            sizes="(max-width: 900px) 100vw, 600px"
             alt={c.imgAlt}
-            width={c.iw}
+            width="1600"
             height={c.ih}
             loading="lazy"
             decoding="async"
@@ -337,15 +385,17 @@ const faqSchema = {
     <div class="wsv-honest-sticky">
       <img
         class="wsv-honest-img"
-        src="/media/library/svhgpt-07-below-deeper-earlier.webp"
-        alt="A seated figure on the surface, roots descending to a glowing ember deep underground."
-        width="941"
-        height="1672"
+        src="/images/sound-art/svh-roots-1600.webp"
+        srcset="/images/sound-art/svh-roots-800.webp 800w, /images/sound-art/svh-roots-1600.webp 1536w"
+        sizes="(max-width: 700px) 100vw, max(100vw, 58vh)"
+        alt="A chalk drawing on dark paper: a woman sits bowed on the ground, and from under her fine roots go down through layers of earth to one ember far below."
+        width="1536"
+        height="2752"
         loading="lazy"
         decoding="async"
       />
       <div class="wsv-honest-veil" aria-hidden="true"></div>
-      <div class="wsv-honest-step">
+      <div class="wsv-honest-step wsv-honest-step--first">
         <div class="wsv-eyebrow wsv-eyebrow--light">The honest part</div>
         <h2 class="wsv-honest-h">It doesn’t always feel better right away</h2>
       </div>
@@ -374,11 +424,13 @@ const faqSchema = {
   {chapters.slice(4, 5).map((c) => (
     <section class={'wsv-chapter' + (c.flip ? ' wsv-chapter--flip' : '')}>
       <div class="wsv-chapter-inner wsv-reveal">
-        <figure class="wsv-chapter-fig">
+        <figure class="wsv-chapter-fig" style={`aspect-ratio: 1600 / ${c.ih}`}>
           <img
-            src={c.img}
+            src={`/images/sound-art/${c.img}-1600.webp`}
+            srcset={`/images/sound-art/${c.img}-800.webp 800w, /images/sound-art/${c.img}-1600.webp 1600w`}
+            sizes="(max-width: 900px) 100vw, 600px"
             alt={c.imgAlt}
-            width={c.iw}
+            width="1600"
             height={c.ih}
             loading="lazy"
             decoding="async"
@@ -449,20 +501,38 @@ const faqSchema = {
   </section>
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
 
-  <!-- Closing candle ---------------------------------------------------- -->
+  <!-- Three ways further in ----------------------------------------------- -->
+  <section class="sd-section sd-discover wsv-ways" id="ways">
+    <div class="sd-discover-inner">
+      <div class="sd-discover-head">
+        <div class="sd-eyebrow">From here</div>
+        <h2 class="sd-section-title">Three ways further in</h2>
+      </div>
+      <div class="sd-evt-grid">
+        {ways.map((w) => (
+          <a class="sd-evt-card" href={w.href}>
+            <div class="sd-evt-img">
+              <img src={w.img} alt="" loading="lazy" decoding="async" style={w.pos ? `object-position:${w.pos}` : undefined} />
+            </div>
+            <div class="sd-evt-body">
+              <h3 class="sd-evt-title">{w.label}</h3>
+              <p class="sd-evt-summary">{w.desc}</p>
+              <div class="sd-evt-foot">
+                <span class="sd-evt-price" data-sd-price={w.price} data-sd-promo-price>{EUR_COPY_LABEL[w.price]}</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing: one question on night, a glow and a line that comes to rest - -->
   <section class="wsv-close">
-    <img
-      class="wsv-close-bg"
-      src="/media/library/svhgpt-09-closing-candle.webp"
-      alt="A single lit candle in a dark room."
-      width="1254"
-      height="1254"
-      loading="lazy"
-      decoding="async"
-    />
-    <div class="wsv-close-scrim"></div>
+    <SoundGlow />
     <div class="wsv-close-inner wsv-reveal">
       <p class="wsv-close-lyric">What is the sound of this&nbsp;moment?</p>
+      <SoundLine shape="settle" seed={5} onDark class="wsv-close-line" />
       <p class="wsv-close-sub">Begin there.</p>
     </div>
   </section>
@@ -501,59 +571,54 @@ const faqSchema = {
   /* ---------- Hero ---------- */
   .wsv-hero {
     position: relative;
-    min-height: clamp(560px, 88vh, 880px);
+    min-height: clamp(560px, 84vh, 820px);
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     overflow: hidden;
-    background: var(--night-deep);
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
   }
-  .wsv-hero-bg {
+  /* The drawing stands at the left edge and the foot of the hero. The blend
+     is on the wrapper (never the img), and nothing between it and the hero's
+     paper makes a layer of its own, or it would multiply with nothing. */
+  .wsv-hero-pic {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    /* keep her face in frame when narrow viewports crop horizontally */
-    object-position: 40% 28%;
-    filter: saturate(0.92) contrast(1.02);
+    left: -2%;
+    bottom: 0;
+    width: min(77vw, 1260px);
+    mix-blend-mode: multiply;
+    pointer-events: none;
   }
-  .wsv-hero-scrim {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, rgba(15, 8, 14, 0.9) 0%, rgba(15, 8, 14, 0.5) 36%, rgba(15, 8, 14, 0.1) 68%, rgba(15, 8, 14, 0.32) 100%),
-      radial-gradient(120% 95% at 78% 96%, rgba(26, 16, 24, 0.72), transparent 62%);
-  }
+  .wsv-hero-pic img { display: block; width: 100%; height: auto; }
   .wsv-hero-inner {
     position: relative;
-    z-index: 1;
     max-width: var(--sd-max);
     width: 100%;
     margin: 0 auto;
-    padding: var(--sp-9) var(--sp-7) var(--sp-8);
-    /* copy lives in the open parchment to the right of her, not on her face */
+    padding: var(--sp-8) var(--sp-7);
+    /* copy lives in the open paper to the right of him, where his line leads */
     display: flex;
     justify-content: flex-end;
   }
-  .wsv-hero-copy { max-width: 620px; }
+  .wsv-hero-copy { max-width: 560px; }
   .wsv-hero-title {
     font-family: var(--font-display);
     font-size: clamp(42px, 5.6vw, 80px);
     line-height: 1.02;
     letter-spacing: -0.02em;
     font-weight: 400;
-    color: var(--paper-soft);
+    color: var(--ink);
     margin: var(--sp-4) 0 0;
     max-width: 16ch;
     text-wrap: balance;
   }
-  .wsv-hero-title .wsv-italic { color: var(--ember-soft); }
+  .wsv-hero-title .wsv-italic { color: var(--ember-deep); font-size: 1.05em; }
   .wsv-hero-lede {
     font-family: var(--font-lyric);
     font-style: italic;
     font-size: clamp(22px, 2.8vw, 32px);
     line-height: 1.3;
-    color: rgba(244, 245, 234, 0.94);
+    color: var(--ink);
     margin: var(--sp-5) 0 0;
     max-width: 30ch;
   }
@@ -561,7 +626,7 @@ const faqSchema = {
     font-family: var(--font-body);
     font-size: var(--t-body-lg);
     line-height: 1.6;
-    color: rgba(244, 245, 234, 0.78);
+    color: var(--ink-soft);
     margin: var(--sp-4) 0 0;
     max-width: 46ch;
   }
@@ -593,10 +658,10 @@ const faqSchema = {
   }
   .wsv-btn--primary:hover { background: var(--ember-deep); transform: translateY(-2px); }
   .wsv-btn--ghost {
-    color: var(--paper-soft);
-    border: 1px solid rgba(244, 245, 234, 0.5);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
   }
-  .wsv-btn--ghost:hover { border-color: var(--paper-soft); background: rgba(244, 245, 234, 0.08); }
+  .wsv-btn--ghost:hover { border-color: var(--ink); background: rgba(42, 27, 42, 0.05); }
   .wsv-btn:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; }
 
   /* ---------- Opening shift ---------- */
@@ -642,23 +707,24 @@ const faqSchema = {
     align-items: center;
   }
   .wsv-chapter--flip .wsv-chapter-fig { order: 2; }
+  /* A drawing on the page's own paper: no frame, no shadow, no crop. The
+     reveal keeps `.wsv-chapter-inner` a layer of its own (will-change), so a
+     blend on the figure would find nothing under it; the figure therefore
+     carries the section's paper itself and the picture multiplies onto that. */
   .wsv-chapter-fig {
-    margin: 0;
-    border-radius: var(--r-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-3);
-    aspect-ratio: 5 / 4;
-    background: var(--night-soft);
+    margin: 0 auto;
+    width: 100%;
+    max-width: 540px;
+    background: var(--paper);
+    isolation: isolate;
   }
   .wsv-chapter-fig img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
-    filter: var(--sd-img-filter);
-    transition: transform var(--d-slow) var(--ease);
+    mix-blend-mode: multiply;
   }
-  .wsv-chapter-inner:hover .wsv-chapter-fig img { transform: scale(1.03); }
 
   .wsv-chapter-text { max-width: 46ch; }
   .wsv-chapter-head {
@@ -870,7 +936,9 @@ const faqSchema = {
      crops the ember — with the text on plum below it. The scroll-driven
      descent only layers on under html.wsv-anim (JS + motion allowed). */
   .wsv-honest {
-    background: var(--plum);
+    /* the dark paper the roots are drawn on, so the drawing has no edge */
+    --wsv-ground: #452a3a;
+    background: var(--wsv-ground);
     color: var(--paper-soft);
     padding: var(--sp-8) 0 0;
   }
@@ -880,7 +948,15 @@ const faqSchema = {
     width: auto;
     max-width: 100%;
     max-height: 92vh;
-    filter: saturate(0.9) contrast(1.02);
+    /* still layout (reduce motion, no script): the sheet's edges melt into the ground */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 18%, #000 82%, transparent),
+      linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 18%, #000 82%, transparent),
+      linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+    mask-composite: intersect;
   }
   .wsv-honest-veil { display: none; }
   .wsv-honest-step {
@@ -921,18 +997,20 @@ const faqSchema = {
     top: 0;
     height: 100vh;
     overflow: hidden;
-    background: var(--plum);
+    background: var(--wsv-ground);
   }
   :global(html.wsv-anim) .wsv-honest-img {
     position: absolute;
     top: 0;
     left: 50%;
-    /* wide enough to cover any viewport AND tall enough (~183vh min,
-       aspect 941:1672) that there is always vertical travel */
+    /* wide enough to cover any viewport AND tall enough (~184vh min,
+       aspect 1536:2752) that there is always vertical travel */
     width: max(100%, 103vh);
     max-width: none;
     max-height: none;
     height: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
     /* translateY % is the image's own height: p=0 → top of the
        illustration (the figure), p=1 → its bottom (the ember) */
     transform: translate(-50%, calc(var(--wsv-p, 0) * (100vh - 100%)));
@@ -961,6 +1039,11 @@ const faqSchema = {
     pointer-events: none;
   }
   :global(html.wsv-anim) .wsv-honest-step > * { max-width: 36rem; }
+  /* the first words stand under the ground she sits on, not across her */
+  :global(html.wsv-anim) .wsv-honest-step--first {
+    justify-content: flex-end;
+    padding-bottom: 11vh;
+  }
   :global(html.wsv-anim) .wsv-honest-step p {
     font-size: clamp(19px, 2.2vw, 24px);
     line-height: 1.65;
@@ -1025,35 +1108,39 @@ const faqSchema = {
     margin: 0;
   }
 
-  /* ---------- Closing candle ---------- */
+  /* ---------- Closing: the question, on night ---------- */
   .wsv-close {
     position: relative;
-    min-height: 60vh;
+    min-height: 56vh;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: var(--night-deep);
-  }
-  .wsv-close-bg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-  .wsv-close-scrim {
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(80% 70% at 50% 55%, rgba(15, 8, 14, 0.25), rgba(15, 8, 14, 0.82) 80%);
+    background: var(--night);
   }
   .wsv-close-inner {
     position: relative;
     z-index: 1;
+    width: 100%;
+    max-width: 860px;
     text-align: center;
     padding: var(--sp-10) var(--sp-7);
   }
+  .wsv-close-inner :global(.wsv-close-line) {
+    max-width: 520px;
+    margin: var(--sp-5) auto 0;
+    --sd-line-min: 0px;
+  }
+
+  /* ---------- A participant's words ---------- */
+  .wsv-voice { background: var(--paper); border-bottom: 0; }
+  .wsv-voice figure { margin: 0 auto; }
+  .wsv-voice blockquote { font-size: clamp(24px, 3vw, 38px); }
+
+  /* ---------- Three ways further in ---------- */
+  .wsv-ways { background: var(--paper); border-top: 1px solid var(--line); }
+  .wsv-ways .sd-discover-inner { max-width: var(--sd-max); margin: 0 auto; }
+  .wsv-ways .sd-discover-head { margin-bottom: var(--sp-6); }
   .wsv-close-lyric {
     font-family: var(--font-lyric);
     font-style: italic;
@@ -1076,8 +1163,18 @@ const faqSchema = {
   @media (max-width: 900px) {
     .wsv-chapter-inner { grid-template-columns: 1fr; gap: var(--sp-5); }
     .wsv-chapter--flip .wsv-chapter-fig { order: 0; }
-    .wsv-chapter-fig { aspect-ratio: 16 / 10; }
     .wsv-chapter-text { max-width: none; }
+    /* Phone and tablet: the drawing first, in the flow, then the words. */
+    .wsv-hero { display: block; min-height: 0; }
+    .wsv-hero-pic {
+      position: relative;
+      left: auto;
+      width: 150%;
+      margin-left: -3%;
+      padding-top: var(--sp-6);
+    }
+    .wsv-hero-inner { justify-content: flex-start; padding-top: var(--sp-5); }
+    .wsv-hero-copy { max-width: 620px; }
   }
   @media (max-width: 720px) {
     .wsv-hero-inner,

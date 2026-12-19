@@ -1,51 +1,78 @@
 ---
-import { FORGIVENESS_SESSIONS } from '../lib/courses/forgiveness';
+// The kit's ember stroke under the headline's italic word (.sd-underline).
+import '../styles/sound-art.css';
 
-// A small set of hero headlines. One is shown on load, picked at random in the
-// browser (the site is statically built, so the rotation has to be client-side
-// to actually change on reload). The first is the no-JS / first-paint default.
-// Each may use <em> for the oversized lyric-italic accent word.
+// The hero is a little different on every visit (Jacob, 19 Dec 2026: "each
+// time people land on the homepage it's a bit different"): one of six
+// headlines and one of four pairs of photographs, picked in the browser (the
+// site is statically built, so the choice has to be made there to change on
+// reload). The first of each is the no-JS default. Over the headline stands
+// the nearest thing on the calendar, filled in by HomeNow.astro.
+//
+// Each headline may use <em> for the oversized lyric-italic accent word; the
+// word carries the drawn sound kit's underline, which draws itself on load.
+// All six are the copy book's own openers.
 const headlines = [
-  "Some things can't be said. They can be <em>sounded.</em>",
-  'Your voice already knows <em>how.</em>',
-  'Before the words, there was a <em>sound.</em>',
-  'You were born making <em>sound.</em>',
+  "Some things can't be said. They can be <em class=\"sd-underline\">sounded.</em>",
+  'Your voice already knows <em class="sd-underline">how.</em>',
+  'Before the words, there was a <em class="sd-underline">sound.</em>',
+  'You were born making <em class="sd-underline">sound.</em>',
+  'Before you had a name, you had a <em class="sd-underline">sound.</em>',
+  'This voice was always <em class="sd-underline">yours.</em>',
 ];
 
-// While the Forgiveness Course takes registrations, a small announcement sits
-// above the eyebrow. The page is static, so the inline script below takes it
-// away once the last session has ended.
-const forgivenessUntil = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1].endsAtUtc;
+// Pairs of photographs from the retreats: the tall one under the arch, the
+// small one beside it. Real photographs only; none of them stands elsewhere on
+// the homepage. `pos` keeps a face inside the crop.
+const pictures = [
+  {
+    primary: { src: '/media/library/svh-retreat-sounding-blue.webp', pos: 'center' },
+    secondary: { src: '/media/library/svh-retreat-circle-sunset-group-jacob-central.webp', pos: 'center' },
+  },
+  {
+    primary: { src: '/media/library/svh-retreat-sounding-grey-hair-rocks.webp', pos: 'center 30%' },
+    secondary: { src: '/media/library/svh-retreat-walk-tree-sunset.jpg', pos: 'center 70%' },
+  },
+  {
+    primary: { src: '/media/library/svh-retreat-sounding-man-sweater.webp', pos: '30% 100%' },
+    secondary: { src: '/media/library/svh-retreat-sounding-kneeling.webp', pos: 'center 40%' },
+  },
+  {
+    primary: { src: '/media/library/svh-retreat-sounding-green-shirt.webp', pos: '40% 30%' },
+    secondary: { src: '/media/library/svh-retreat-tree-hug.webp', pos: 'center 60%' },
+  },
+];
 ---
 
 <header class="sd-hero">
   <div class="sd-hero-inner">
     <div class="sd-hero-text">
-      <a href="/courses/forgiveness" class="sd-hero-announce" data-forgive-until={forgivenessUntil}>
-        <span class="sd-hero-announce-tag">Registrations now open</span>
-        <span>The Forgiveness Course · 6–16 Dec</span>
-        <i class="ph-light ph-arrow-right" aria-hidden="true"></i>
-      </a>
+      <div class="sd-hero-now-slot">
+        <a class="sd-hero-now" data-now-pill href="/events"></a>
+      </div>
       <div class="sd-hero-eyebrow-row" data-anim="hero-eyebrow">
         <span class="sd-hero-eyebrow-line"></span>
         <div class="sd-eyebrow">Sound as the body's language</div>
       </div>
       <h1 class="sd-hero-head" data-anim="hero-head" data-headlines={JSON.stringify(headlines)} set:html={headlines[0]}></h1>
       <p class="sd-hero-sub" data-anim="hero-sub">
-        No one can make your sound for you. We hold the space —
-        your own voice does the rest. This is Somatic Vocal Healing.
+        Somatic Vocal Healing is giving voice to what you feel: one honest
+        tone, not singing, the sound of what’s there. A way to meet what
+        words don’t reach. We hold the space — your own voice does the rest.
       </p>
       <div class="sd-hero-cta-row" data-anim="hero-cta">
         <a href="/workshop" class="sd-btn sd-btn-primary" data-sd-price="ticket">Try a workshop — 22€</a>
         <a href="/what-is-svh" class="sd-btn sd-btn-quiet">What is this? →</a>
       </div>
     </div>
-    <div class="sd-hero-imagery" aria-hidden="true">
+    <div class="sd-hero-imagery" aria-hidden="true" data-hero-pictures={JSON.stringify(pictures)}>
       <figure class="sd-hero-img-primary" data-anim="hero-img-primary">
-        <img src="/media/library/svh-retreat-sounding-blue.webp" alt="" />
+        <img data-hero-pic="primary" alt="" />
+        <noscript><img src={pictures[0].primary.src} alt="" /></noscript>
       </figure>
       <figure class="sd-hero-img-secondary" data-anim="hero-img-secondary">
-        <img src="/media/library/svh-retreat-circle-sunset-group-jacob-central.webp" alt="" />
+        <img data-hero-pic="secondary" alt="" />
+        <noscript><img src={pictures[0].secondary.src} alt="" /></noscript>
       </figure>
       <div class="sd-hero-mark-stamp" data-anim="hero-stamp">
         <img src="/brand/symbol-orange.png" alt="" />
@@ -55,53 +82,51 @@ const forgivenessUntil = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1].e
 </header>
 
 <script is:inline>
+  // One headline and one pair of photographs per visit. Inline and
+  // synchronous, so both are decided before the first paint and before the
+  // entrance animation; a visit never draws the same pair twice in a row.
   (function () {
-    var a = document.querySelector('.sd-hero-announce[data-forgive-until]');
-    var t = a ? Date.parse(a.getAttribute('data-forgive-until') || '') : 0;
-    if (a && t && Date.now() > t) a.remove();
-  })();
-</script>
-
-<script is:inline>
-  // Pick a random hero headline on each load. Runs inline (synchronously) so it
-  // resolves before the GSAP entrance fades the headline in.
-  (function () {
-    var el = document.querySelector('[data-anim="hero-head"]');
-    if (!el) return;
-    try {
-      var list = JSON.parse(el.getAttribute('data-headlines') || '[]');
-      if (list.length > 1) el.innerHTML = list[Math.floor(Math.random() * list.length)];
-    } catch (e) {
-      /* keep the server-rendered default */
+    function pick(n, key) {
+      var i = Math.floor(Math.random() * n);
+      try {
+        var last = parseInt(localStorage.getItem(key) || '-1', 10);
+        if (n > 1 && i === last) i = (i + 1) % n;
+        localStorage.setItem(key, String(i));
+      } catch (e) {
+        /* private mode: plain chance */
+      }
+      return i;
+    }
+    var head = document.querySelector('[data-anim="hero-head"]');
+    if (head) {
+      try {
+        var list = JSON.parse(head.getAttribute('data-headlines') || '[]');
+        if (list.length > 1) head.innerHTML = list[pick(list.length, 'sd-hero-head')];
+      } catch (e) {
+        /* keep the server-rendered default */
+      }
+    }
+    var box = document.querySelector('[data-hero-pictures]');
+    if (box) {
+      var sets = [];
+      try {
+        sets = JSON.parse(box.getAttribute('data-hero-pictures') || '[]');
+      } catch (e) {
+        sets = [];
+      }
+      var set = sets[sets.length > 1 ? pick(sets.length, 'sd-hero-pic') : 0];
+      ['primary', 'secondary'].forEach(function (slot) {
+        var img = box.querySelector('[data-hero-pic="' + slot + '"]');
+        if (!img || !set || !set[slot]) return;
+        img.style.objectPosition = set[slot].pos || 'center';
+        img.src = set[slot].src;
+      });
     }
   })();
 </script>
 
 <style>
-  .sd-hero-announce {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    margin-bottom: var(--sp-5);
-    padding: 6px 14px 6px 6px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-pill);
-    background: var(--paper-soft);
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-size: 13px;
-    text-decoration: none;
-    transition: border-color 0.2s ease, background 0.2s ease;
-  }
-  .sd-hero-announce:hover { border-color: var(--ember); background: var(--paper); }
-  .sd-hero-announce-tag {
-    padding: 3px 10px;
-    border-radius: var(--r-pill);
-    background: var(--ember);
-    color: var(--paper);
-    font-size: 12px;
-    font-weight: 500;
-  }
-  .sd-hero-announce i { color: var(--ember); }
+  /* Until the script has chosen a picture (or without JavaScript, where the
+     noscript picture stands), the empty frame takes no room. */
+  .sd-hero-imagery img:not([src]) { display: none; }
 </style>

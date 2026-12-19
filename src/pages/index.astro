@@ -8,13 +8,35 @@ import Gallery from '../components/Gallery.astro';
 import LineageBlock from '../components/LineageBlock.astro';
 import RetreatBand from '../components/RetreatBand.astro';
 import SongdeckBand from '../components/SongdeckBand.astro';
-import Upcoming from '../components/Upcoming.astro';
-import ForgivenessBand from '../components/ForgivenessBand.astro';
+import HomeNow from '../components/HomeNow.astro';
+import HomeVoice from '../components/HomeVoice.astro';
 import SoundSignatures from '../components/sound/SoundSignatures.astro';
+
+// The homepage is a little different on every visit (Jacob, 19 Dec 2026): the
+// hero's headline and photographs, the two lyric lines and the participant's
+// voice are each one of several, picked in the browser, and "What's on" under
+// the hero is asked of the calendar every time. The lyric lines are the copy
+// book's own.
+const lyricBody = [
+  'Your body has been talking the whole time. Sounding is how you finally learn what it’s been saying.',
+  'Nothing is wrong with you. Something is talking.',
+  'Feelings don’t want fixing. They want hearing.',
+  'Words go single file. A tone arrives all at once.',
+  'You don’t need a good voice. You need an honest one.',
+];
+const lyricPermission = [
+  'Nobody here will ask you to scream. Soft counts. Quiet people welcome.',
+  'Volume is a dial, not a dare. Your tempo is the right tempo.',
+  'The first sound is the longest. You cannot do it wrong.',
+  'Crying is allowed. So is everything else.',
+  'Nothing here needs you to be ready. Begin where you are.',
+];
 ---
 
 <SiteLayout>
   <Hero />
+  <!-- What is coming, nearest first: asked of /api/now.json on every visit. -->
+  <HomeNow />
   <WorkBlock />
   <!-- The answer to WorkBlock's question, drawn: the page's first dark moment. -->
   <SoundSignatures
@@ -24,15 +46,14 @@ import SoundSignatures from '../components/sound/SoundSignatures.astro';
     link={{ href: '/what-is-svh#map', label: 'There is a map →' }}
     revealAttrs={{ 'data-anim': 'reveal' }}
   />
-  <LyricBreak />
+  <LyricBreak pool={lyricBody} />
   <OfferingsGrid />
-  <ForgivenessBand />
-  <LyricBreak text="Nobody here will ask you to scream. Soft counts. Quiet people welcome." />
+  <LyricBreak pool={lyricPermission} />
   <Gallery />
+  <HomeVoice />
   <LineageBlock />
   <RetreatBand />
   <SongdeckBand />
-  <Upcoming />
 </SiteLayout>
 
 <script>

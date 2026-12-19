@@ -464,10 +464,10 @@ announcement follow.
   the first order with no handover switch (`SITE_ONLY_CONFIRMATIONS` in
   `emails/confirmation.ts`, words in `confirmation-emails.ts`, previewed on
   `/admin/emails/courses`); the hourly sweep retries a failed send.
-- **Promotion**: a "Registrations now open" ribbon on its `/courses` card, the price in the
-  menu (`MarketingProduct` `forgiveness`), the homepage hero announcement and
-  `ForgivenessBand` — both static, both remove themselves in the browser once the last
-  session has ended. Migrations 0092 + 0094 put the `/events` grid card back with its dates;
+- **Promotion**: a "Registrations now open" ribbon on its `/courses` card and the price in the
+  menu (`MarketingProduct` `forgiveness`). The homepage's hero announcement and its
+  `ForgivenessBand` left the homepage on 19 Dec 2026, after the last session (see "The
+  homepage" below; the band's file is kept, unused). Migrations 0092 + 0094 put the `/events` grid card back with its dates;
   0093 seeds the launch broadcast as a draft (site list minus `in-drip`); its Drip twin is
   `docs/emails/forgiveness-course-launch.drip.html` (Drip draft broadcast 859731837).
   0095 seeds its replacement, **"Forgiveness is a paradox"** (November 2026, subject "You
@@ -606,6 +606,48 @@ picture; `showFrom` / `showUntil` (UTC) put a dated offer up and take it down by
 Its letter form posts to `/api/newsletter` with source `instagram` (tags `Newsletter` +
 `Instagram`). Tested by `npm test` (`tests/links.test.mjs`: every entry complete, each
 picture in `public/` present, no "release" / "letting go"). No click counting.
+
+## The homepage — a little different on each visit, and what's on (December 2026)
+
+Jacob, 19 Dec 2026: "It's always the same, it's always static ... each time people land on the
+homepage it's a bit different. It's also more right away displaying what's going on, like the
+upcoming CEEE session or an upcoming event or the workshop." The page is still **statically
+built**, so all of it happens in the browser.
+
+- **What's on** ([`HomeNow.astro`](src/components/HomeNow.astro), second on the page, and the
+  line over the hero's headline): filled from **`/api/now.json`**
+  ([`src/pages/api/now.json.ts`](src/pages/api/now.json.ts), 2-minute cache), which gathers
+  up to four things and says nothing about how they look. The choice is pure,
+  [`src/lib/home/now-rules.ts`](src/lib/home/now-rules.ts) (`assembleNow`, `npm test`):
+  the **featured entries of the Instagram link page** ([`src/data/links.ts`](src/data/links.ts);
+  one with `at` is a session with an hour, one without is a feature such as the India
+  retreat), the **soonest live workshop** and the **soonest masterclass** (D1), the **next
+  Saturday Sangha** (the member app), and any **retreat on the calendar** that no link
+  already leads to (one page shows once, by `pagePath`). Timed things first, soonest on top;
+  the first is the plum card with its picture, the rest are rows. **So a dated thing reaches
+  the homepage by adding it to `links.ts` as `featured`** (its `thumb` is the square picture
+  of its row), and leaves by itself at `showUntil`. Each source fails on its own: with
+  nothing to show, or no JavaScript, the section and the hero line stay hidden.
+- **Times are the visitor's** (`formatInTz`, the year left out), and each thing says how near
+  it is (`nearness`: Live now, Today, Tonight, Tomorrow, In N days up to three weeks). "Live
+  now" runs from ten minutes before the start to the end; the section repaints every minute
+  and drops what has ended. The hero line turns to the next of the first three every seven
+  seconds on a wide screen, a slow fade; on a phone and with "reduce motion" it stays on the
+  first.
+- **Per visit** (inline scripts, decided before the first paint, the last choice kept in
+  `localStorage` so the same one never comes twice in a row): the **hero's headline** (six,
+  each with the italic word under the ember stroke), the **hero's two photographs** (four
+  pairs, real photographs of people sounding, `pictures` in `Hero.astro`; the imgs carry no
+  `src` until the script sets one, a `<noscript>` holds the default pair), the **two lyric
+  lines** (`LyricBreak`'s `pool`, five copy-book lines each) and **one participant's voice**
+  ([`HomeVoice.astro`](src/components/HomeVoice.astro), from
+  [`src/data/voices.ts`](src/data/voices.ts), which `/reviews` reads too: quotes are never
+  reworded, and a new one needs the person's consent). These scripts are ES5 on purpose.
+- **Taken out**: the Forgiveness announcement in the hero and `ForgivenessBand` (both hidden
+  by script since the course's last session), and the "What's happening next" strip at the
+  foot (`Upcoming.astro`, deleted: "What's on" near the top replaces it).
+- The page's fixed dark moments stay where they were: the plum feature card among the
+  offerings and the night retreat band.
 
 ## Countries — one complete list, or people can't register
 
@@ -749,6 +791,25 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   under a deeper veil than the old dark picture needed; on a wide screen the picture is
   laid 114% wide from the right edge, so her profile stands left of the headline). The older "svhgpt" set of nine
   is on its way out: don't place one anew.
+- **`/what-is-svh` is drawn in the same hand** (18 Dec 2026, after Jacob's "check the homepage
+  and the About Somatic Vocal Healing page"): its eight "svhgpt" pictures made way for seven
+  drawings, `public/images/sound-art/svh-*-{800,1600}.webp` (originals and prompts in the
+  project's files, `site-images/set-7/`). `svh-hero` (a man, hand on his chest, one ember line)
+  stands on a **paper** hero, multiplied onto it at the left, the words in ink on the right;
+  `svh-within`, `svh-tone`, `svh-moment`, `svh-body`, `svh-space` are the five chapters. Two
+  ideas of the old set stay because Jacob asked for them ("Love this, if we could use this
+  concept in the new style"): **the child she was, sounding within the woman's chest**
+  (`svh-within`) and **the roots that go down from the seated figure to one ember**
+  (`svh-roots`, chalk on dark paper, the pinned "honest part"; its section takes the drawing's
+  own ground, `--wsv-ground`, so the sheet has no edge). How a chapter drawing blends: the
+  reveal keeps `.wsv-chapter-inner` a layer of its own (`will-change`), so a multiply on the
+  figure would find nothing under it; the figure carries the section's paper itself and the
+  img multiplies onto that (`isolation: isolate`). Each drawing is framed to its own bounds
+  (`ih` in the page's `chapters`), its edges feathered to white when the file was made. The
+  closing is night with `SoundGlow` and a `SoundLine`, no picture. `svh-share.jpg` (1200 x 630)
+  is the page's share picture and **the site's default** (`Layout.astro`). The page also names
+  the two terms in its questions, carries the copy book's one participant quote, and ends on
+  "Three ways further in" (workshop, 12-week course, practitioner training).
 - **A card for the 12-week course says what the practice is** (Jacob, 18 Dec 2026: "it doesn't
   say anything what the practice is. 12-week course of what? ... it should say what somatic
   vocal healing is ... so it right away is clear why this course is something people want to do

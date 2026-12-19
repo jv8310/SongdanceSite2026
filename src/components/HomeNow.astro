@@ -1,0 +1,416 @@
+---
+// "What's on": the nearest things at Songdance, right under the homepage's
+// hero. Jacob, 19 Dec 2026: the homepage should be "more right away
+// displaying what's going on, like the upcoming CEEE session or an upcoming
+// event or the workshop".
+//
+// The homepage is built once and stays static; this section (and the line
+// over the hero's headline, `[data-now-pill]` in Hero.astro) asks
+// /api/now.json on every visit. What stands there and in which order is
+// src/lib/home/now-rules.ts; to put a dated thing up, add a `featured` entry
+// to src/data/links.ts. Times are printed on the visitor's own clock with the
+// city (formatInTz), and the page left open keeps itself true: every minute
+// it reads the clock again, so "Tomorrow" becomes "Today" becomes "Live now"
+// and an ended session leaves.
+//
+// Nothing shows until the answer is in, and nothing at all when it fails or
+// is empty: the page under it is complete without it.
+---
+
+<section class="sd-now" id="now" data-now hidden aria-label="What's on at Songdance">
+  <div class="sd-now-inner">
+    <div class="sd-now-head">
+      <div>
+        <div class="sd-eyebrow sd-now-eyebrow"><span class="sd-now-dot" aria-hidden="true"></span>Happening at Songdance</div>
+        <h2 class="sd-section-title sd-now-title">What’s <em>on</em></h2>
+      </div>
+      <a href="/events" class="sd-link">See all events →</a>
+    </div>
+    <div class="sd-now-grid" data-now-grid></div>
+  </div>
+</section>
+
+<script>
+  import { isLiveNow, nearness, type NowItem } from '../lib/home/now-rules';
+  import { formatInTz } from '../lib/workshops/time';
+
+  const section = document.querySelector<HTMLElement>('[data-now]');
+  const grid = document.querySelector<HTMLElement>('[data-now-grid]');
+  const pill = document.querySelector<HTMLAnchorElement>('[data-now-pill]');
+
+  let tz = 'Europe/Brussels';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
+  } catch {
+    /* keep Brussels */
+  }
+
+  const esc = (s: string) =>
+    s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+  const external = (href: string) => /^https?:\/\//.test(href);
+  const linkAttrs = (href: string) => `href="${esc(href)}"${external(href) ? ' rel="noopener"' : ''}`;
+
+  // "Mon 21 Dec, 19:00 Brussels time": the year is left to the calendar page.
+  const when = (i: NowItem) => (i.startsAt ? formatInTz(i.startsAt, tz, { year: undefined }) : i.dates ?? '');
+
+  function chip(i: NowItem, now: number): string {
+    const near = nearness(i, now, tz);
+    if (!near) return '';
+    return `<span class="sd-now-chip${isLiveNow(i, now) ? ' is-live' : ''}">${esc(near)}</span>`;
+  }
+
+  function lead(i: NowItem, now: number): string {
+    const pic = i.image
+      ? `<span class="sd-now-lead-pic"${i.imageRatio ? ` style="aspect-ratio:${esc(i.imageRatio)}"` : ''}>
+           <img src="${esc(i.image)}" alt="${esc(i.imageAlt)}" decoding="async"${i.imagePosition ? ` style="object-position:${esc(i.imagePosition)}"` : ''} />
+         </span>`
+      : '';
+    return `<a class="sd-now-lead" ${linkAttrs(i.href)}>
+      ${pic}
+      <span class="sd-now-lead-body">
+        <span class="sd-now-labels">${chip(i, now)}${i.tag ? `<span class="sd-now-tag">${esc(i.tag)}</span>` : ''}</span>
+        <span class="sd-now-lead-title">${esc(i.title)}</span>
+        ${when(i) ? `<span class="sd-now-when">${esc(when(i))}</span>` : ''}
+        ${i.note ? `<span class="sd-now-note">${esc(i.note)}</span>` : ''}
+        <span class="sd-now-cta">${esc(i.cta)} <span aria-hidden="true">→</span></span>
+      </span>
+    </a>`;
+  }
+
+  function row(i: NowItem, now: number): string {
+    const pic = i.thumb
+      ? `<span class="sd-now-row-pic"><img src="${esc(i.thumb)}" alt="" loading="lazy" decoding="async"${i.imagePosition ? ` style="object-position:${esc(i.imagePosition)}"` : ''} /></span>`
+      : '';
+    return `<a class="sd-now-row" ${linkAttrs(i.href)}>
+      ${pic}
+      <span class="sd-now-row-body">
+        <span class="sd-now-labels">${chip(i, now)}${i.tag ? `<span class="sd-now-tag">${esc(i.tag)}</span>` : ''}</span>
+        <span class="sd-now-row-title">${esc(i.title)}</span>
+        ${when(i) ? `<span class="sd-now-when">${esc(when(i))}</span>` : i.note ? `<span class="sd-now-when sd-now-row-note">${esc(i.note)}</span>` : ''}
+      </span>
+      <span class="sd-now-row-arrow" aria-hidden="true">→</span>
+    </a>`;
+  }
+
+  // The line over the hero's headline: the nearest thing, in one glance. On a
+  // wide screen it turns to the next one every few seconds, a slow fade and
+  // nothing else; on a phone, and with reduced motion, it stays on the first.
+  let pillIndex = 0;
+  let pillTimer: ReturnType<typeof setInterval> | undefined;
+
+  function paintPill(i: NowItem, now: number) {
+    if (!pill) return;
+    const near = nearness(i, now, tz);
+    const label = near || i.tag || 'Coming up';
+    const text = i.startsAt ? `${i.title} · ${when(i)}` : i.title;
+    pill.href = i.href;
+    if (external(i.href)) pill.rel = 'noopener';
+    else pill.removeAttribute('rel');
+    pill.innerHTML = `<span class="sd-hero-now-chip${isLiveNow(i, now) ? ' is-live' : ''}">${esc(label)}</span><span class="sd-hero-now-text">${esc(text)}&nbsp;<span class="sd-hero-now-arrow" aria-hidden="true">→</span></span>`;
+    pill.classList.add('is-on');
+  }
+
+  function runPill(items: NowItem[]) {
+    if (!pill) return;
+    if (pillTimer) clearInterval(pillTimer);
+    const list = items.slice(0, 3);
+    if (!list.length) {
+      pill.classList.remove('is-on');
+      return;
+    }
+    pillIndex = pillIndex % list.length;
+    paintPill(list[pillIndex], Date.now());
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(max-width: 880px)').matches;
+    if (still || list.length < 2) return;
+    pillTimer = setInterval(() => {
+      if (pill.matches(':hover, :focus-visible')) return;
+      pill.classList.add('is-turning');
+      setTimeout(() => {
+        pillIndex = (pillIndex + 1) % list.length;
+        paintPill(list[pillIndex], Date.now());
+        pill.classList.remove('is-turning');
+      }, 520);
+    }, 7000);
+  }
+
+  let all: NowItem[] = [];
+  let shown = '';
+
+  function paint() {
+    if (!section || !grid) return;
+    const now = Date.now();
+    // An ended session leaves without waiting for the next visit.
+    const items = all.filter((i) => !i.endsAt || Date.parse(i.endsAt) > now);
+    if (!items.length) {
+      section.hidden = true;
+      pill?.classList.remove('is-on');
+      return;
+    }
+    const [first, ...rest] = items;
+    const html =
+      lead(first, now) + (rest.length ? `<div class="sd-now-rows">${rest.map((i) => row(i, now)).join('')}</div>` : '');
+    // Only touch the page when what it says has changed.
+    if (html !== shown) {
+      shown = html;
+      grid.innerHTML = html;
+      grid.classList.toggle('is-single', rest.length === 0);
+      runPill(items);
+    }
+    if (section.hidden) {
+      section.hidden = false;
+      requestAnimationFrame(() => section.classList.add('is-in'));
+    }
+  }
+
+  (async () => {
+    if (!section || !grid) return;
+    try {
+      const res = await fetch('/api/now.json');
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: NowItem[] };
+      all = data.items ?? [];
+      paint();
+      setInterval(paint, 60_000);
+    } catch {
+      /* the page is complete without it */
+    }
+  })();
+</script>
+
+<style is:global>
+  /* ---------- What's on (homepage) ---------- */
+  .sd-now {
+    padding: 0 var(--sp-7) var(--sp-9);
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity var(--d-breath) var(--ease), transform var(--d-breath) var(--ease);
+  }
+  .sd-now.is-in { opacity: 1; transform: none; }
+  .sd-now-inner {
+    max-width: var(--sd-max);
+    margin: 0 auto;
+    padding-top: var(--sp-7);
+    border-top: 1px solid var(--line);
+  }
+  .sd-now-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--sp-5);
+    margin-bottom: var(--sp-6);
+  }
+  .sd-now-eyebrow { display: inline-flex; align-items: center; gap: 10px; }
+  .sd-now-title { margin-bottom: 0; }
+  .sd-now-title em {
+    font-family: var(--font-lyric);
+    font-style: italic;
+    font-size: 1.08em;
+    color: var(--plum);
+  }
+  .sd-now-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ember);
+    box-shadow: 0 0 0 0 rgba(201, 96, 58, 0.5);
+    animation: sd-now-breath 3.2s var(--ease) infinite;
+  }
+  @keyframes sd-now-breath {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 96, 58, 0.45); }
+    50% { box-shadow: 0 0 0 7px rgba(201, 96, 58, 0); }
+  }
+
+  .sd-now-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: var(--sp-7);
+    align-items: stretch;
+  }
+  .sd-now-grid.is-single { grid-template-columns: minmax(0, 760px); }
+
+  /* The nearest thing: a plum card under its picture. */
+  .sd-now-lead {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--plum);
+    color: var(--paper);
+    text-decoration: none;
+    box-shadow: var(--shadow-2);
+    transition: transform var(--d-slow) var(--ease), box-shadow var(--d-slow) var(--ease);
+  }
+  .sd-now-lead:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); }
+  .sd-now-lead-pic { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--night-soft); }
+  .sd-now-lead-pic img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 1400ms var(--ease);
+  }
+  .sd-now-lead:hover .sd-now-lead-pic img { transform: scale(1.03); }
+  .sd-now-lead-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: var(--sp-6) var(--sp-6) var(--sp-6);
+    flex: 1;
+  }
+  .sd-now-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .sd-now-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px;
+    border-radius: var(--r-pill);
+    background: var(--ember-deep);
+    color: var(--paper);
+    font-family: var(--font-body);
+    font-size: 12px; font-weight: 500; letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .sd-now-chip.is-live::before {
+    content: '';
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--paper);
+    animation: sd-now-breath-light 2.4s var(--ease) infinite;
+  }
+  @keyframes sd-now-breath-light {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  .sd-now-tag {
+    font-family: var(--font-body);
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ember-deep);
+  }
+  .sd-now-lead .sd-now-tag { color: var(--ember-lift); }
+  .sd-now-lead-title {
+    font-family: var(--font-display);
+    font-size: clamp(28px, 2.7vw, 38px);
+    line-height: 1.12;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .sd-now-when {
+    font-family: var(--font-body);
+    font-size: 15px; font-weight: 500;
+    color: var(--ink);
+  }
+  .sd-now-lead .sd-now-when { color: var(--paper); font-size: 16px; }
+  .sd-now-note {
+    font-family: var(--font-body);
+    font-size: 16px; line-height: 1.55;
+    color: var(--plum-soft);
+    max-width: 52ch;
+    text-wrap: pretty;
+  }
+  .sd-now-cta {
+    margin-top: auto;
+    padding-top: var(--sp-3);
+    font-family: var(--font-body);
+    font-size: 15px; font-weight: 500;
+    color: var(--paper);
+  }
+  .sd-now-cta span { display: inline-block; transition: transform var(--d-base) var(--ease); }
+  .sd-now-lead:hover .sd-now-cta span { transform: translateX(4px); }
+
+  /* What follows it: rows with a small picture, hairlines between. */
+  .sd-now-rows { display: flex; flex-direction: column; justify-content: center; }
+  .sd-now-row {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+    gap: var(--sp-5);
+    align-items: center;
+    padding: var(--sp-5) 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .sd-now-row:first-child { border-top: 0; padding-top: 0; }
+  .sd-now-row:last-child { padding-bottom: 0; }
+  .sd-now-row-pic {
+    display: block;
+    width: 92px; aspect-ratio: 1;
+    border-radius: var(--r-md);
+    overflow: hidden;
+    background: var(--paper-deep);
+  }
+  .sd-now-row-pic img { width: 100%; height: 100%; object-fit: cover; display: block; filter: var(--sd-img-filter); }
+  .sd-now-row-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .sd-now-row-title {
+    font-family: var(--font-display);
+    font-size: 22px; line-height: 1.2;
+    letter-spacing: -0.008em;
+    transition: color var(--d-base) var(--ease);
+  }
+  .sd-now-row:hover .sd-now-row-title { color: var(--ember-deep); }
+  .sd-now-row .sd-now-when { color: var(--ink-soft); font-weight: 400; }
+  /* A thing without an hour says what it is instead, on one line. */
+  .sd-now-row-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sd-now-row-arrow {
+    color: var(--ember);
+    font-size: 18px;
+    transition: transform var(--d-base) var(--ease);
+  }
+  .sd-now-row:hover .sd-now-row-arrow { transform: translateX(4px); }
+
+  @media (max-width: 980px) {
+    .sd-now-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+  }
+  @media (max-width: 880px) {
+    .sd-now { padding: 0 var(--sp-5) var(--sp-8); }
+    .sd-now-inner { padding-top: var(--sp-6); }
+    .sd-now-head { margin-bottom: var(--sp-5); }
+    .sd-now-head .sd-link { display: none; }
+    .sd-now-lead-body { padding: var(--sp-5); }
+    .sd-now-row { grid-template-columns: 76px minmax(0, 1fr); gap: var(--sp-4); }
+    .sd-now-row-pic { width: 76px; }
+    .sd-now-row-arrow { display: none; }
+    .sd-now-row-title { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sd-now { transition: none; transform: none; }
+    .sd-now-dot, .sd-now-chip.is-live::before { animation: none; }
+    .sd-now-lead, .sd-now-lead-pic img { transition: none; }
+  }
+
+  /* ---------- The line over the hero's headline ---------- */
+  .sd-hero-now-slot { min-height: 36px; margin-bottom: var(--sp-5); }
+  .sd-hero-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px 10px;
+    max-width: 100%;
+    padding: 6px 14px 6px 6px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    line-height: 1.35;
+    text-decoration: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--d-slow) var(--ease), border-color var(--d-base) var(--ease), background var(--d-base) var(--ease);
+  }
+  .sd-hero-now.is-on { opacity: 1; visibility: visible; }
+  .sd-hero-now.is-turning { opacity: 0; }
+  .sd-hero-now:hover { border-color: var(--ember); background: var(--paper); }
+  .sd-hero-now-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    background: var(--ember-deep);
+    color: var(--paper);
+    font-size: 12px; font-weight: 500;
+    white-space: nowrap;
+  }
+  .sd-hero-now-chip.is-live::before {
+    content: '';
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--paper);
+    animation: sd-now-breath-light 2.4s var(--ease) infinite;
+  }
+  .sd-hero-now-text { min-width: 0; text-wrap: balance; }
+  .sd-hero-now-arrow { color: var(--ember); }
+  @media (prefers-reduced-motion: reduce) {
+    .sd-hero-now { transition: none; }
+    .sd-hero-now-chip.is-live::before { animation: none; }
+  }
+</style>
