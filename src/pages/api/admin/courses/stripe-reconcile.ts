@@ -32,10 +32,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
       subDays: 120,
       cap: 100,
     });
-    const msg =
-      r.installments > 0
-        ? `Synced from Stripe — recorded ${r.installments} installment(s) across ${r.subscriptions} plan(s).`
-        : 'Synced from Stripe — nothing new to record (every plan is already up to date).';
+    const parts: string[] = [];
+    if (r.installments > 0) {
+      parts.push(`recorded ${r.installments} installment(s) across ${r.subscriptions} plan(s)`);
+    }
+    if (r.countsRepaired > 0) {
+      parts.push(`put ${r.countsRepaired} plan(s) counted more often than Stripe charged back to Stripe's count`);
+    }
+    const msg = parts.length
+      ? `Synced from Stripe — ${parts.join('; ')}.`
+      : 'Synced from Stripe — nothing new to record (every plan is already up to date).';
     return redirect(returnTo, { flash: 'cancel_ok', msg });
   } catch (err) {
     return redirect(returnTo, {

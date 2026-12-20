@@ -8,17 +8,20 @@
 // (src/lib/payments/stripe-reconcile.ts) call it, so recognition converges
 // no matter which path sees the money first.
 //
-// Idempotency is keyed on the Stripe invoice id: we log a
-// `course.installment.recorded` event with the invoice id as `external_id`
-// the first time, and every later caller for the same invoice becomes a
-// no-op. That guard is what makes the webhook and the reconcile safe to both
-// run against the same charge.
+// Idempotency is keyed on the Stripe invoice id: a
+// `course.installment.recorded` event with the invoice id as `external_id` is
+// inserted FIRST, as a claim (INSERT OR IGNORE on its unique index), and only
+// the caller whose insert landed bumps the count. That guard is what makes the
+// webhook's two paths and the reconcile safe to run against the same charge,
+// also at the same moment (installment-claim.ts).
 
+import { getCourseRegistrationById, type CourseRegistration } from './db';
 import {
-  getCourseRegistrationById,
-  type CourseRegistration,
-  recordInstallmentPaid,
-} from './db';
+  bumpInstallmentWithinPlan,
+  claimInstallmentInvoice,
+  markInvoiceNotCounted,
+  releaseInstallmentInvoice,
+} from './installment-claim';
 import { effectiveTotal } from './installment-forecast';
 import { closePlanAtGateway } from './installment-cancel';
 import { logEvent } from '../registrations/db';
@@ -90,12 +93,11 @@ async function stopSubscriptionAtPeriodEnd(
   }
 }
 
-// Dedup-on-invoice-id wrapper around recordInstallmentPaid. Both `invoice.paid`
-// and the `checkout.session.completed` subscription backstop (and now the
-// hourly reconcile) can land on the same first invoice; we log a
-// `course.installment.recorded` event with the Stripe invoice id as
-// `external_id` so the second caller becomes a no-op. Returns true if this call
-// actually bumped the count.
+// Record one Stripe invoice as one installment, once. Both `invoice.paid` and
+// the `checkout.session.completed` subscription backstop (and the hourly
+// reconcile) can land on the same first invoice, often in the same second; the
+// claim on the invoice id makes every caller but the first a no-op. Returns
+// true if this call actually bumped the count.
 export async function recordCourseInvoiceIfNew(
   env: StripeCourseFulfillEnv,
   courseReg: CourseRegistration,
@@ -107,36 +109,39 @@ export async function recordCourseInvoiceIfNew(
   amountPaid?: number | null,
 ): Promise<boolean> {
   if (amountPaid === 0 && courseReg.installments_total === 0) return false;
-  const already = await env.DB
-    .prepare(
-      `SELECT 1 AS one FROM events
-        WHERE kind = 'course.installment.recorded'
-          AND external_id = ?`,
-    )
-    .bind(invoiceId)
-    .first<{ one: number }>();
-  if (already) return false;
+
+  // Take the invoice first; only the call whose claim lands goes on. A check
+  // followed by a write let checkout.session.completed and invoice.paid, which
+  // Stripe sends within the same second, both count the first charge (C-662,
+  // installment-claim.ts).
+  const claimPayload = {
+    course_registration_id: courseReg.id,
+    invoice_id: invoiceId,
+    payment_intent: paymentIntent,
+    amount_paid: amountPaid ?? null,
+  };
+  if (!(await claimInstallmentInvoice(env.DB, invoiceId, claimPayload))) return false;
 
   // Every installment of a fixed plan is already recorded: this invoice is the
   // remainder of a final period Stripe billed short, or a charge made by hand
-  // in Stripe (installment-schedule.ts, countsAsInstallment). Remember it, so no
-  // later caller records it either, but never count it as installment N+1.
-  if (!countsAsInstallment(courseReg)) {
-    await logEvent(env.DB, {
-      registration_id: null,
-      kind: 'course.installment.recorded',
-      source: 'system',
-      external_id: invoiceId,
-      payload: {
-        course_registration_id: courseReg.id,
-        invoice_id: invoiceId,
-        payment_intent: paymentIntent,
-        amount_paid: amountPaid ?? null,
-        counted: false,
-        reason: 'beyond_plan',
-        installments_paid: courseReg.installments_paid,
-        installments_total: courseReg.installments_total,
-      },
+  // in Stripe (installment-schedule.ts, countsAsInstallment). The claim stays,
+  // so no later caller records it either, but it is never counted as
+  // installment N+1. The bump below makes the same test in its own statement.
+  let bumped = false;
+  if (countsAsInstallment(courseReg)) {
+    try {
+      bumped = await bumpInstallmentWithinPlan(env.DB, courseReg.id, paymentIntent);
+    } catch (err) {
+      await releaseInstallmentInvoice(env.DB, invoiceId);
+      throw err;
+    }
+  }
+  if (!bumped) {
+    await markInvoiceNotCounted(env.DB, invoiceId, {
+      ...claimPayload,
+      reason: 'beyond_plan',
+      installments_paid: courseReg.installments_paid,
+      installments_total: courseReg.installments_total,
     });
     await logEvent(env.DB, {
       registration_id: null,
@@ -161,18 +166,6 @@ export async function recordCourseInvoiceIfNew(
   const closedBefore =
     !wasFirstPayment &&
     (courseReg.status === 'refunded' || courseReg.status === 'cancelled');
-  await recordInstallmentPaid(env.DB, courseReg.id, paymentIntent);
-  await logEvent(env.DB, {
-    registration_id: null,
-    kind: 'course.installment.recorded',
-    source: 'system',
-    external_id: invoiceId,
-    payload: {
-      course_registration_id: courseReg.id,
-      invoice_id: invoiceId,
-      payment_intent: paymentIntent,
-    },
-  });
   if (wasFirstPayment) {
     await pushPaidCourseRegistrationToDrip(env, courseReg.id);
     // Internal SD-ORDER notification (idempotent; never blocks fulfilment).
