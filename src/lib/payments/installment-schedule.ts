@@ -139,3 +139,84 @@ export function countsAsInstallment(row: {
   if (row.installments_total === 0) return true;
   return row.installments_paid < Math.max(1, row.installments_total);
 }
+
+// ── A plan counted more often than Stripe charged it (December 2026) ──
+//
+// C-662 (3 × €156) read 3 of 3 after two charges: the first was counted twice,
+// by checkout.session.completed and invoice.paid racing on the same invoice
+// (stripe-fulfill.ts, installment-claim.ts). The recorder can no longer do
+// that, but rows it already did it to need their count put back, and, because
+// reaching the total made the recorder tell Stripe to end the subscription at
+// the period's end, their stop moved back onto the boundary after the last
+// installment, or the charges still owed are never taken.
+
+export type CountRepairInput = {
+  installmentsPaid: number;
+  installmentsTotal: number; // the plan as sold
+  subStatus: string;
+  // amount_paid of every invoice Stripe reports paid on the subscription.
+  paidInvoiceAmounts: number[];
+  // The plan was settled in one payment outside the subscription
+  // (payoff.ts): its count is the full plan whatever the subscription took.
+  paidOff: boolean;
+};
+
+export type CountRepairDecision =
+  | { action: 'ok'; reason: string }
+  // Put installments_paid back to what Stripe charged.
+  | { action: 'lower'; to: number }
+  // Counted more than charged, but not something to change unattended.
+  | { action: 'leave'; reason: string; charged: number };
+
+export function decideCountRepair(s: CountRepairInput): CountRepairDecision {
+  if (s.installmentsTotal <= 1) return { action: 'ok', reason: 'not a plan' };
+  // What Stripe took, one per paid invoice with money on it, never more than
+  // the plan's length (a short final period and its remainder are two invoices
+  // for one installment; see countsAsInstallment).
+  const charged = Math.min(
+    s.paidInvoiceAmounts.filter((a) => a > 0).length,
+    s.installmentsTotal,
+  );
+  if (s.installmentsPaid <= charged) return { action: 'ok', reason: 'matches Stripe' };
+  if (s.paidOff) return { action: 'ok', reason: 'paid off in one payment' };
+  // A subscription that has ended can take nothing more; correcting the count
+  // would only change what the pages say is owed. A person decides that.
+  if (s.subStatus === 'canceled' || s.subStatus === 'incomplete_expired') {
+    return { action: 'leave', reason: 'subscription ended', charged };
+  }
+  // Never down to 0: a row with no paid invoice at all is not this bug.
+  if (charged === 0) return { action: 'leave', reason: 'no paid invoice', charged };
+  return { action: 'lower', to: charged };
+}
+
+export type ReopenInput = {
+  subStatus: string;
+  cancelAtPeriodEnd: boolean;
+  anchorUnix: number | null;
+  installmentsPaid: number; // after the count repair
+  effectiveTotal: number;
+  // Our recorder set cancel_at_period_end on this subscription because the
+  // plan read complete (the `course-plan-complete-<sub>` event). A flag set by
+  // hand in the Stripe dashboard is never taken off.
+  stoppedByRecorder: boolean;
+  nowUnix: number;
+};
+
+export type ReopenDecision =
+  | { action: 'none'; reason: string }
+  // Take cancel_at_period_end off and set cancel_at to `at`.
+  | { action: 'reopen'; at: number }
+  | { action: 'leave'; reason: string };
+
+export function decideReopenStop(s: ReopenInput): ReopenDecision {
+  if (s.subStatus === 'canceled' || s.subStatus === 'incomplete_expired') {
+    return { action: 'none', reason: 'subscription ended' };
+  }
+  if (!s.cancelAtPeriodEnd) return { action: 'none', reason: 'no period-end stop' };
+  if (s.installmentsPaid >= s.effectiveTotal) return { action: 'none', reason: 'fully charged' };
+  if (!s.stoppedByRecorder) return { action: 'leave', reason: 'stop not set by the recorder' };
+  if (!s.anchorUnix) return { action: 'leave', reason: 'no billing anchor' };
+  const at = addMonthsUnix(s.anchorUnix, s.effectiveTotal);
+  if (at <= s.nowUnix + 60) return { action: 'none', reason: 'boundary already passed' };
+  return { action: 'reopen', at };
+}

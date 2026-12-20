@@ -3216,6 +3216,26 @@ it is logged with `counted: false` and `course.installment.beyond_plan`, so
 `course.installment.count_capped` event each). The audit lists such a charge as
 **charge past the plan** and nets it against the short cycle it completes.
 
+**One invoice is one installment, claimed before it is counted** (December 2026,
+C-662). Stripe sends `checkout.session.completed` and `invoice.paid` for a plan's
+first charge in the same second, and the checkout handler backstops that same
+invoice. The recorder used to check for its `course.installment.recorded` event,
+bump, then write the event, so both deliveries could pass the check and bump: C-662
+(3 × €156) read 2 of 3 after one charge and 3 of 3 after two, and reaching the total
+made the recorder set `cancel_at_period_end`, so the third charge would never have
+been taken. Now the event is inserted first as the claim (`INSERT OR IGNORE`,
+[`installment-claim.ts`](src/lib/courses/installment-claim.ts)) and the bump refuses
+to pass the plan in its own statement. **A fourth reconcile pass repairs rows already
+counted twice**: a Stripe plan with more `installments_paid` than counted claims is
+read against Stripe's paid invoices once per count; the count goes back to what
+Stripe charged (`decideCountRepair`; never on a paid-off plan, an ended subscription
+or below 1), and when the recorder's own period-end stop is on it
+(`course-plan-complete-<sub>`), the flag comes off and `cancel_at` goes back to the
+boundary after the last installment (`decideReopenStop`). Logged as
+`course.installment.count_repaired` / `course.subscription.stop_reopened`; a
+mismatch it leaves is `course.installment.count_mismatch`. Tests:
+`tests/installment-claim.test.mjs`.
+
 **Audit** (`/admin/courses/future-revenue` → **🔎 Audit plans**,
 [`src/lib/payments/stripe-audit.ts`](src/lib/payments/stripe-audit.ts)):
 read-only, checks every Stripe plan against Stripe's own paid invoices and

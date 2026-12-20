@@ -739,9 +739,9 @@ export function createExports(manifest: unknown) {
     ctx.waitUntil(
       reconcileStripeCourseOrders(env)
         .then((r) => {
-          if (r.subscriptions || r.installments) {
+          if (r.subscriptions || r.installments || r.countsRepaired) {
             console.log(
-              `[stripe/reconcile] subs=${r.subscriptions} installments=${r.installments}`,
+              `[stripe/reconcile] subs=${r.subscriptions} installments=${r.installments} counts_repaired=${r.countsRepaired}`,
             );
           }
         })
