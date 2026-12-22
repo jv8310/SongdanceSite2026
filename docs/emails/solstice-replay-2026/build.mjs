@@ -314,7 +314,7 @@ ${REPLAY}
 ${communityText('Why the circle matters')}
 
 
-${plain(c.passHead).toUpperCase()}
+${plain(c.passHead).replace(/\.$/, "").toUpperCase()}
 
 ${plain(c.passIntro)}
 
