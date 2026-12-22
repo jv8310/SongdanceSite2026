@@ -1,0 +1,51 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 150 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.
+
+If you could not be there, or want to go back to it: the replay is in the Songdance app, free, as part of the same end-of-year gift.
+
+
+WHAT THE EVENING HELD
+
+1. A mantra in its original form
+Vandana Sharma sang the Purnamadah mantra from the Upanishads the way it is sung in India, and then told us what it says: the outer world is complete, the inner world is complete. From the complete comes the complete. Take anything from the complete, and what remains is complete. Om, peace, peace, peace.
+
+2. The sound of what stands in between
+Not everyone feels complete inside, and the world around us does not look complete. So we did not skip over that. We sounded the small truth that stands between us and that big one, and gave it our full acknowledgment.
+
+3. A new mantra, in English
+Born at the piano, there and then, so we understand every word of it. We sang it together, and set an intention for the year that is turning.
+
+The mantra we sang: "I am part of this completeness. All my parts belong to the whole."
+
+The replay is on the session’s own page in the Songdance app, on the web or on your phone. Sign in with your email address (no account yet? This makes one, free).
+
+Watch the replay:
+https://circle.songdance.co/event/mty-evt-106753055
+
+
+IF YOU WANT TO GO FURTHER
+
+At the end of the evening I shared the ways in. Here they are again.
+
+THE 12-WEEK COURSE, 20% OFF
+
+Somatic Vocal Healing is giving voice to what you feel: not singing, not words, one honest tone, the sound of what is there. It meets what words do not reach. In twelve weeks you learn to use it on your own, for the rest of your life: six classes and six deepening classes with manuals, and a live Q&A every week. Start on any day; the materials stay yours. As thanks for the solstice, this link takes 20% off:
+https://songdance.co/courses/12-week?discount=20&utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=1-everyone_text&{{prefill}}#register
+
+SACRED REMEMBRANCE: RISHIKESH, 23 FEBRUARY TO 1 MARCH 2027
+
+Vandana, who sang the mantra on Monday, is taking a small circle to India in February. Seven days in Rishikesh with Vandana and Selestine Overholser: a house on the Ganga that is ours alone, a Ganga Aarti of our own, then three days in a living ashram. Fourteen places, from $2,222 per person. Registration closes on 11 January 2027.
+
+See the journey:
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=1-everyone_text
+
+With love,
+Jacob
+
+P.S. For those who want to hold space for others with this practice, as a coach, a therapist or a teacher: the same 20% applies to the certification course, nine months to learn to guide it:
+https://songdance.co/courses/certification?discount=20&utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=1-everyone_text&{{prefill}}
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium
