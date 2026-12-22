@@ -607,6 +607,17 @@ Its letter form posts to `/api/newsletter` with source `instagram` (tags `Newsle
 `Instagram`). Tested by `npm test` (`tests/links.test.mjs`: every entry complete, each
 picture in `public/` present, no "release" / "letting go"). No click counting.
 
+**The member app on it, and `songdance.co/app`** (Jacob, 22 Dec 2026: a link to the app that
+"depending on the device visiting shows the right link to the right store", to refer to in
+posts). An entry with `app: true` is drawn as its own card with the store of the phone in the
+hand (App Store on an iPhone, Google Play on Android, both and the web on a computer; the page
+sends `Vary: User-Agent`). **`/app`** ([`app.astro`](src/pages/app.astro)) is the short address:
+a phone gets a 302 to its store, anything else a small page with both stores and
+circle.songdance.co; an iPad that calls itself a Mac is sent on in the browser by its touch
+screen. The store addresses and the device rule are one file,
+[`src/lib/app-stores.ts`](src/lib/app-stores.ts) (App Store id from the app's `eas.json`
+`ascAppId`, Play package `co.songdance.app`).
+
 ## The homepage — a little different on each visit, and what's on (December 2026)
 
 Jacob, 19 Dec 2026: "It's always the same, it's always static ... each time people land on the
