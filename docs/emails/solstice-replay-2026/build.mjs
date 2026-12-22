@@ -228,6 +228,115 @@ const PASS_HOLDS = [
 ];
 const PASS_HOLDS_TEXT = PASS_HOLDS.map(([, t, b], i) => `${i + 1}. ${t.replace(/&amp;/g, '&')}\n${b.replace(/&amp;/g, '&')}`).join('\n\n');
 
+
+// ---- the community: said once, in the emails to students (Jacob, 22 Dec: "Highlight the community as an important aspect") ----
+const COMMUNITY = [
+  'This work was never meant to be done alone. Sounding with people who know it, hearing someone else&rsquo;s tone and finding your own in it, being witnessed and witnessing: that is what the circle gives. Monday reminded me how much.',
+  'The live sessions are where this circle meets: the same faces month after month, people from the 12 weeks, the certification course and CEEE, from many countries. Between sessions, the CiRCLE in the app keeps us together, where we share what came up in practice. The live pass is your seat in those sessions.',
+];
+const community = (head) => row(h2(head) + COMMUNITY.map((t, i) => p(t, i === COMMUNITY.length - 1)).join(''), '40px 44px 0');
+const communityText = (head) => `${head.toUpperCase()}\n\n${COMMUNITY.map((t) => t.replace(/&rsquo;/g, '\u2019')).join('\n\n')}`;
+
+// ---- 2: one email for CEEE 2025, one for former students (Jacob, 22 Dec: "Is this for the people of 2025 or 2026?") ----
+const COME_BACK = {
+  '2-ceee-2025': {
+    name: 'Solstice replay · CEEE 2025, not in CEEE 2026, no live sessions now: the live pass (Dec 2026)',
+    subject: 'A new way back into the circle',
+    preheader: 'You joined CEEE in 2025. The solstice replay, and a new, flexible way to reconnect with the community.',
+    eyebrow: 'CEEE 2025&nbsp;&middot; the circle',
+    h1: `A new way back<br>${em('into the circle.')}`,
+    hello: 'You joined CEEE in 2025, and on Monday, more than 180 of us met again on the solstice. I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.',
+    next: 'And there is now a new, flexible way for you to reconnect with the community.',
+    passHead: `From CEEE ${em('to the live pass.')}`,
+    passIntro: 'When you joined CEEE in 2025, it was a year, from January to December. Life does not always fit a year. So from January, CEEE becomes the live pass: more flexible, more affordable, and it holds more.',
+    certLine: 'Did the certification course, and not certified yet?',
+  },
+  '2b-former-students': {
+    name: 'Solstice replay · former 12-week and certification students, not CEEE, no live sessions now: the live pass (Dec 2026)',
+    subject: 'Come back into the circle',
+    preheader: 'The solstice replay, and a flexible way to be part of the community again: the live pass, from one month to a year.',
+    eyebrow: 'For the Somatic Vocal Healing circle',
+    h1: `Come back<br>${em('into the circle.')}`,
+    hello: 'You walked the 12 weeks or the certification course with us, and its live sessions are behind you now. On Monday, more than 180 of us met on the solstice, and I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.',
+    next: 'And there is now a flexible way for you to be part of the community again, without starting a new course.',
+    passHead: `The live ${em('pass.')}`,
+    passIntro: 'The live sessions of your course had an end. The live pass carries them on, for as long as you want, from one month to a whole year. It is also what CEEE, our year of monthly sessions, becomes from January: more flexible, more affordable, and it holds more.',
+    certLine: 'Did the certification course, and not certified yet?',
+  },
+};
+const comeBack = (key) => {
+  const c = COME_BACK[key];
+  const plain = (t) => t.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&rsquo;/g, '\u2019');
+  return {
+    key,
+    name: c.name,
+    subject: c.subject,
+    preheader: c.preheader,
+    rows: (k) => [
+      painted(REPLAY),
+      row(eyebrow(c.eyebrow) + h1(c.h1) + p(HELLO) + p(c.hello) + p(c.next, true), '46px 44px 8px'),
+      row(h2(`What the solstice ${em('held.')}`) + marked(HELD) + `<div style="height:22px;"></div>` + button(REPLAY, 'Watch the replay', true), '40px 44px 0'),
+      night(MANTRA, 'The mantra we sang'),
+      community(`Why the circle ${em('matters.')}`),
+      row(h2(c.passHead) + p(c.passIntro) + marked(PASS_HOLDS), '40px 44px 0'),
+      offer({
+        tag: 'The live pass&nbsp;&middot; from January',
+        head: `Join again. Sound again. ${paleEm('Dive again.')}`,
+        body: 'Choose 1, 3, 6 or 12 months, or the monthly. Everything happens in the Songdance app, where your courses already are, and the course materials you have stay yours whatever you choose.',
+        href: pass(k, 'offer'),
+        cta: 'Choose your pass',
+        note: 'Your address is in the link, so the page shows your own dates.',
+      }),
+      row(
+        p(`${b(c.certLine)} The live pass can keep your window to apply open as well: tick &ldquo;Extend my certification window&rdquo; on ${a(passExtend(k, 'cert'), 'the pass page')}.`, true),
+        '30px 44px 0',
+      ),
+      indiaPanel(k, INDIA_INTRO),
+      signoff(''),
+    ],
+    text: (k) => `${HELLO}
+
+${c.hello}
+
+${c.next}
+
+
+WHAT THE SOLSTICE HELD
+
+${HELD_TEXT}
+
+The mantra we sang: ${MANTRA_TEXT}
+
+Watch the replay:
+${REPLAY}
+
+
+${communityText('Why the circle matters')}
+
+
+${plain(c.passHead).toUpperCase()}
+
+${plain(c.passIntro)}
+
+${PASS_HOLDS_TEXT}
+
+Join again. Sound again. Dive again. Choose 1, 3, 6 or 12 months, or the monthly. Everything happens in the Songdance app, where your courses already are, and the course materials you have stay yours whatever you choose.
+
+Choose your pass:
+${passText(k)}
+
+${c.certLine} The live pass can keep your window to apply open as well: tick "Extend my certification window" on the pass page:
+${passExtendText(k)}
+
+${indiaPanelText(k, INDIA_INTRO_TEXT)}
+
+With love,
+Jacob
+
+${TEXT_FOOT}`,
+  };
+};
+
 // =====================================================================
 const emails = [
   // ---------------------------------------------- 1 everyone else
@@ -240,9 +349,9 @@ const emails = [
       painted(REPLAY),
       row(
         eyebrow('The solstice&nbsp;&middot; the replay') +
-          h1(`More than 150 of us,<br>${em('on the longest night.')}`) +
+          h1(`More than 180 of us,<br>${em('on the longest night.')}`) +
           p(HELLO) +
-          p('On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 150 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.') +
+          p('On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 180 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.') +
           p(`If you could not be there, or want to go back to it: ${b('the replay is in the Songdance app')}, free, as part of the same end-of-year gift.`, true),
         '46px 44px 8px',
       ),
@@ -270,7 +379,7 @@ const emails = [
     ],
     text: (k) => `${HELLO}
 
-On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 150 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.
+On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 180 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.
 
 If you could not be there, or want to go back to it: the replay is in the Songdance app, free, as part of the same end-of-year gift.
 
@@ -307,83 +416,8 @@ ${certText(k)}
 ${TEXT_FOOT}`,
   },
 
-  // ------------------------------- 2 CEEE 2025 and former students
-  {
-    key: '2-come-back',
-    name: 'Solstice replay · CEEE 2025 and former SVH students with no live sessions now: the live pass (Dec 2026)',
-    subject: 'CEEE has a new shape',
-    preheader: 'The solstice replay, and the live pass: every weekly Q&A, the monthly deepening session and the new Saturday Sangha, for 1 to 12 months.',
-    rows: (k) => [
-      painted(REPLAY),
-      row(
-        eyebrow('For the Somatic Vocal Healing circle') +
-          h1(`CEEE has<br>${em('a new shape.')}`) +
-          p(HELLO) +
-          p('On Monday, more than 150 of us met on the solstice, and I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.') +
-          p('And I want to tell you what comes next, because it is made for you.', true),
-        '46px 44px 8px',
-      ),
-      row(h2(`What the solstice ${em('held.')}`) + marked(HELD) + `<div style="height:22px;"></div>` + button(REPLAY, 'Watch the replay', true), '40px 44px 0'),
-      night(MANTRA, 'The mantra we sang'),
-      row(
-        h2(`From CEEE ${em('to the live pass.')}`) +
-          p('CEEE, Continued Exploration, Education and Exchange, was a year, from January to December, joined once a year. Life does not always fit a year. So from January it becomes the live pass, and it is more flexible, more affordable, and it holds more.') +
-          marked(PASS_HOLDS),
-        '40px 44px 0',
-      ),
-      offer({
-        tag: 'The live pass&nbsp;&middot; from January',
-        head: `Join again. Sound again. ${paleEm('Dive again.')}`,
-        body: 'Choose 1, 3, 6 or 12 months, or the monthly. Everything happens in the Songdance app, where your courses already are, and the course materials you have stay yours whatever you choose.',
-        href: pass(k, 'offer'),
-        cta: 'Choose your pass',
-        note: 'Your address is in the link, so the page shows your own dates.',
-      }),
-      row(
-        p(`${b('Did the certification course, and not certified yet?')} The live pass can keep your window to apply open as well: tick &ldquo;Extend my certification window&rdquo; on ${a(passExtend(k, 'cert'), 'the pass page')}.`, true),
-        '30px 44px 0',
-      ),
-      indiaPanel(k, INDIA_INTRO),
-      signoff(''),
-    ],
-    text: (k) => `${HELLO}
-
-On Monday, more than 150 of us met on the solstice, and I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.
-
-And I want to tell you what comes next, because it is made for you.
-
-
-WHAT THE SOLSTICE HELD
-
-${HELD_TEXT}
-
-The mantra we sang: ${MANTRA_TEXT}
-
-Watch the replay:
-${REPLAY}
-
-
-FROM CEEE TO THE LIVE PASS
-
-CEEE, Continued Exploration, Education and Exchange, was a year, from January to December, joined once a year. Life does not always fit a year. So from January it becomes the live pass, and it is more flexible, more affordable, and it holds more.
-
-${PASS_HOLDS_TEXT}
-
-Join again. Sound again. Dive again. Choose 1, 3, 6 or 12 months, or the monthly. Everything happens in the Songdance app, where your courses already are, and the course materials you have stay yours whatever you choose.
-
-Choose your pass:
-${passText(k)}
-
-Did the certification course, and not certified yet? The live pass can keep your window to apply open as well: tick "Extend my certification window" on the pass page:
-${passExtendText(k)}
-
-${indiaPanelText(k, INDIA_INTRO_TEXT)}
-
-With love,
-Jacob
-
-${TEXT_FOOT}`,
-  },
+  comeBack('2-ceee-2025'),
+  comeBack('2b-former-students'),
 
   // ----------------------------------------------- 3 CEEE 2026 renewal
   {
@@ -397,12 +431,13 @@ ${TEXT_FOOT}`,
         eyebrow('CEEE 2026&nbsp;&middot; the circle') +
           h1(`Thank you<br>${em('for this year.')}`) +
           p(HELLO) +
-          p('On Monday we closed CEEE 2026 with its twelfth session, on the solstice. The circle was wider than ever, more than 150 people, and it was you, the ones who came every month, who held it. Thank you for this year.') +
+          p('On Monday we closed CEEE 2026 with its twelfth session, on the solstice. The circle was wider than ever, more than 180 people, and it was you, the ones who came every month, who held it. Thank you for this year.') +
           p(`The replay is in the app. ${b('Your 2026 replays stay yours')}, whatever you choose next.`, true),
         '46px 44px 8px',
       ),
       row(h2(`What the solstice ${em('held.')}`) + marked(HELD) + `<div style="height:22px;"></div>` + button(REPLAY, 'Watch the replay', true), '40px 44px 0'),
       night(MANTRA, 'The mantra we sang'),
+      community(`What this circle ${em('is.')}`),
       row(
         h2(`How CEEE ${em('goes on.')}`) +
           p(`Your CEEE year, its weekly Q&amp;As and its monthly deepening sessions, ends on ${b('31 December')}. From January, CEEE goes on as the live pass. Everything you had is in it, there is more, and it costs less:`) +
@@ -426,7 +461,7 @@ ${TEXT_FOOT}`,
     ],
     text: (k) => `${HELLO}
 
-On Monday we closed CEEE 2026 with its twelfth session, on the solstice. The circle was wider than ever, more than 150 people, and it was you, the ones who came every month, who held it. Thank you for this year.
+On Monday we closed CEEE 2026 with its twelfth session, on the solstice. The circle was wider than ever, more than 180 people, and it was you, the ones who came every month, who held it. Thank you for this year.
 
 The replay is in the app. Your 2026 replays stay yours, whatever you choose next.
 
@@ -439,6 +474,9 @@ The mantra we sang: ${MANTRA_TEXT}
 
 Watch the replay:
 ${REPLAY}
+
+
+${communityText('What this circle is')}
 
 
 HOW CEEE GOES ON
@@ -477,7 +515,7 @@ ${TEXT_FOOT}`,
         eyebrow('The solstice&nbsp;&middot; the replay') +
           h1(`The replay<br>${em('is in the app.')}`) +
           p(HELLO) +
-          p('On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 150 people, many sounding for the first time. Thank you for being part of it, there or in spirit.') +
+          p('On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 180 people, many sounding for the first time. Thank you for being part of it, there or in spirit.') +
           p('The replay is on the session&rsquo;s page in the app.', true),
         '46px 44px 8px',
       ),
@@ -489,7 +527,7 @@ ${TEXT_FOOT}`,
     ],
     text: (k) => `${HELLO}
 
-On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 150 people, many sounding for the first time. Thank you for being part of it, there or in spirit.
+On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 180 people, many sounding for the first time. Thank you for being part of it, there or in spirit.
 
 The replay is on the session's page in the app.
 
@@ -510,6 +548,90 @@ Jacob
 
 P.S. Do your course's live sessions end on 31 December? A live pass carries them on: a Q&A every week, the monthly deepening session and Karen's new Saturday Sangha, for 1 to 12 months.
 ${passText(k)}
+
+${TEXT_FOOT}`,
+  },
+
+  // ----------------------------------------------- 5 the people who came
+  {
+    key: '5-joined',
+    name: 'Solstice follow-up · everyone who pressed Join in the app, not CEEE 2026, no live sessions now (Dec 2026)',
+    subject: 'Thank you for being there',
+    preheader: 'You were in the circle on the solstice. The replay, the mantra we sang, and where to go from here.',
+    rows: (k) => [
+      painted(REPLAY),
+      row(
+        eyebrow('The solstice&nbsp;&middot; you were there') +
+          h1(`Thank you<br>${em('for being there.')}`) +
+          p(HELLO) +
+          p('On Monday you were one of more than 180 people in one circle, on the longest night, from all over the world. Many of you sounded with us for the first time. Thank you for coming, for sounding, and for staying with what came up.') +
+          p(`If you want to go back to it, or hear the mantra again: ${b('the replay is in the Songdance app')}, on the same page where you pressed Join.`, true),
+        '46px 44px 8px',
+      ),
+      row(h2(`What we ${em('held together.')}`) + marked(HELD) + `<div style="height:22px;"></div>` + button(REPLAY, 'Watch the replay', true), '40px 44px 0'),
+      night(MANTRA, 'The mantra we sang'),
+      row(
+        h2(`The circle ${em('goes on.')}`) +
+          p('What you felt on Monday, sounding with so many others, is what our circle is made of, every month. This work was never meant to be done alone: hearing someone else&rsquo;s tone and finding your own in it, being witnessed and witnessing.') +
+          p('Here are two ways to stay in it.', true),
+        '40px 44px 0',
+      ),
+      offer({
+        tag: 'New to the practice&nbsp;&middot; the 12-week course, 20% off',
+        head: `Learn to hear what ${paleEm('your body is saying.')}`,
+        body: 'Somatic Vocal Healing is giving voice to what you feel: not singing, not words, one honest tone, the sound of what is there. In twelve weeks you learn to use it on your own, for the rest of your life: six classes and six deepening classes with manuals, and a live Q&amp;A every week with the others on the course. Start on any day; the materials stay yours. As thanks for the solstice, this link takes 20% off.',
+        href: twelve(k, 'offer'),
+        cta: 'See the 12-week course',
+        note: 'The 20% is in the link: your price shows on the page.',
+      }),
+      offer({
+        tag: 'Already know the practice&nbsp;&middot; the live pass',
+        head: `Come back ${paleEm('every month.')}`,
+        body: 'A live Q&amp;A every week, a deepening session like Monday&rsquo;s every month, and Karen Evans&rsquo; new Saturday Sangha, for 1, 3, 6 or 12 months, or a monthly you can stop at any time. It is what CEEE becomes from January.',
+        href: pass(k, 'offer'),
+        cta: 'Choose your pass',
+        note: 'Your address is in the link, so the page shows your own dates.',
+      }),
+      indiaPanel(k, 'Vandana, who sang the mantra with us, is taking a small circle to India in February.'),
+      signoff(''),
+    ],
+    text: (k) => `${HELLO}
+
+On Monday you were one of more than 180 people in one circle, on the longest night, from all over the world. Many of you sounded with us for the first time. Thank you for coming, for sounding, and for staying with what came up.
+
+If you want to go back to it, or hear the mantra again: the replay is in the Songdance app, on the same page where you pressed Join.
+
+
+WHAT WE HELD TOGETHER
+
+${HELD_TEXT}
+
+The mantra we sang: ${MANTRA_TEXT}
+
+Watch the replay:
+${REPLAY}
+
+
+THE CIRCLE GOES ON
+
+What you felt on Monday, sounding with so many others, is what our circle is made of, every month. This work was never meant to be done alone: hearing someone else\u2019s tone and finding your own in it, being witnessed and witnessing.
+
+Here are two ways to stay in it.
+
+NEW TO THE PRACTICE: THE 12-WEEK COURSE, 20% OFF
+
+Somatic Vocal Healing is giving voice to what you feel: not singing, not words, one honest tone, the sound of what is there. In twelve weeks you learn to use it on your own, for the rest of your life: six classes and six deepening classes with manuals, and a live Q&A every week with the others on the course. Start on any day; the materials stay yours. As thanks for the solstice, this link takes 20% off:
+${twelveText(k)}
+
+ALREADY KNOW THE PRACTICE: THE LIVE PASS
+
+A live Q&A every week, a deepening session like Monday\u2019s every month, and Karen Evans\u2019 new Saturday Sangha, for 1, 3, 6 or 12 months, or a monthly you can stop at any time. It is what CEEE becomes from January:
+${passText(k)}
+
+${indiaPanelText(k, 'Vandana, who sang the mantra with us, is taking a small circle to India in February.')}
+
+With love,
+Jacob
 
 ${TEXT_FOOT}`,
   },

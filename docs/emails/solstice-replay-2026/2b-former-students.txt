@@ -1,8 +1,8 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-On Monday, more than 150 of us met on the solstice, and I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.
+You walked the 12 weeks or the certification course with us, and its live sessions are behind you now. On Monday, more than 180 of us met on the solstice, and I saw faces I had missed for a while. If you were there: thank you for coming back into the circle. If you were not: the replay is in the app for you.
 
-And I want to tell you what comes next, because it is made for you.
+And there is now a flexible way for you to be part of the community again, without starting a new course.
 
 
 WHAT THE SOLSTICE HELD
@@ -22,9 +22,16 @@ Watch the replay:
 https://circle.songdance.co/event/mty-evt-106753055
 
 
-FROM CEEE TO THE LIVE PASS
+WHY THE CIRCLE MATTERS
 
-CEEE, Continued Exploration, Education and Exchange, was a year, from January to December, joined once a year. Life does not always fit a year. So from January it becomes the live pass, and it is more flexible, more affordable, and it holds more.
+This work was never meant to be done alone. Sounding with people who know it, hearing someone else’s tone and finding your own in it, being witnessed and witnessing: that is what the circle gives. Monday reminded me how much.
+
+The live sessions are where this circle meets: the same faces month after month, people from the 12 weeks, the certification course and CEEE, from many countries. Between sessions, the CiRCLE in the app keeps us together, where we share what came up in practice. The live pass is your seat in those sessions.
+
+
+THE LIVE PASS.
+
+The live sessions of your course had an end. The live pass carries them on, for as long as you want, from one month to a whole year. It is also what CEEE, our year of monthly sessions, becomes from January: more flexible, more affordable, and it holds more.
 
 1. A live Q&A every week
 With me or with Karen Evans, on different days and at different hours, so one of them fits your week. Bring your questions, your sound, what came up in your practice.
@@ -41,17 +48,17 @@ A pass for 1, 3, 6 or 12 months, or a monthly you can stop at any time. The long
 Join again. Sound again. Dive again. Choose 1, 3, 6 or 12 months, or the monthly. Everything happens in the Songdance app, where your courses already are, and the course materials you have stay yours whatever you choose.
 
 Choose your pass:
-https://songdance.co/courses/live-pass?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2-come-back_text&{{prefill}}
+https://songdance.co/courses/live-pass?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2b-former-students_text&{{prefill}}
 
 Did the certification course, and not certified yet? The live pass can keep your window to apply open as well: tick "Extend my certification window" on the pass page:
-https://songdance.co/courses/live-pass?extend=1&utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2-come-back_text&{{prefill}}
+https://songdance.co/courses/live-pass?extend=1&utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2b-former-students_text&{{prefill}}
 
 SACRED REMEMBRANCE: RISHIKESH, 23 FEBRUARY TO 1 MARCH 2027
 
 Vandana is taking a small circle to India in February. Seven days in Rishikesh with Vandana and Selestine Overholser: a house on the Ganga that is ours alone, a Ganga Aarti of our own, then three days in a living ashram. Fourteen places, from $2,222 per person. Registration closes on 11 January 2027.
 
 See the journey:
-https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2-come-back_text
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=solstice_replay_2026&utm_content=2b-former-students_text
 
 With love,
 Jacob

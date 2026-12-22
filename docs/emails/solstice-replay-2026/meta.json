@@ -6,10 +6,16 @@
     "preheader": "Two hours of mantra and sounding with Vandana Sharma, in the Songdance app. And three ways further in."
   },
   {
-    "key": "2-come-back",
-    "name": "Solstice replay · CEEE 2025 and former SVH students with no live sessions now: the live pass (Dec 2026)",
-    "subject": "CEEE has a new shape",
-    "preheader": "The solstice replay, and the live pass: every weekly Q&A, the monthly deepening session and the new Saturday Sangha, for 1 to 12 months."
+    "key": "2-ceee-2025",
+    "name": "Solstice replay · CEEE 2025, not in CEEE 2026, no live sessions now: the live pass (Dec 2026)",
+    "subject": "A new way back into the circle",
+    "preheader": "You joined CEEE in 2025. The solstice replay, and a new, flexible way to reconnect with the community."
+  },
+  {
+    "key": "2b-former-students",
+    "name": "Solstice replay · former 12-week and certification students, not CEEE, no live sessions now: the live pass (Dec 2026)",
+    "subject": "Come back into the circle",
+    "preheader": "The solstice replay, and a flexible way to be part of the community again: the live pass, from one month to a year."
   },
   {
     "key": "3-ceee-2026",
@@ -22,5 +28,11 @@
     "name": "Solstice replay · everyone with live sessions now (Dec 2026)",
     "subject": "The solstice replay is in the app",
     "preheader": "Two hours of mantra and sounding with Vandana Sharma, on the longest night."
+  },
+  {
+    "key": "5-joined",
+    "name": "Solstice follow-up · everyone who pressed Join in the app, not CEEE 2026, no live sessions now (Dec 2026)",
+    "subject": "Thank you for being there",
+    "preheader": "You were in the circle on the solstice. The replay, the mantra we sang, and where to go from here."
   }
 ]

@@ -1,6 +1,6 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 150 people, many sounding for the first time. Thank you for being part of it, there or in spirit.
+On Monday our last deepening session of the year fell on the solstice, and the circle was wider than ever: more than 180 people, many sounding for the first time. Thank you for being part of it, there or in spirit.
 
 The replay is on the session's page in the app.
 

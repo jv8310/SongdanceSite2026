@@ -1,6 +1,6 @@
 Hello {{ subscriber.first_name | default: "there" }},
 
-On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 150 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.
+On Monday, for the first time, I opened our monthly deepening session to everyone on this list. More than 180 of you came, from all over the world, many sounding with us for the first time. Thank you. It moved me to see so many faces in one circle.
 
 If you could not be there, or want to go back to it: the replay is in the Songdance app, free, as part of the same end-of-year gift.
 
