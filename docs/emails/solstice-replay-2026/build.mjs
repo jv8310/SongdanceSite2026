@@ -128,6 +128,7 @@ a{color:#A14826;text-decoration:none;}
 .h2{font-size:27px!important;}
 .lyric{font-size:27px!important;}
 .offer-h{font-size:29px!important;}
+.india-h{font-size:38px!important;}
 .num{width:44px!important;font-size:30px!important;}
 .clock{display:block!important;width:auto!important;padding:10px 0!important;}
 .face{display:block!important;width:auto!important;padding:0 0 18px!important;}
@@ -205,16 +206,31 @@ const HOW_REPLAY_TEXT =
   'The replay is on the session\u2019s own page in the Songdance app, on the web or on your phone. Sign in with your email address (no account yet? This makes one, free).';
 
 // ---- the India journey, a panel in every email ----
+// Jacob, 22 Dec 2026: one large picture, three smaller ones beneath it, and a large "India
+// Retreat" title. Real photographs only (Vandana's brief). Each file already has the shape it is
+// shown in (3:2, then 3:4; Vandana's is trimmed a little), so a mail program that ignores
+// object-fit still shows a tidy row.
+const INDIA_BIG = ['bhagvatam-house.webp', 'The house on the Ganga in Rishikesh, yellow walls among palm trees'];
+const INDIA_SMALL = [
+  ['aarti-flame.webp', 'A lamp held out over the Ganga during the evening aarti'],
+  ['vandana-harmonium.webp', 'Vandana Sharma at her harmonium'],
+  ['flower-bowl.webp', 'A bowl of marigolds on a terrace above the Ganga'],
+];
+const indiaPic = (k, [file, alt], w, ratio, more = '') =>
+  `<a href="${india(k, 'panel')}" style="display:block;"><img src="${IMG}${file}" width="${w}" alt="${alt}" style="display:block;width:100%;height:auto;aspect-ratio:${ratio};object-fit:cover;background-color:#4A3848;${more}"></a>`;
 const indiaPanel = (k, intro) =>
   row(
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF5EA;border:1px solid #E2D5C1;border-radius:4px;"><tr><td style="padding:0;"><a href="${india(k, 'panel')}" style="display:block;"><img src="${IMG}ganga-dusk.webp" width="600" alt="The Ganga at dusk, seen from a terrace above Rishikesh" style="display:block;width:100%;height:200px;object-fit:cover;object-position:center 35%;border-radius:4px 4px 0 0;background-color:#4A3848;"></a></td></tr><tr><td style="padding:26px 28px 30px;">${label('Sacred Remembrance&nbsp;&middot; Rishikesh&nbsp;&middot; 23&nbsp;Feb &ndash; 1&nbsp;March 2027', 12)}<p style="${C}font-weight:500;font-size:25px;line-height:1.35;color:#2A1B2A;margin:0 0 12px;">To where the mantra comes from.</p><p style="${F}font-size:15px;line-height:1.7;color:#4A3848;margin:0 0 22px;">${intro} Seven days in Rishikesh with Vandana and Selestine Overholser: a house on the Ganga that is ours alone, a Ganga Aarti of our own, then three days in a living ashram. Fourteen places, from $2,222 per person. Registration closes on 11&nbsp;January 2027.</p>${button(india(k, 'panel'), 'See the journey', true)}</td></tr></table>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF5EA;border:1px solid #E2D5C1;border-radius:4px;"><tr><td style="padding:0;">${indiaPic(k, INDIA_BIG, 510, '3/2', 'border-radius:4px 4px 0 0;')}</td></tr><tr><td style="padding:6px 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>${INDIA_SMALL.map(
+      (pic, i) => `<td width="33%" style="width:33.33%;vertical-align:top;padding:0 ${[4, 2, 0][i]}px 0 ${[0, 2, 4][i]}px;">${indiaPic(k, pic, 166, '3/4')}</td>`,
+    ).join('')}</tr></table></td></tr><tr><td style="padding:30px 28px 32px;">${label('Sacred Remembrance&nbsp;&middot; Rishikesh', 10)}<h2 class="india-h" style="${S}font-weight:400;font-size:46px;line-height:1.08;color:#2A1B2A;margin:0 0 10px;">${em('India')} Retreat</h2><p style="${S}font-size:20px;line-height:1.35;color:#2A1B2A;margin:0 0 14px;">23&nbsp;February &ndash; 1&nbsp;March&nbsp;2027</p><p style="${C}font-weight:500;font-size:24px;line-height:1.35;color:#4A3848;margin:0 0 12px;">To where the mantra comes from.</p><p style="${F}font-size:15px;line-height:1.7;color:#4A3848;margin:0 0 24px;">${intro} Seven days in Rishikesh with Vandana and Selestine Overholser: a house on the Ganga that is ours alone, a Ganga Aarti of our own, then three days in a living ashram. Fourteen places, from $2,222 per person. Registration closes on 11&nbsp;January&nbsp;2027.</p>${button(india(k, 'panel'), 'See the India retreat', true)}</td></tr></table>`,
     '36px 44px 0',
   );
-const indiaPanelText = (k, intro) => `SACRED REMEMBRANCE: RISHIKESH, 23 FEBRUARY TO 1 MARCH 2027
+const indiaPanelText = (k, intro) => `INDIA RETREAT
+Sacred Remembrance: Rishikesh, 23 February to 1 March 2027
 
 ${intro} Seven days in Rishikesh with Vandana and Selestine Overholser: a house on the Ganga that is ours alone, a Ganga Aarti of our own, then three days in a living ashram. Fourteen places, from $2,222 per person. Registration closes on 11 January 2027.
 
-See the journey:
+See the India retreat:
 ${indiaText(k)}`;
 const INDIA_INTRO = 'Vandana is taking a small circle to India in February.';
 const INDIA_INTRO_TEXT = INDIA_INTRO;
