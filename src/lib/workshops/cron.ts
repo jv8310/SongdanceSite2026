@@ -32,6 +32,7 @@ import {
 } from './db';
 import { sendEmail, sendEmailBatch, type BatchEmailInput } from './resend';
 import { findRebook } from './rebook';
+import { findTimeChange, listTimeChangeRecipients, timeChangeNoticeType } from './time-change';
 import { recordEmailSendStmt } from '../email/sends';
 import {
   abandonedEmail1,
@@ -51,6 +52,7 @@ import {
   noShowEmail2,
   noShowEmail3,
   reminderEmail,
+  timeChangedEmail,
   MARKETING_FROM_DEFAULT,
   MARKETING_REPLY_TO_DEFAULT,
   type EmailContent,
@@ -387,6 +389,7 @@ type PendingReminder = {
   to: string;
   dueType: string;
   content: EmailContent;
+  emailType?: string; // what email_sends records it as, when that isn't the claim
 };
 
 // Reminders are transactional and fan out to a whole workshop's roster the
@@ -442,7 +445,7 @@ async function flushReminders(env: CronEnv, pending: PendingReminder[], result: 
       .map((p, idx) =>
         recordEmailSendStmt(env.DB, {
           resendId: ids[idx] ?? null,
-          type: p.dueType,
+          type: p.emailType ?? p.dueType,
           to: p.to,
           subject: p.content.subject,
           registrationId: p.registrationId,
@@ -548,6 +551,46 @@ export async function sendLiveNowReminders(
   }
 
   return { ok: true, sent };
+}
+
+// ── "A new time" (admin button) ─────────────────────────────────────────────
+// Tell everyone with a seat that this session starts at another time, each with
+// their own link to another date. Claimed per person and per new time, through
+// the reminders' own flush: a failed chunk gives its claims back, so pressing
+// again reaches exactly the people it missed.
+export async function sendTimeChangedNotice(
+  env: CronEnv,
+  workshopId: number,
+  now = Date.now(),
+): Promise<{ ok: boolean; sent: number; failed: number }> {
+  const none = { ok: false, sent: 0, failed: 0 };
+  if (!env.RESEND_API_KEY) return none;
+  const w = await env.DB
+    .prepare(`SELECT * FROM workshops WHERE id = ? AND deleted = 0 AND is_replay = 0 AND status = 'published'`)
+    .bind(workshopId)
+    .first<Workshop>();
+  if (!w || new Date(w.starts_at_utc).getTime() <= now) return none;
+
+  const change = await findTimeChange(env.DB, w);
+  const roster = await listTimeChangeRecipients<WorkshopRegistration>(env.DB, w, change);
+  const pending = roster.map((reg): PendingReminder => {
+    const ctx = emailCtx(env, reg, w);
+    return {
+      registrationId: reg.id,
+      to: reg.email,
+      dueType: timeChangeNoticeType(w.starts_at_utc),
+      emailType: 'time_changed',
+      content: timeChangedEmail({
+        ...ctx,
+        oldWhenLocal: change ? formatInTz(change.from, reg.timezone || w.display_tz) : null,
+        // Opens the page with its list of other dates unfolded.
+        changeUrl: `${ctx.joinUrl}#ws-change`,
+      }),
+    };
+  });
+  const result = { remindersSent: 0 } as CronResult;
+  await flushReminders(env, pending, result);
+  return { ok: true, sent: result.remindersSent, failed: pending.length - result.remindersSent };
 }
 
 // ── Abandoned checkouts ─────────────────────────────────────────────────────

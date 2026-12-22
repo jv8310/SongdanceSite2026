@@ -250,6 +250,37 @@ export function dateChangedEmail(ctx: WorkshopEmailCtx): EmailContent {
   };
 }
 
+// ── The session itself moved to another time ──────────────────────────────
+// Sent by the admin's "Tell everyone about the new time" (sendTimeChangedNotice)
+// when we changed the hour of a session people already hold a seat on. The new
+// time first, then the way to another date for whoever it does not suit, and
+// the replay either way. Transactional: it is about their own booking.
+export function timeChangedEmail(ctx: WorkshopEmailCtx & { oldWhenLocal?: string | null; changeUrl: string }): EmailContent {
+  const extras: ButtonLink[] = [];
+  if (ctx.googleCalUrl) extras.push({ label: 'Add to Google Calendar', href: ctx.googleCalUrl });
+  if (ctx.icsUrl) extras.push({ label: 'Apple / Outlook (.ics)', href: ctx.icsUrl });
+  const html = shell({
+    preheader: `Now ${ctx.whenLocal}. Your place is kept.`,
+    heading: 'A new time',
+    bodyHtml: `<p style="margin:0 0 14px;">${greeting(ctx.name)}</p>
+      <p style="margin:0 0 14px;">We have changed the starting time of the <strong>${escapeHtml(ctx.workshopTitle)}</strong> you are registered for. It now takes place on:</p>
+      <p style="margin:0 0 4px;font-size:18px;color:${PALETTE.ink};"><strong>${escapeHtml(ctx.whenLocal)}</strong></p>
+      ${ctx.oldWhenLocal ? `<p style="margin:0;font-size:14px;color:${PALETTE.soft};">It was ${escapeHtml(ctx.oldWhenLocal)}.</p>` : ''}
+      <p style="margin:18px 0 0;"><strong>If this time works for you</strong>, there is nothing you need to do. Your place is kept and your personal page already shows the new time. Only your calendar entry is out of date: the links at the bottom add the right one.</p>
+      <p style="margin:14px 0 0;"><strong>If it doesn't</strong>, you can <a href="${ctx.changeUrl}" style="color:${PALETTE.ember};">choose another date</a>. Your place moves with you, at no extra cost.</p>
+      <p style="margin:14px 0 0;">And whatever you choose, you get the replay. It will be on your personal page after the session.</p>
+      <p style="margin:14px 0 0;">I'm sorry for the change, and I hope to see you there.</p>
+      <p style="margin:14px 0 0;">Jacob</p>`,
+    cta: { label: 'Choose another date', href: ctx.changeUrl },
+    extras: [{ label: 'Open my page', href: ctx.joinUrl }, ...extras],
+  });
+  return {
+    subject: `A new time for the ${ctx.workshopTitle}`,
+    html,
+    text: `${textGreeting(ctx.name)}\n\nWe have changed the starting time of the ${ctx.workshopTitle} you are registered for. It now takes place on:\n\n${ctx.whenLocal}${ctx.oldWhenLocal ? `\n(It was ${ctx.oldWhenLocal}.)` : ''}\n\nIf this time works for you, there is nothing you need to do. Your place is kept and your personal page already shows the new time. Only your calendar entry is out of date; you can add the right one from your page:\n${ctx.joinUrl}\n\nIf it doesn't, you can choose another date. Your place moves with you, at no extra cost:\n${ctx.changeUrl}\n\nAnd whatever you choose, you get the replay. It will be on your personal page after the session.\n\nI'm sorry for the change, and I hope to see you there.\n\nJacob`,
+  };
+}
+
 // ── Reminders ──────────────────────────────────────────────────────────────
 const REMINDER_LEAD: Record<string, string> = {
   reminder_7d: 'in one week',
