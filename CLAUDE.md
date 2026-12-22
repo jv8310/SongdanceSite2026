@@ -331,6 +331,17 @@ app. Read 120 days ahead (`APP_SESSION_HORIZON_DAYS`), so one weekly repeating
 event works. Deploy order: the app first (an older app answers "not deployed
 yet" and the workshops sync as before).
 
+**A session's time follows its calendar event** (22 Dec 2026, [`time-change.ts`](src/lib/workshops/time-change.ts)):
+the sync used to skip every event it knew, so a masterclass moved in Google Calendar kept its
+old hour on the site. Now a live session still ahead takes the event's new start and end (nothing
+else of it), and the flash names how many moved. **A move emails nobody.** On
+`/admin/workshops/<id>`, "Tell everyone about the new time" sends **"A new time for the …"**
+(`timeChangedEmail`, transactional, previewed on `/admin/emails`): the new time on each person's
+clock, their own link to another date (`/workshop/success?t=…#ws-change`, which opens the list),
+and that they get the replay either way. One email per person per new time (claim
+`time_changed:<start>`), through the reminders' flush; whoever registered after the move is left
+out. A start changed by hand in Details is noted the same way (event `workshop.time_changed`).
+
 ## Private sessions — booked from "Boekingen" on the calendar (November 2026)
 
 `/sessions` sells one-to-one sessions with Jacob on Zoom. Logic in

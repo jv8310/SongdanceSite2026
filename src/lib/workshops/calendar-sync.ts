@@ -9,7 +9,9 @@
 // about new event types.
 //
 // Idempotency: each created workshop is keyed on the Google event id, so an
-// event that already exists is skipped (never re-created or overwritten).
+// event that already exists is never re-created. Its time does follow the
+// calendar: a session still ahead whose event was moved takes the event's start
+// and end, and nothing else of it changes.
 //
 // Live sessions in the member app (syncAppSessions, below) come from the same
 // calendar: the app names the titles it wants ("SVH Q&A") and decides what each
@@ -24,6 +26,7 @@ import {
 } from './db';
 import { findEventsByTitle } from './google-calendar';
 import type { GoogleCalConfig } from './google-calendar';
+import { followCalendarTime } from './time-change';
 import { askApp, type AppCalendarMissing, type AppCalendarSessionIn, type AppCalendarSessionOut } from '../admin/app-access';
 
 export type SyncMapping = {
@@ -77,20 +80,23 @@ export type SyncCreated = {
   startsAtUtc: string;
 };
 export type SyncSkipped = { summary: string; startsAtUtc: string | null; reason: string };
-export type SyncResult = { created: SyncCreated[]; skipped: SyncSkipped[] };
+export type SyncMoved = { id: number; title: string; from: string; to: string };
+export type SyncResult = { created: SyncCreated[]; moved: SyncMoved[]; skipped: SyncSkipped[] };
 
 function addMinutesIso(iso: string, minutes: number): string {
   return new Date(new Date(iso).getTime() + minutes * 60000).toISOString();
 }
 
 // Run the sync for every mapping. Newly-found events become published
-// workshops; events that already exist (by Google event id) are skipped.
+// workshops; events that already exist (by Google event id) only pass on a new
+// time, and are skipped otherwise.
 export async function syncMappedEvents(
   db: D1Database,
   cfg: GoogleCalConfig,
   status: 'draft' | 'published' = 'published',
 ): Promise<SyncResult> {
   const created: SyncCreated[] = [];
+  const moved: SyncMoved[] = [];
   const skipped: SyncSkipped[] = [];
 
   for (const m of SYNC_MAPPINGS) {
@@ -104,7 +110,13 @@ export async function syncMappedEvents(
         continue;
       }
       if (await googleEventExists(db, ev.id)) {
-        skipped.push({ summary: ev.summary, startsAtUtc: ev.startUtc, reason: 'already synced' });
+        const move = await followCalendarTime(db, {
+          googleEventId: ev.id,
+          startUtc: ev.startUtc,
+          endUtc: ev.endUtc ?? addMinutesIso(ev.startUtc, m.defaultDurationMin),
+        });
+        if (move) moved.push(move);
+        else skipped.push({ summary: ev.summary, startsAtUtc: ev.startUtc, reason: 'already synced' });
         continue;
       }
       if (!product) {
@@ -128,7 +140,7 @@ export async function syncMappedEvents(
     }
   }
 
-  return { created, skipped };
+  return { created, moved, skipped };
 }
 
 // ── Live sessions in the member app ─────────────────────────────────────────

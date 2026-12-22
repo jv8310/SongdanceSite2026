@@ -8,7 +8,7 @@ export const prerender = false;
 
 // POST → finds the hard-coded calendar event types (SVH Workshop / SVH
 // Masterclass) on the connected Google Calendar and publishes any new ones as
-// workshops. Events already synced are skipped. Then hands the titles the
+// workshops. An event already synced only passes on a new time. Then hands the titles the
 // member app asks for (SVH Q&A) to the app, which makes them live sessions
 // (lib/workshops/calendar-sync.ts → syncAppSessions); the workshops never wait
 // on the app, and an app that does not answer only adds a line to the flash.
@@ -55,6 +55,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       kind: 'workshop.calendar.sync',
       payload: {
         created: result.created.length,
+        moved: result.moved,
         skipped: result.skipped.length,
         app: { ...n, missing: app.missing.length, error: app.error },
       },
@@ -63,6 +64,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const q = new URLSearchParams({
       flash: 'cal_synced',
       created: String(result.created.length),
+      moved: String(result.moved.length),
       skipped: String(result.skipped.length),
     });
     if (app.error) q.set('app_error', '1');

@@ -66,12 +66,16 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   downsell_2: 'Downsell · 2',
 };
 
+// A "new time" notice is claimed per new start ("time_changed:2026-12-30T19:00").
+const isTimeChange = (type: string) => type.startsWith('time_changed:');
+
 export function notificationLabel(type: string): string {
+  if (isTimeChange(type)) return 'New time';
   return NOTIFICATION_LABELS[type] ?? type;
 }
 
 export function notificationKind(type: string): EmailKind {
-  return TRANSACTIONAL_TYPES.has(type) ? 'transactional' : 'marketing';
+  return isTimeChange(type) || TRANSACTIONAL_TYPES.has(type) ? 'transactional' : 'marketing';
 }
 
 // ── Person shape ────────────────────────────────────────────────────────────

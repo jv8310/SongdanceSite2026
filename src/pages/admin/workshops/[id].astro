@@ -10,6 +10,7 @@ import {
 } from '../../../lib/workshops/db';
 import { formatMoney } from '../../../lib/workshops/currency';
 import { formatInTz } from '../../../lib/workshops/time';
+import { findTimeChange, listTimeChangeRecipients } from '../../../lib/workshops/time-change';
 
 export const prerender = false;
 
@@ -29,7 +30,14 @@ const ticketProduct = workshop.main_product_id ? await getProductById(env.DB, wo
 const bumpProduct = workshop.bump_product_id ? await getProductById(env.DB, workshop.bump_product_id) : null;
 const regs = await listRegistrationsForWorkshop(env.DB, workshop.id);
 
+// "Tell everyone about the new time": open when a move was noted, folded away
+// otherwise (a session moved before moves were noted can still be announced).
+const ahead = !workshop.is_replay && workshop.status === 'published' && new Date(workshop.starts_at_utc).getTime() > Date.now();
+const timeChange = ahead ? await findTimeChange(env.DB, workshop) : null;
+const toTell = ahead ? (await listTimeChangeRecipients(env.DB, workshop, timeChange)).length : 0;
+
 const flash = Astro.url.searchParams.get('flash');
+const timeSentMatch = flash?.match(/^time_sent_(\d+)_(\d+)$/);
 const liveSentMatch = flash?.match(/^live_sent_(\d+)$/);
 const flashText =
   flash === 'saved' ? 'Workshop saved.'
@@ -39,6 +47,8 @@ const flashText =
   : flash === 'briefing_sent' ? 'SD-BRIEFING sent to the internal recipients.'
   : flash === 'briefing_error' ? 'Couldn’t send the SD-BRIEFING — check the logs.'
   : liveSentMatch ? `“We’re live now” sent to ${liveSentMatch[1]} registrant${liveSentMatch[1] === '1' ? '' : 's'} — each with their join link.`
+  : timeSentMatch ? `New time emailed to ${timeSentMatch[1]} registrant${timeSentMatch[1] === '1' ? '' : 's'}.${timeSentMatch[2] !== '0' ? ` ${timeSentMatch[2]} could not be sent — press the button again to reach them.` : ''}`
+  : flash === 'time_error' ? 'The new time was not emailed: the session is not published and ahead, its time changed since you opened this page, or email is not set up. Check the time below and try again.'
   : flash === 'live_error' ? 'Couldn’t send the “We’re live now” email — check the logs.'
   : null;
 // Email change: `email_changed_<drip outcome>[_resent]` (see changeRegistrantEmail).
@@ -57,7 +67,8 @@ const emailFlash = emailMatch
   : flash === 'email_same' ? 'That is already this registrant’s address — nothing changed.'
   : flash === 'email_error' ? 'Couldn’t change the email — registration not found.'
   : null;
-const flashErr = flash === 'resend_error' || flash === 'briefing_error' || flash === 'live_error'
+const flashErr = flash === 'resend_error' || flash === 'briefing_error' || flash === 'live_error' || flash === 'time_error'
+  || (!!timeSentMatch && timeSentMatch[2] !== '0')
   || flash === 'email_taken' || flash === 'email_invalid' || flash === 'email_error'
   || emailMatch?.[1] === 'error';
 
@@ -105,6 +116,28 @@ const STATUS_LABEL: Record<string, string> = { draft: 'Draft', published: 'Publi
     </header>
 
     {(flashText ?? emailFlash) && <div class={`adm-flash ${flashErr ? 'adm-flash--err' : 'adm-flash--ok'}`}>{flashText ?? emailFlash}</div>}
+
+    {ahead && (
+      <details class="adm-section" open={!!timeChange && toTell > 0}>
+        <summary><strong>Tell everyone about the new time</strong></summary>
+        <p>
+          This session starts on <strong>{formatInTz(workshop.starts_at_utc, workshop.display_tz)}</strong>.
+          {timeChange && <> It was {formatInTz(timeChange.from, workshop.display_tz)}.</>}
+        </p>
+        <p>
+          The email names the new time on each person's own clock, says their place is kept, links to
+          their page to choose another date, and says they get the replay either way.
+          <a href="/admin/emails">Preview it under Emails</a>.
+        </p>
+        {toTell > 0 ? (
+          <form method="POST" action="/api/admin/workshops/time-changed" class="adm-inline-form">
+            <input type="hidden" name="workshop_id" value={workshop.id} />
+            <input type="hidden" name="starts_at_utc" value={workshop.starts_at_utc} />
+            <button type="submit" class="adm-btn adm-btn--solid" onclick={`return confirm('Email the new time (${formatInTz(workshop.starts_at_utc, workshop.display_tz)}) to ${toTell} registrant${toTell === 1 ? '' : 's'}?')`}>Email {toTell} registrant{toTell === 1 ? '' : 's'}</button>
+          </form>
+        ) : <p>Nobody left to tell.</p>}
+      </details>
+    )}
 
     <section class="adm-section">
       <h2>Details</h2>
