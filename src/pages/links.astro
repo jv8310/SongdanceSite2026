@@ -4,6 +4,7 @@ import SiteMenu from '../components/SiteMenu.astro';
 import { currentBioLinks } from '../data/links';
 import { edgeTimezone } from '../lib/geo';
 import { formatInTz } from '../lib/workshops/time';
+import { APP_STORE_URL, APP_WEB_URL, GOOGLE_PLAY_URL, appPlatform } from '../lib/app-stores';
 
 export const prerender = false;
 
@@ -17,11 +18,19 @@ const links = currentBioLinks(new Date()).map((l) => ({
   when: l.at ? formatInTz(l.at, tz) : '',
   external: /^https?:\/\//.test(l.href),
 }));
-const featured = links.filter((l) => l.featured);
-const rows = links.filter((l) => !l.featured);
+const featured = links.filter((l) => l.featured && !l.app);
+const apps = links.filter((l) => l.app);
+const rows = links.filter((l) => !l.featured && !l.app);
+
+// The app card shows the store of the phone in the hand; a computer gets both.
+const platform = appPlatform(Astro.request.headers.get('user-agent'));
+const showIos = platform !== 'android';
+const showAndroid = platform !== 'ios';
 
 // Short-lived: a dated entry must not linger in a cache after it came down.
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
+// The app card differs per device.
+Astro.response.headers.set('Vary', 'User-Agent');
 ---
 
 <Layout
@@ -69,6 +78,38 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
         </section>
       )}
 
+      {apps.map((l) => (
+        <section class="lk-app" aria-label={l.title}>
+          <div class="lk-app-head">
+            {l.image && <img class="lk-app-icon" src={l.image} alt={l.imageAlt ?? ''} width="56" height="56" />}
+            <div class="lk-app-text">
+              {l.tag && <span class="lk-tag">{l.tag}</span>}
+              <span class="lk-app-title">{l.title}</span>
+              <span class="lk-note">{l.note}</span>
+            </div>
+          </div>
+          <div class="lk-app-stores">
+            {showIos && (
+              <a class="lk-store" href={APP_STORE_URL} rel="noopener" data-lk-store="ios">
+                <i class="ph-light ph-apple-logo" aria-hidden="true"></i>
+                <span><small>Download on the</small>App Store</span>
+              </a>
+            )}
+            {showAndroid && (
+              <a class="lk-store" href={GOOGLE_PLAY_URL} rel="noopener" data-lk-store="android">
+                <i class="ph-light ph-google-play-logo" aria-hidden="true"></i>
+                <span><small>Get it on</small>Google Play</span>
+              </a>
+            )}
+          </div>
+          {platform === 'other' && (
+            <p class="lk-app-web" data-lk-app-web>
+              On a computer? <a href={APP_WEB_URL} rel="noopener">Open it in your browser</a>
+            </p>
+          )}
+        </section>
+      ))}
+
       <ul class="lk-list">
         {rows.map((l) => (
           <li>
@@ -108,6 +149,17 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     </main>
   </div>
 </Layout>
+
+<script is:inline>
+  // An iPad on iPadOS 13 and later tells the server it is a Mac: show it the
+  // App Store only.
+  (function () {
+    if (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1) {
+      var hide = document.querySelectorAll('[data-lk-store="android"], [data-lk-app-web]');
+      for (var i = 0; i < hide.length; i++) hide[i].hidden = true;
+    }
+  })();
+</script>
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-lk-news]');
@@ -289,6 +341,88 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     font-size: var(--t-body-sm);
     line-height: 1.45;
     color: var(--ink-soft);
+  }
+
+  /* The app: its own card, the store of the phone in the hand. */
+  .lk-app {
+    margin: 0 0 22px;
+    padding: 18px 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--paper-soft);
+  }
+  .lk-app-head {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .lk-app-icon {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: 13px;
+    box-shadow: 0 8px 20px -14px rgba(26, 16, 24, 0.6);
+  }
+  .lk-app-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .lk-app-title {
+    font-family: var(--font-display);
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  .lk-app-stores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .lk-store {
+    flex: 1 1 160px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 9px 16px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+    transition: transform 0.5s var(--ease, ease);
+  }
+  .lk-store:hover {
+    transform: translateY(-2px);
+  }
+  .lk-store[hidden] {
+    display: none;
+  }
+  .lk-store i {
+    font-size: 26px;
+  }
+  .lk-store span {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.1;
+    text-align: left;
+  }
+  .lk-store small {
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+  .lk-app-web {
+    margin: 12px 0 0;
+    font-size: var(--t-body-sm);
+    color: var(--ink-soft);
+  }
+  .lk-app-web a {
+    color: var(--ember-deep);
   }
 
   /* The rows. */
