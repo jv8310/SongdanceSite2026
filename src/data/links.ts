@@ -15,6 +15,8 @@
 // - A `featured` entry also stands on the homepage under "What's on" for as
 //   long as it shows here (src/lib/home/now-rules.ts), nearest first when it
 //   has an `at`. `thumb` is its picture for the small rows there.
+// - `app: true` is the member app's card: the button for the reader's own store
+//   (App Store on an iPhone, Google Play on Android, both on a computer).
 // - `image` is a site path (/images/…, /media/…, /email/…). Featured cards are
 //   cropped to 16:9 unless `imageRatio` gives the picture's own shape
 //   ("1200 / 520"), rows to a square.
@@ -39,6 +41,12 @@ export interface BioLink {
   /** A short label over the title: "Free · Monday", "Book by 11 January". */
   tag?: string;
   featured?: boolean;
+  /**
+   * The member app: drawn as its own card with the store button for the
+   * reader's phone (both stores on a computer). Its `href` is /app, the short
+   * address that sends a phone to the right store (src/lib/app-stores.ts).
+   */
+  app?: boolean;
   /** UTC instant: printed on the reader's clock after the note. */
   at?: string;
   /** UTC instant from which the entry shows. */
@@ -49,18 +57,17 @@ export interface BioLink {
 
 export const BIO_LINKS: BioLink[] = [
   {
-    key: 'solstice-ceee',
+    key: 'solstice-replay',
     featured: true,
-    tag: 'Free · open to everyone',
-    title: 'Mantra on the solstice',
-    note: 'A live deepening session with Vandana Sharma, in the Songdance app. Make a free account and join us.',
-    at: '2026-12-21T18:00:00Z', // Mon 21 Dec 2026, 19:00 Brussels
-    href: 'https://circle.songdance.co/event/mty-evt-106753055',
+    tag: 'Free replay',
+    title: 'The sound of completeness',
+    note: 'The solstice session with Vandana Sharma: a mantra from the Īśa Upaniṣad as it is chanted in India, then taken into Somatic Vocal Healing. Free to watch in the Songdance app.',
+    href: 'https://circle.songdance.co/replay/632a8859-f23c-4f66-9047-ef4b1eb40257',
     image: '/email/solstice-2026/mantra-sun.jpg',
     imageAlt: 'A sun of rings rising on a plum night, with the word mantra written beside it',
     imageRatio: '1200 / 520',
     thumb: '/images/sound-art/solstice-sun-card.jpg',
-    showUntil: '2026-12-21T20:00:00Z', // the session's end
+    showUntil: '2027-01-07T00:00:00Z', // two weeks and a bit after the session
   },
   {
     key: 'sacred-remembrance',
@@ -72,6 +79,15 @@ export const BIO_LINKS: BioLink[] = [
     image: '/images/sacred-remembrance/ganga-dusk.webp',
     imageAlt: 'The Ganga at dusk in Rishikesh',
     showUntil: '2027-01-12T12:00:00Z', // booking closes (srBookingOpen)
+  },
+  {
+    key: 'app',
+    app: true,
+    title: 'The Songdance app',
+    note: 'The CiRCLE, your courses, the live sessions and their replays, in one place. Making an account is free.',
+    href: '/app',
+    image: '/images/app/songdance-app-icon-256.png',
+    imageAlt: 'The Songdance app’s icon',
   },
   {
     key: 'workshop',
