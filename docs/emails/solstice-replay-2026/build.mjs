@@ -208,12 +208,12 @@ const HOW_REPLAY_TEXT =
 // ---- the India journey, a panel in every email ----
 // Jacob, 22 Dec 2026: one large picture, three smaller ones beneath it, and a large "India
 // Retreat" title. Real photographs only (Vandana's brief). Each file already has the shape it is
-// shown in (3:2, then 3:4; Vandana's is trimmed a little), so a mail program that ignores
-// object-fit still shows a tidy row.
+// shown in (3:2, then 3:4). It has to: Gmail ignores aspect-ratio and object-fit, so a file
+// of another shape hangs out of the row (22 Dec 2026, Vandana's 2:3 picture did).
 const INDIA_BIG = ['bhagvatam-house.webp', 'The house on the Ganga in Rishikesh, yellow walls among palm trees'];
 const INDIA_SMALL = [
   ['aarti-flame.webp', 'A lamp held out over the Ganga during the evening aarti'],
-  ['vandana-harmonium.webp', 'Vandana Sharma at her harmonium'],
+  ['vandana-harmonium-3x4.webp', 'Vandana Sharma at her harmonium'],
   ['flower-bowl.webp', 'A bowl of marigolds on a terrace above the Ganga'],
 ];
 const indiaPic = (k, [file, alt], w, ratio, more = '') =>
