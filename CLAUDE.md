@@ -791,6 +791,15 @@ and CSS, no image files**: components in [`src/components/sound/`](src/component
   under a deeper veil than the old dark picture needed; on a wide screen the picture is
   laid 114% wide from the right edge, so her profile stands left of the headline). The older "svhgpt" set of nine
   is on its way out: don't place one anew.
+- **The 12-week page shows an online course** (Jacob, 23 Dec 2026: three outdoor retreat
+  photos under "From the circle" were "confusing as it's not a in person course", and he no
+  longer liked "An honest note / This won't be twelve weeks of feeling wonderful"). In their
+  place: `TWOrdinary.astro` ("A practice that fits in a kitchen", copy book chapters 9, 39 and
+  40, drawing `practice-kitchen`) and `TWOnline.astro` ("Twelve weeks, from your own room":
+  watch the class, sound for yourself, join the live Q&A; drawings `online-watch`,
+  `online-sound`, `online-live`, the last one the member app's Q&A picture in plum). Paper
+  lifted to white, edges feathered, multiplied by the wrapper. Don't put pictures of people
+  gathered in one place beside an online course.
 - **`/what-is-svh` is drawn in the same hand** (18 Dec 2026, after Jacob's "check the homepage
   and the About Somatic Vocal Healing page"): its eight "svhgpt" pictures made way for seven
   drawings, `public/images/sound-art/svh-*-{800,1600}.webp` (originals and prompts in the

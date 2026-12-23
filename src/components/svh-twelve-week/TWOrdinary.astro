@@ -1,0 +1,43 @@
+---
+// The practice in an ordinary day (copy book, chapters 9, 39 and 40). It took
+// the place of "An honest note" (Jacob, 23 Dec 2026).
+const moments: [string, string][] = [
+  ['In the morning', 'Before the day takes over: how am I feeling, in this moment? And you make the sound of that.'],
+  ['In the parked car', 'Before the difficult call, or right after it.'],
+  ['On the doorstep', 'So the day’s weather doesn’t walk into the house with you.'],
+];
+---
+
+<section class="tw-ord tw-section">
+  <div class="tw-ord-inner">
+    <div class="tw-ord-media" data-reveal>
+      <img
+        src="/images/sound-art/practice-kitchen-1600.webp"
+        srcset="/images/sound-art/practice-kitchen-800.webp 800w, /images/sound-art/practice-kitchen-1600.webp 1600w"
+        sizes="(max-width: 860px) 100vw, 620px"
+        width="1600"
+        height="1355"
+        alt="A pencil and watercolour drawing of a woman at her kitchen counter, one hand on her chest, sounding one quiet tone beside a mug of tea."
+        loading="lazy"
+      />
+    </div>
+    <div class="tw-ord-text" data-reveal>
+      <p class="tw-eyebrow">On an ordinary day</p>
+      <h2 class="tw-h2">A practice that fits in a <em>kitchen.</em></h2>
+      <p class="tw-p">
+        What you learn here is small enough to carry with you. One breath in, one tone
+        out: the sound of how it actually is, right now. It takes thirty seconds, and it
+        can’t be done wrong.
+      </p>
+      <dl class="tw-ord-list">
+        {moments.map(([when, what]) => (
+          <div class="tw-ord-row">
+            <dt>{when}</dt>
+            <dd>{what}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="tw-ord-close">Your feelings don’t keep office hours.<br />Neither does your voice.</p>
+    </div>
+  </div>
+</section>
