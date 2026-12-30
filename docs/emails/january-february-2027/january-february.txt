@@ -1,0 +1,58 @@
+Hello {{ subscriber.first_name | default: "there" }},
+
+Happy new year. I hope you had some quiet days, and that there was a little sound in them.
+
+Here is what we are doing in January and February: a monthly gathering with Karen Evans, a journey to India, a course on forgiveness that you can begin on any day, and live sessions every week.
+
+One of them can’t wait. Registration for India closes on Monday 11 January.
+
+
+INDIA RETREAT: REGISTRATION CLOSES ON MONDAY 11 JANUARY
+Rishikesh, 23 February to 1 March 2027
+
+Vandana Sharma, who brought us the mantra at the solstice, is taking a small group to the place that mantra comes from, together with Selestine Overholser. Seven days: a house on the Ganga that is yours alone, a Ganga Aarti of your own, then three days in a living ashram.
+
+There are fourteen places, from $2,222 per person in a shared room. If India has been calling you, this is the week to decide.
+https://songdance.co/retreats/sacred-remembrance?utm_source=broadcast&utm_medium=email&utm_campaign=january_february_2027&utm_content=india_text
+
+
+SATURDAY SANGHA
+Saturday 16 January and Saturday 13 February
+18:00 Brussels, 17:00 London, 12:00 noon New York, 9:00 AM Los Angeles
+
+New this year. Once a month, Karen Evans gathers our community on Zoom for 75 minutes of exploration, expression and discovery. Every gathering opens a different doorway.
+
+Come as you are. There is no right answer and no performance, and you don’t need to have it all figured out. If you have never made a sound on purpose, this is a fine place to begin. You can also come and mostly listen.
+
+A ticket for one gathering is €20 / $25. Is your 12-week or certification course running now? Then you pay half. Every live pass includes it.
+https://songdance.co/sangha?utm_source=broadcast&utm_medium=email&utm_campaign=january_february_2027&utm_content=sangha_text&{{prefill}}
+
+
+THE FORGIVENESS COURSE, NOW SELF-PACED
+
+You can decide to forgive someone. And then, at three in the morning, it is back. The mind says forgiven, the body says not yet.
+
+In December, Daniela Hess and I held four classes about that “not yet”. We forgive with the body, through the voice: one honest tone, the sound of what is still there. Nobody has to pretend it was fine.
+
+The four classes are recorded now, with their notes, practices and music. You begin when you want, and you keep them. €119 / $119, once.
+https://songdance.co/courses/forgiveness?utm_source=broadcast&utm_medium=email&utm_campaign=january_february_2027&utm_content=forgiveness_text&{{prefill}}#register
+
+Were you with us in December? Then it is already in your Library in the Songdance app.
+
+
+THE LIVE PASS: SOUND WITH US, EVERY WEEK
+
+A live Q&A every week, with me or with Karen. A deepening session every month, two hours on one theme. And every Saturday Sangha.
+
+Take it for 1, 3, 6 or 12 months, from €52 / $52, or month by month and stop whenever you like. It is for you if you know the practice and want to keep sounding in company. If your course still gives you live sessions, your pass begins on the day they end.
+https://songdance.co/courses/live-pass?utm_source=broadcast&utm_medium=email&utm_campaign=january_february_2027&utm_content=live_pass_text&{{prefill}}
+
+I hope to hear you soon,
+Jacob
+
+P.S. New to all of this? The simplest way in is our live workshop: 70 minutes on Zoom, where you try sounding for yourself.
+https://songdance.co/workshop?utm_source=broadcast&utm_medium=email&utm_campaign=january_february_2027&utm_content=workshop_text&{{prefill}}
+
+--
+Not for you? Unsubscribe: {{ unsubscribe_url }}
+Songdance BV, Beaupréstraat 13, 8310 Bruges, Belgium

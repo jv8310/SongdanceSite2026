@@ -46,3 +46,20 @@ test('dated entries show only inside their window', () => {
   assert.equal(at('2026-12-21T20:00:00Z'), 'a');
   assert.equal(at('2026-12-22T00:00:00Z'), 'ac');
 });
+
+test('the app card leads to /app, and /app picks the store by device', async () => {
+  const app = BIO_LINKS.filter((l) => l.app);
+  assert.equal(app.length, 1, 'one app card');
+  assert.equal(app[0].href, '/app');
+  const { appPlatform, storeUrlFor, APP_STORE_URL, GOOGLE_PLAY_URL } = await import('../src/lib/app-stores.ts');
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 360.0.0';
+  const android = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Instagram 360.0.0';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15';
+  assert.equal(appPlatform(iphone), 'ios');
+  assert.equal(appPlatform(android), 'android');
+  assert.equal(appPlatform(mac), 'other');
+  assert.equal(appPlatform(null), 'other');
+  assert.equal(storeUrlFor('ios'), APP_STORE_URL);
+  assert.equal(storeUrlFor('android'), GOOGLE_PLAY_URL);
+  assert.equal(storeUrlFor('other'), null);
+});

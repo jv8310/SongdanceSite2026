@@ -624,6 +624,8 @@ if (reg && paid && reg.payment_status === 'paid') {
           changePanel.hidden = !open;
           changeToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
+        // "Choose another date" in the new-time email links here: list open.
+        if (window.location.hash === '#ws-change') changeToggle.click();
       }
       var changeBtn = document.getElementById('ws-change-btn');
       var changeErr = document.getElementById('ws-change-err');

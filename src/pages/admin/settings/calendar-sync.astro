@@ -60,7 +60,7 @@ const flashText = flash ? FLASH[flash] ?? null : null;
           ? <span class="adm-pill adm-pill--published">Ready</span>
           : <span class="adm-pill adm-pill--cancelled">Not connected</span>}
       </h2>
-      <p class="adm-sub">The sync looks for these event titles on the calendar. A matching date becomes a published workshop; events already synced are skipped. The member app’s titles become live sessions in the app, with the Zoom link the calendar event carries.</p>
+      <p class="adm-sub">The sync looks for these event titles on the calendar. A matching date becomes a published workshop; an event already synced is skipped, unless it moved to another time: then its workshop moves too. The member app’s titles become live sessions in the app, with the Zoom link the calendar event carries.</p>
       <table class="adm-table">
         <thead><tr><th>Calendar title</th><th></th><th>Becomes on the site</th><th>Type</th></tr></thead>
         <tbody>
@@ -211,12 +211,17 @@ const flashText = flash ? FLASH[flash] ?? null : null;
             });
             html += '</ul>';
           }
+          if (data.moved && data.moved.length) {
+            html += '<p>New time, taken from the calendar (nobody was emailed; open the session to tell its registrants):</p><ul>';
+            data.moved.forEach(function (w) { html += '<li><a href="/admin/workshops/' + w.id + '">' + w.title + '</a> — ' + w.from + ' → ' + w.to + '</li>'; });
+            html += '</ul>';
+          }
           if (data.skipped.length) {
             html += '<p>Skipped:</p><ul>';
             data.skipped.forEach(function (s) { html += '<li>' + s.summary + (s.startsAtUtc ? ' — ' + s.startsAtUtc : '') + ' — ' + s.reason + '</li>'; });
             html += '</ul>';
           }
-          if (!data.created.length && !data.skipped.length) html = '<p>No matching upcoming workshops found on the calendar.</p>';
+          if (!html) html = '<p>No matching upcoming workshops found on the calendar.</p>';
           var app = data.app || { sessions: [], missing: [], error: null };
           var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
           var when = function (iso) { return new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Brussels', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' Brussels time'; };

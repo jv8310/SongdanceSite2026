@@ -37,8 +37,8 @@ const startLabel = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Brussels',
 }).format(new Date(r.firstSessionUtc));
 
-const status = !r.registrationOpen
-  ? 'Registration closed — all four sessions have run'
+const status = !r.liveRunOpen
+  ? 'Self-paced since the December sessions ended'
   : r.daysToFirstSession != null
     ? r.daysToFirstSession === 0
       ? `On sale · starts today (${startLabel})`

@@ -35,7 +35,7 @@ import type { DripConfig } from '../registrations/drip';
 import {
   FORGIVENESS_PRODUCT_SLUG,
   FORGIVENESS_SESSIONS,
-  forgivenessRegistrationOpen,
+  forgivenessLiveRunOpen,
   upcomingForgivenessSessions,
 } from '../courses/forgiveness';
 
@@ -76,7 +76,7 @@ export type ForgivenessDay = {
 
 export type ForgivenessReport = {
   show: boolean;
-  registrationOpen: boolean;
+  liveRunOpen: boolean;
   firstSessionUtc: string;
   lastSessionEndUtc: string;
   sessionsAhead: number; // of 4
@@ -258,7 +258,7 @@ export async function computeForgivenessReport(
     .sort((a, b) => b.eurMinor - a.eurMinor);
 
   const windowed = from || to ? pick(from, to) : null;
-  const registrationOpen = forgivenessRegistrationOpen(nowMs);
+  const liveRunOpen = forgivenessLiveRunOpen(nowMs);
   const first = FORGIVENESS_SESSIONS[0];
   const last = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1];
   const startMs = Date.parse(first.startsAtUtc);
@@ -266,12 +266,12 @@ export async function computeForgivenessReport(
     nowMs < startMs ? Math.max(0, Math.ceil((startMs - nowMs) / 86_400_000)) : null;
 
   return {
-    // On while the course is on sale; afterwards only on a window that saw it
-    // sell or spend.
+    // On while the live run was on sale; since then (self-paced) only on a
+    // window that saw the course sell or spend.
     show:
-      registrationOpen ||
+      liveRunOpen ||
       (windowed != null && (windowed.sales > 0 || windowed.spendEurMinor > 0)),
-    registrationOpen,
+    liveRunOpen,
     firstSessionUtc: first.startsAtUtc,
     lastSessionEndUtc: last.endsAtUtc,
     sessionsAhead: upcomingForgivenessSessions(nowMs).length,

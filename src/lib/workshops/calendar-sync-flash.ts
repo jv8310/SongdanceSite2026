@@ -12,7 +12,11 @@ export function calendarSyncFlash(params: URLSearchParams): CalendarSyncFlash {
   if (flash === 'cal_error') return { tone: 'warn', text: 'Calendar sync failed. Check Settings → Calendar sync.' };
   if (flash !== 'cal_synced') return null;
 
+  const moved = Number(params.get('moved') ?? 0) || 0;
   let text = `Calendar sync: ${params.get('created') ?? 0} published, ${params.get('skipped') ?? 0} skipped.`;
+  if (moved) {
+    text += ` ${moved} session${moved === 1 ? '' : 's'} took a new time from the calendar — nobody was emailed; open the session to tell its registrants.`;
+  }
   if (params.get('app_error')) {
     return { tone: 'warn', text: `${text} The member app’s Q&As were not synced — see Settings → Calendar sync.` };
   }

@@ -1,7 +1,9 @@
 import type { APIRoute } from 'astro';
 import { readCookie, verifySession } from '../../../../lib/registrations/auth';
+import { recordTimeChange } from '../../../../lib/workshops/time-change';
 import {
   createWorkshop,
+  getWorkshopById,
   updateWorkshop,
   softDeleteWorkshop,
   getProductBySlug,
@@ -88,7 +90,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const id = parseInt(String(form.get('id') ?? ''), 10);
   if (Number.isFinite(id) && id > 0) {
+    const before = await getWorkshopById(env.DB, id);
     await updateWorkshop(env.DB, id, input);
+    if (before && !before.is_replay && !input.is_replay) {
+      await recordTimeChange(env.DB, { workshopId: id, from: before.starts_at_utc, to: startsAt, via: 'admin' });
+    }
     return redirect(`${RETURN_TO}/${id}?flash=saved`);
   }
   const newId = await createWorkshop(env.DB, input);

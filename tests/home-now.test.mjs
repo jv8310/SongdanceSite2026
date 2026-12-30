@@ -84,10 +84,17 @@ test('day ranges', () => {
   assert.equal(dayRange(null, null), null);
 });
 
-test('the real link page feeds it: the solstice session, with a square picture that exists', () => {
-  const items = assembleNow({ now: new Date('2026-12-19T09:00:00Z'), links: currentBioLinks(new Date('2026-12-19T09:00:00Z')), workshops: [], sangha: [], retreats: [] });
-  assert.equal(items[0].key, 'solstice-ceee');
-  assert.equal(items[0].kind, 'session');
+test('the real link page feeds it: every featured entry standing now, each with a square picture that exists', () => {
+  // Read the link page as it stands today, so this test keeps up with its entries.
+  const now = new Date();
+  const items = assembleNow({ now, links: currentBioLinks(now), workshops: [], sangha: [], retreats: [] });
+  for (const l of currentBioLinks(now).filter((x) => x.featured)) {
+    const item = items.find((i) => i.key === l.key);
+    if (l.at && now.getTime() >= Date.parse(l.showUntil ?? l.at) + 2 * 3600e3) continue; // its hour has passed
+    assert.ok(item, `${l.key} is on the homepage`);
+    assert.equal(item.kind, l.at ? 'session' : 'feature');
+  }
+  assert.ok(!items.some((i) => i.key === 'app'), 'the app card stays on the link page');
   for (const l of BIO_LINKS) {
     if (l.thumb) assert.ok(existsSync(new URL(`../public${l.thumb}`, import.meta.url)), `${l.key}: ${l.thumb} missing`);
   }

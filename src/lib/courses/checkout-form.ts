@@ -74,7 +74,6 @@ export function checkoutBodyFromForm(form: FormLike): CheckoutFormBody {
 // text of its own choosing on our page.
 export const CHECKOUT_ERRORS = {
   invalid: 'Something went wrong with the form. Please try again.',
-  closed: 'Registration for the December sessions has closed. Write to support@songdance.co and we will help.',
   paypal: 'PayPal is not available right now. Please pay by card.',
   name: 'First name, last name and email are required.',
   email: 'Please enter a valid email address.',

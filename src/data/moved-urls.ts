@@ -40,6 +40,43 @@ export const MOVED_URLS: Record<string, string> = {
   // guess (December 2026).
   '/bio': '/links',
   '/link': '/links',
+  // Addresses of the old site that the descriptions of the YouTube videos still
+  // carry (92 of the channel's 117 videos had a dead link, 22 December 2026).
+  // Each leads to the nearest page of today. The community lives in the app.
+  '/circle': '/app',
+  '/vortex': '/app',
+  '/authentic-singing-journey': '/courses/authentic-singing',
+  // YouTube cut this one short in six old descriptions, dots and all.
+  '/authentic-si...': '/courses/authentic-singing',
+  '/year-course-authentic-singing': '/courses/authentic-singing',
+  '/finding-your-voice': '/courses/authentic-singing',
+  '/magical-movement-journey': '/courses/magical-movement',
+  '/mmj-intro-capture': '/courses/magical-movement',
+  '/dancing-yes-to-life': '/courses/magical-movement',
+  '/inner-child-journey': '/courses/inner-child',
+  '/grief-course': '/courses/grief',
+  '/soulvow-course': '/courses',
+  '/vocal-sound-healing-training': '/courses/certification',
+  '/vocal-sound-healing-complete-training': '/courses/certification',
+  '/vocal-sound-healing-level-1-certification-course': '/courses/certification',
+  '/free-class': '/workshop',
+  '/free-session': '/workshop',
+  '/healing-wave': '/workshop',
+  '/retreats': '/events',
+  '/retreat-slovenia': '/events',
+  '/golden-you': '/events',
+  '/home-is-heart': '/events',
+  '/collective-healing-after-a-global-crisis': '/blog',
+  '/i-felt-shame-and-ridiculed': '/blog',
+  '/yearning-for...': '/blog',
+  '/spotify': 'https://open.spotify.com/artist/4cHGmAtI025Fzsmnrc9ehT',
+  '/apple-music': '/music',
+  // The Dutch site, songdance.be, forwards here with its path (over http).
+  '/authentiek-zingen': '/courses/authentic-singing',
+  '/zangtraject': '/courses/authentic-singing',
+  '/zangmeditatie': '/workshop',
+  '/initiatie-retreat': '/events',
+  '/miracle-retreat': '/events',
 };
 
 // The page an address leads to: its new home when it is one of the old or short

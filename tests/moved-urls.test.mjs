@@ -29,3 +29,13 @@ test('no address moves twice, and none leads to itself', () => {
     assert.equal(from, from.replace(/\/+$/, ''), `${from} must have no trailing slash`);
   }
 });
+
+test('the old addresses in the YouTube descriptions lead to a page of today', () => {
+  assert.equal(pagePath('/circle/'), '/app');
+  assert.equal(pagePath('/authentic-singing-journey/'), '/courses/authentic-singing');
+  assert.equal(pagePath('/magical-movement-journey/'), '/courses/magical-movement');
+  assert.equal(pagePath('/inner-child-journey/'), '/courses/inner-child');
+  assert.equal(pagePath('/retreats/'), '/events');
+  // Only the bare address moved: the retreat pages below it stay where they are.
+  assert.equal(pagePath('/retreats/sacred-remembrance'), '/retreats/sacred-remembrance');
+});

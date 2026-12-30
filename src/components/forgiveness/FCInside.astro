@@ -1,0 +1,51 @@
+---
+// What a buyer finds in the app, class by class: length of the edited recording
+// and what comes with it (FORGIVENESS_CLASSES). Took the place of the four
+// December dates when the course became self-paced (30 December 2026).
+import { FORGIVENESS_CLASSES, forgivenessClassLength } from '../../lib/courses/forgiveness';
+---
+
+<section class="fc-schedule" id="inside">
+  <div class="fc-schedule-inner">
+    <div class="fc-schedule-head">
+      <div class="fc-eyebrow" style="justify-content: center;">What you receive</div>
+      <h2 class="fc-h2">Four classes, <em>yours to keep.</em></h2>
+      <p class="fc-schedule-sub">
+        Everything waits for you in the Songdance app, on the web, iPhone and Android.
+      </p>
+    </div>
+
+    <div class="fc-schedule-grid">
+      {FORGIVENESS_CLASSES.map((c) => (
+        <article class="fc-schedule-card">
+          <div class="fc-schedule-label">Class 0{c.n}</div>
+          <div class="fc-schedule-title">{c.title}</div>
+          <ul class="fc-inside-list">
+            <li><i class="ph-light ph-play-circle" aria-hidden="true"></i> Video, {forgivenessClassLength(c.minutes)}</li>
+            <li><i class="ph-light ph-notebook" aria-hidden="true"></i> Notes and practices, also as a PDF</li>
+            {c.music.map((m) => (
+              <li><i class="ph-light ph-music-notes" aria-hidden="true"></i> Music: {m}</li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+
+    <div class="fc-schedule-replay">
+      <div class="fc-schedule-replay-icon" aria-hidden="true">
+        <i class="ph-light ph-path"></i>
+      </div>
+      <div>
+        <h3 class="fc-schedule-replay-title">
+          Nobody is waiting. <em>Take your time.</em>
+        </h3>
+        <p class="fc-schedule-replay-body">
+          Forgiveness keeps its own calendar. Watch a class, stay a few days with its
+          practices, come back when you are ready for the next. <strong>You have lifetime
+          access</strong>, so a class you needed once can be there again when
+          something old returns.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

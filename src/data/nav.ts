@@ -39,7 +39,7 @@ export const courseMenu: NavCourseGroup[] = [
     title: 'Courses by Theme',
     items: [
       { href: '/courses/grief', label: 'Grief Course — €99', price: 'grief' },
-      { href: '/courses/forgiveness', label: 'Forgiveness Course — €147', price: 'forgiveness' },
+      { href: '/courses/forgiveness', label: 'Forgiveness Course — €119', price: 'forgiveness' },
     ],
   },
   {
