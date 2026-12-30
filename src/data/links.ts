@@ -81,6 +81,18 @@ export const BIO_LINKS: BioLink[] = [
     showUntil: '2027-01-12T12:00:00Z', // booking closes (srBookingOpen)
   },
   {
+    key: 'forgiveness',
+    featured: true,
+    tag: 'Now open',
+    title: 'The Forgiveness Course',
+    note: 'When forgiveness feels impossible, come anyway. Four recorded classes with Daniela Hess and Jacob, in your own time: forgiving with the body, through the voice.',
+    href: '/courses/forgiveness',
+    image: '/images/forgiveness/sunflowers-wide.jpg',
+    imageAlt: 'A field of sunflowers with the sun going down behind it',
+    thumb: '/images/forgiveness/sunflowers-card.jpg',
+    showUntil: '2027-02-01T00:00:00Z', // a month of being new; after that it can stand as a row
+  },
+  {
     key: 'app',
     app: true,
     title: 'The Songdance app',
