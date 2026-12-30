@@ -1271,14 +1271,19 @@ text), logic in [`src/lib/sangha/`](src/lib/sangha/). No migration and no table.
 
 - **75 minutes** (Jacob, 18 Dec 2026): the app's `sangha` preset carries the length; the page
   says it in the facts under the hero, in the questions and in its description.
-- **The hero is paper with a painted gathering** (18 Dec 2026, Jacob: the night heading read
-  "abstract, rather cold"): seven people sitting in a circle, pencil with a warm wash between
-  them, made after the moodboard like the other sound-art pictures
-  (`public/images/sound-art/gathering-circle-800/-1600/-2400.webp`, paper lifted to white and
-  multiplied onto the page; `gathering-circle-card.jpg` is the share picture; the original and
-  two alternatives are in the project's files). "being" carries the kit's `.sd-underline`. The
-  plum band and the night close stay as the page's dark moments.
-
+- **The page is softer than the rest of the site** (30 Dec 2026, Jacob, with a slide of Karen's:
+  "maybe the landing page can get a bit more in this softer style? Not exactly this but more in the
+  direction"): pale peach, powder blue and cream washes and the calm of still water. The hero is a
+  painted lake at dawn with the seven people in pencil on its shore, the misty water open at the left
+  for the words (`public/images/sound-art/sangha-lake-800/-1600/-2400.webp`, full-bleed, not
+  multiplied; `sangha-lake-card.jpg` is the share picture, `sangha-lake-square-800.webp` the square
+  for the link page and the homepage's "What's on"); the page closes on still water
+  (`still-water-1600/-2400.webp`). The colours are the page's own `--sg-*` (cream, mist, peach,
+  blue) in `sangha.css`; the plum band and the night close of the first version became washes with
+  ink words, ember stays on the buttons and the underline. Originals, an alternative and the script
+  are in the project's files (`site-images/sangha-soft/`). The first hero (18 Dec,
+  `gathering-circle-*`, a circle of seven on paper after Jacob found the night heading "abstract,
+  rather cold") is still the share picture of `/app` and `/links`.
 - **The sessions live in the member app**, never here: Karen's dates are made on the app's
   calendar with its `sangha` preset (from the planning page or `create_event`), and the site
   asks which are coming through `APP_ADMIN.sanghaSessions({ email? })`
@@ -1310,6 +1315,11 @@ text), logic in [`src/lib/sangha/`](src/lib/sangha/). No migration and no table.
 - **On the iPhone** the app sells the ticket through Apple and records it with
   `AppBridge.appleOrder` under the same slug (`isAppleOrderSlug` accepts the shape; **deploy
   this site first**).
+- **On `/events`** (30 Dec 2026, Jacob: "will the sangha show under events on the site?"): a card made
+  from the next session the app lists (`sanghaEventCard` in `rules.ts`), not a `calendar_events` row:
+  its day on the reader's calendar, its hour on their clock, the full ticket in their currency, the
+  lake picture, `/sangha`. It sorts in by date and goes by itself when no Sangha is ahead or the app
+  does not answer. Only on that page: `/api/events.json` (the "Find out more" cards) is unchanged.
 - Not built: a discount link, a waiting list, a reminder email (the app's own session
   notices cover it), a menu entry (the page is reached from the app, the pass page and links).
   Tested by `npm test` (`tests/sangha.test.mjs`).
