@@ -1,10 +1,4 @@
 ---
-interface Props {
-  open: boolean;
-  datesLabel: string;
-  sessionHours: number;
-}
-const { open, datesLabel, sessionHours } = Astro.props;
 ---
 
 <section class="fc-hero" id="top">
@@ -18,7 +12,7 @@ const { open, datesLabel, sessionHours } = Astro.props;
       <img class="fc-hero-mark" src="/brand/symbol-orange.png" alt="" />
     </div>
     <div class="fc-hero-eyebrow">
-      The Forgiveness Course · {open ? 'Registrations now open' : 'December 2026'}
+      The Forgiveness Course · In your own time
     </div>
     <h1 class="fc-hero-head">
       When forgiveness feels <em>impossible…</em><br />come anyway.
@@ -27,17 +21,17 @@ const { open, datesLabel, sessionHours } = Astro.props;
       Honoring what the words alone never reached.
     </p>
     <a href="#register" class="fc-hero-cta">
-      {open ? 'Register' : 'About the course'} <i class="ph-light ph-arrow-right"></i>
+      Start the course <i class="ph-light ph-arrow-right"></i>
     </a>
     <div class="fc-hero-meta">
-      <span>{datesLabel} · {sessionHours} hours each</span>
+      <span>Four recorded classes</span>
       <span class="dot"></span>
-      <span>Live on Zoom</span>
+      <span>Start today, at your own pace</span>
       <span class="dot"></span>
-      <span>Lifetime access to replays</span>
+      <span>Lifetime access</span>
     </div>
-    <a href="#schedule" class="fc-hero-dates-link">
-      See the four dates <i class="ph-light ph-arrow-down"></i>
+    <a href="#classes" class="fc-hero-dates-link">
+      See the four classes <i class="ph-light ph-arrow-down"></i>
     </a>
   </div>
 </section>

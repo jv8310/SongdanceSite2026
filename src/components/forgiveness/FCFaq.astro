@@ -1,10 +1,4 @@
 ---
-interface Props {
-  // "Sunday 6 December, 19:00 Brussels time" … in the visitor's zone.
-  sessionLines: string[];
-  sessionHours: number;
-}
-const { sessionLines, sessionHours } = Astro.props;
 ---
 
 <section class="fc-faq" id="faq">
@@ -18,36 +12,45 @@ const { sessionLines, sessionHours } = Astro.props;
     <div class="fc-faq-list" data-faq-list>
       <details class="fc-faq-item" open>
         <summary class="fc-faq-summary">
-          When does the course run?
+          When does the course begin?
           <i class="ph-light ph-plus"></i>
         </summary>
         <div class="fc-faq-answer">
-          <p>
-            Four live sessions on Zoom in <strong>December 2026</strong>, {sessionHours} hours each:
+          <p class="fc-faq-lead-line">
+            Whenever you do. All four classes open within minutes of registering.
           </p>
-          <ul>
-            {sessionLines.map((l) => <li>{l}</li>)}
-          </ul>
           <p>
-            The Zoom link waits for you in the Songdance app, where you sign in with the
-            address you register with. Can't be there for one? The replay is there within a day.
+            You watch them in the Songdance app, on the web or on your phone. Sign in
+            there with the address you register with. There are no dates to
+            keep and nothing that expires.
           </p>
         </div>
       </details>
       <details class="fc-faq-item">
         <summary class="fc-faq-summary">
-          Are there replays?
+          How much time does it ask?
           <i class="ph-light ph-plus"></i>
         </summary>
         <div class="fc-faq-answer">
-          <p class="fc-faq-lead-line">
-            Yes — every participant receives lifetime access to the replays.
-          </p>
           <p>
-            Recordings are posted within 24 hours of each live class, and
-            they're yours to keep and revisit — no expiry, no extra cost.
-            Whether you join every session live, some of them, or none, you
-            receive the full course.
+            Each class is between an hour and forty minutes and an hour and three quarters.
+            Take them one at a time and leave a few days in between: that is when
+            the practices from the notes come in. A class a week is a good rhythm. Yours is
+            a better one.
+          </p>
+        </div>
+      </details>
+      <details class="fc-faq-item">
+        <summary class="fc-faq-summary">
+          Is any of it live?
+          <i class="ph-light ph-plus"></i>
+        </summary>
+        <div class="fc-faq-answer">
+          <p>
+            No. The classes were recorded live in December 2026, with a group of people
+            taking part, so now and then you'll hear someone share or ask a
+            question. If one of yours stays open, write to us at
+            <a href="mailto:support@songdance.co">support@songdance.co</a>.
           </p>
         </div>
       </details>
@@ -139,15 +142,15 @@ const { sessionLines, sessionHours } = Astro.props;
       </details>
       <details class="fc-faq-item">
         <summary class="fc-faq-summary">
-          Will I have to make sounds out loud in front of everyone?
+          Will I have to make sounds out loud?
           <i class="ph-light ph-plus"></i>
         </summary>
         <div class="fc-faq-answer">
           <p>
-            No. The voice will never force you — and neither will we. You can
-            stay muted while you sound. Soft counts: one quiet tone is a
-            complete practice. Cameras are warmly invited, never
-            required.
+            Sounding is how the body takes part here, so yes, you are invited to. It is
+            one tone at a time, in your own room, with nobody listening but you. You
+            choose how loud, and softer is always allowed. A class can be paused
+            whenever you need it.
           </p>
         </div>
       </details>

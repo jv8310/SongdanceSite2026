@@ -19,7 +19,7 @@
 import { shell, type EmailContent } from '../../workshops/emails';
 import { CIRCLE_HOME_URL, circleAsjWeekUrl, circleUrl, type CircleArea } from '../circle';
 import { asjWeek } from './asj-weeks';
-import { FORGIVENESS_SESSION_MINUTES, forgivenessSessionsIn } from '../forgiveness';
+import { FORGIVENESS_CLASSES, forgivenessClassLength } from '../forgiveness';
 import { courseImage, type CourseImageKey } from './images';
 import {
   accessBlock,
@@ -372,40 +372,37 @@ function grief(ctx: ConfirmationCtx): EmailContent {
 }
 
 // ── The Forgiveness Course ─────────────────────────────────────────────────
-// Four live sessions in December (../forgiveness.ts). Drip never had a welcome
-// for it, so this one goes out from the first order (./confirmation.ts,
-// SITE_ONLY_CONFIRMATIONS). The sessions sit on the CiRCLE calendar, tagged
-// with the course, so the Zoom link is handed out there; each replay becomes
-// one of the course's four lessons.
+// Four recorded classes, self-paced since the live run of December 2026
+// (../forgiveness.ts). Drip never had a welcome for it, so this one goes out for
+// every order (./confirmation.ts, SITE_ONLY_CONFIRMATIONS).
 
 function forgiveness(ctx: ConfirmationCtx): EmailContent {
-  const hours = FORGIVENESS_SESSION_MINUTES / 60;
   return finish(ctx, {
     hero: 'forgiveness',
     subject: 'Welcome to the Forgiveness Course',
-    preheader: 'Four live sessions from 6 December, and the replays are yours to keep.',
+    preheader: 'All four classes are open, to walk in your own time.',
     heading: 'Welcome to the Forgiveness Course',
     body: [
       para('Thank you for joining The Forgiveness Course, with Daniela Hess and me.', ctx.base),
       accessBlock(ctx.email, 'the course'),
-      subhead('The four live sessions'),
+      subhead('What’s waiting for you'),
       list(
-        forgivenessSessionsIn(ctx.timezone).map((s) => ({
-          lead: `${s.short} —`,
-          rest: `class ${s.n}, ${s.title.charAt(0).toLowerCase()}${s.title.slice(1)}`,
+        FORGIVENESS_CLASSES.map((c) => ({
+          lead: `Class ${c.n}, ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)} —`,
+          rest: `${forgivenessClassLength(c.minutes)}${c.music.length ? `, with the ${c.music.length > 1 ? 'mantras' : 'mantra'} ${c.music.map((m) => `“${m}”`).join(' and ')}` : ''}`,
         })),
       ),
       para(
-        `Each session is ${hours} hours, live on Zoom. You’ll find all four under [Events in the CiRCLE](${circleUrl('live')}); the Join button lights up there a few minutes before each one begins.`,
-        ctx.base,
-      ),
-      para(
-        'Can’t be there live? Every class is recorded, and the replay is in the course within a day. Yours to keep, for as long as you want it.',
+        'Under every class you’ll find its notes and practices, also as a PDF. The classes were recorded live in December 2026, so now and then you’ll hear someone from the group share or ask a question.',
         ctx.base,
       ),
       subhead('A word before you begin'),
       para(
-        'There is nothing to prepare, and nothing you need to have forgiven first. Bring whoever or whatever you can’t quite make peace with, and a room where you can make a sound. You can stay muted while you sound; soft counts.',
+        'There is nothing to prepare, and nothing you need to have forgiven first. Bring whoever or whatever you can’t quite make peace with, and a room where you can make a sound. As loud or as soft as you like.',
+        ctx.base,
+      ),
+      para(
+        'Take the classes one at a time, and stay a few days with the practices of each before you open the next. And if what you carry is heavy right now, keep good support around you as well: this course walks beside that, it doesn’t replace it.',
         ctx.base,
       ),
       open('Open the course', 'forgiveness'),

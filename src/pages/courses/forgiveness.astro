@@ -6,7 +6,7 @@ import { PROMO_INCLUDES_SIDE_COURSES } from '../../lib/promo';
 import FCNav from '../../components/forgiveness/FCNav.astro';
 import FCHero from '../../components/forgiveness/FCHero.astro';
 import FCVideo from '../../components/forgiveness/FCVideo.astro';
-import FCSchedule from '../../components/forgiveness/FCSchedule.astro';
+import FCInside from '../../components/forgiveness/FCInside.astro';
 import FCOpening from '../../components/forgiveness/FCOpening.astro';
 import FCBypass from '../../components/forgiveness/FCBypass.astro';
 import FCLayers from '../../components/forgiveness/FCLayers.astro';
@@ -25,40 +25,30 @@ import FCFaq from '../../components/forgiveness/FCFaq.astro';
 import FCFooter from '../../components/forgiveness/FCFooter.astro';
 import DiscoverMore from '../../components/DiscoverMore.astro';
 import MetaProductView from '../../components/MetaProductView.astro';
-import { edgeCountry, edgeTimezone } from '../../lib/geo';
+import { edgeCountry } from '../../lib/geo';
 import { formatMoney } from '../../lib/workshops/currency';
 import {
-  FORGIVENESS_DATES_LABEL,
   FORGIVENESS_PRICE,
-  FORGIVENESS_SESSION_MINUTES,
   forgivenessCurrencyForCountry,
   forgivenessOffer,
-  forgivenessRegistrationOpen,
-  forgivenessSessionsIn,
 } from '../../lib/courses/forgiveness';
 
-// Rendered per visit: the four December sessions print on the visitor's own
-// clock (edge timezone) and the price in their country's currency, both
+// Rendered per visit: the price prints in the currency of the visitor's country,
 // re-derived by the checkout.
 export const prerender = false;
 
 const env = Astro.locals.runtime.env;
-const tz = edgeTimezone(Astro.locals);
 const params = Astro.url.searchParams;
 // A refused form post (the form without its script) comes back with the
 // country it sent; otherwise the visitor's edge country.
 const country = findCountry(params.get('country'))?.code ?? edgeCountry(Astro.locals);
-const sessions = forgivenessSessionsIn(tz);
-const brusselsNote = sessions[0].time !== forgivenessSessionsIn('Europe/Brussels')[0].time;
 const currency = forgivenessCurrencyForCountry(country);
 const priceLabel = formatMoney(forgivenessOffer(currency).price_cents, currency);
-const open = forgivenessRegistrationOpen();
-const sessionHours = FORGIVENESS_SESSION_MINUTES / 60;
 ---
 
 <Layout
   title="The Forgiveness Course — Songdance"
-  description="A forgiveness course where your body comes with you. Four live sessions with Daniela Hess and Jacob Vermeulen, 6–16 December 2026 — lifetime access to the replays."
+  description="A forgiveness course where your body comes with you. Four recorded classes with Daniela Hess and Jacob Vermeulen, to walk in your own time — with lifetime access."
   image="/media/library/forgiveness-sunflowers-sunset.webp"
   imageAlt="A field of sunflowers turned toward the setting sun."
 >
@@ -70,8 +60,8 @@ const sessionHours = FORGIVENESS_SESSION_MINUTES / 60;
   />
   <div class="fc-site">
     {PROMO_INCLUDES_SIDE_COURSES && <PromoBanner />}
-    <FCNav open={open} datesLabel={FORGIVENESS_DATES_LABEL} />
-    <FCHero open={open} datesLabel={FORGIVENESS_DATES_LABEL} sessionHours={sessionHours} />
+    <FCNav />
+    <FCHero />
     <FCVideo />
     <FCOpening />
     <FCBypass />
@@ -80,21 +70,19 @@ const sessionHours = FORGIVENESS_SESSION_MINUTES / 60;
     <FCLyric />
     <FCForYou />
     <FCDoors />
-    <FCGlance open={open} priceLabel={priceLabel} datesLabel={FORGIVENESS_DATES_LABEL} sessionHours={sessionHours} />
-    <FCSchedule sessions={sessions} brusselsNote={brusselsNote} />
+    <FCGlance priceLabel={priceLabel} />
     <FCClasses />
+    <FCInside />
     <FCTestimonials />
     <FCGuides />
     <FCRegister
-      open={open}
       currency={currency}
       country={country}
-      firstSession={sessions[0].short}
       errorCode={params.get('checkout_error')}
       discount={params.get('discount')}
       adiscount={params.get('adiscount')}
     />
-    <FCFaq sessionLines={sessions.map((s) => `${s.weekday} ${s.date}, ${s.time}`)} sessionHours={sessionHours} />
+    <FCFaq />
     <DiscoverMore currentHref="/courses/forgiveness" />
     <FCFooter />
     <FCMotion />

@@ -1,12 +1,11 @@
 ---
-// Registration for the December sessions: name, email, country (which sets the
+// Registration for the self-paced course: name, email, country (which sets the
 // currency), optional company + VAT, the two order bumps (ASJ / Grief, the same
 // ones the 12-week and certification checkouts carry), then Stripe or PayPal
 // through /api/courses/forgiveness-checkout. Prices are rendered here in the
 // visitor's edge currency and repainted in the browser from the same modules
 // the server charges from (forgiveness.ts, bumps.ts), so the figure shown is
-// the figure charged. Once the last session has ended the form gives way to a
-// note.
+// the figure charged.
 //
 // The form works without its script too (December 2026,
 // src/lib/courses/checkout-form.ts): method="post" to the checkout, which
@@ -20,18 +19,11 @@ import { checkoutErrorMessage } from '../../lib/courses/checkout-form';
 import GuaranteeBadge from '../GuaranteeBadge.astro';
 import { BUMP_ORDER, BUMPS, bumpOffer } from '../../lib/courses/bumps';
 import { formatMoney, type SupportedCurrency } from '../../lib/workshops/currency';
-import {
-  FORGIVENESS_DATES_LABEL,
-  FORGIVENESS_SESSION_MINUTES,
-  forgivenessOffer,
-} from '../../lib/courses/forgiveness';
+import { forgivenessOffer } from '../../lib/courses/forgiveness';
 
 interface Props {
-  open: boolean;
   currency: SupportedCurrency;
   country: string | null;
-  // "Sun 6 Dec, 19:00 Brussels time" for the first session, in the visitor's zone.
-  firstSession: string;
   // ?checkout_error= after a form post the checkout refused (a code, never words).
   errorCode?: string | null;
   // ?discount= / ?adiscount= as the page received them, for the form post.
@@ -39,7 +31,7 @@ interface Props {
   adiscount?: string | null;
 }
 
-const { open, currency, country, firstSession, errorCode, discount, adiscount } = Astro.props;
+const { currency, country, errorCode, discount, adiscount } = Astro.props;
 const errorMessage = checkoutErrorMessage(errorCode);
 const pctParam = (v: string | null | undefined) => (v && /^\d{1,3}$/.test(v) ? v : '');
 const offer = forgivenessOffer(currency);
@@ -47,7 +39,7 @@ const prefill = findCountry(country);
 
 // The ASJ's own blurb speaks of "the modules" of the 12-week course.
 const BLURBS: Record<string, string> = {
-  asj: 'Somewhere to keep practising between the sessions — original music made to sound along with, yours to keep.',
+  asj: 'Somewhere to keep practising between the classes — original music made to sound along with, yours to keep.',
 };
 const bumps = BUMP_ORDER.map((slug) => {
   const o = bumpOffer(slug, currency);
@@ -59,142 +51,132 @@ const save = (b: { price_cents: number; compare_at_cents: number | null }) =>
 
 <section class="fc-register" id="register">
   <div class="fc-register-inner">
-    <div class="fc-eyebrow" style="justify-content: center;">{open ? 'Registrations now open' : 'Registration'}</div>
+    <div class="fc-eyebrow" style="justify-content: center;">Begin whenever you like</div>
     <h2 class="fc-register-h2">Whatever you’re carrying,<br /><em>you’re welcome here.</em></h2>
     <p class="fc-register-sub">
-      Four live sessions, {FORGIVENESS_DATES_LABEL}. The first begins {firstSession}.
+      Four recorded classes, open within minutes of registering. No dates to keep.
     </p>
     <ul class="fc-register-bullets">
-      <li>4 live sessions on Zoom · {FORGIVENESS_SESSION_MINUTES / 60} hours each</li>
-      <li>Lifetime access to the replays</li>
+      <li>4 classes on video, with notes and mantras</li>
+      <li>Lifetime access</li>
       <li>With Daniela Hess &amp; Jacob</li>
     </ul>
 
-    {open ? (
-      <div class="fc-checkout">
-        <div class="fc-checkout-price">
-          <span class="fc-checkout-strike" data-fc-strike hidden></span>
-          <span class="fc-checkout-amount" data-fc-amount>{formatMoney(offer.price_cents, currency)}</span>
-        </div>
-        <p class="fc-checkout-price-note">
-          One-time payment · the four sessions and their replays
-          <span class="fc-checkout-badge" data-fc-discount-badge hidden></span>
-        </p>
-
-        <form
-          class="fc-fields"
-          data-fc-form
-          method="post"
-          action="/api/courses/forgiveness-checkout"
-          novalidate
-        >
-          {pctParam(discount) && <input type="hidden" name="discount_percent" value={pctParam(discount)} />}
-          {pctParam(adiscount) && <input type="hidden" name="adiscount_percent" value={pctParam(adiscount)} />}
-          <label class="fc-field fc-field--half">
-            <span>First name</span>
-            <input type="text" name="first_name" autocomplete="given-name" required />
-          </label>
-          <label class="fc-field fc-field--half">
-            <span>Last name</span>
-            <input type="text" name="last_name" autocomplete="family-name" required />
-          </label>
-          <label class="fc-field">
-            <span>Email</span>
-            <input type="email" name="email" autocomplete="email" required />
-            <span class="fc-field-note">Your sessions and replays open in the Songdance app with this address.</span>
-          </label>
-          <label class="fc-field">
-            <span>Country</span>
-            <input
-              type="text"
-              name="country_search"
-              list="fc-country-list"
-              autocomplete="country-name"
-              placeholder="Start typing…"
-              value={prefill?.name ?? ''}
-              required
-            />
-            <input type="hidden" name="country" value={prefill?.code ?? ''} />
-            <span class="fc-field-note" data-fc-currency-note hidden></span>
-          </label>
-          <label class="fc-field">
-            <span>Company <span class="fc-field-note">— optional, for a business invoice</span></span>
-            <input type="text" name="company_name" autocomplete="organization" placeholder="Your company name" />
-          </label>
-          <label class="fc-field" data-fc-vat hidden>
-            <span>VAT number <span class="fc-field-note">— optional, for EU reverse-charge</span></span>
-            <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" />
-          </label>
-
-          <div class="fc-bumps-wrap" data-fc-bumps-wrap>
-            <div class="fc-bumps-label">Add to your registration</div>
-            <div class="fc-bumps">
-              {bumps.map((b) => (
-                <label class="fc-bump" data-fc-bump={b.slug}>
-                  <input type="checkbox" class="fc-bump-check" name="bump" value={b.slug} />
-                  <span class="fc-bump-box" aria-hidden="true"></span>
-                  <img class="fc-bump-thumb" src={b.image} alt="" loading="lazy" />
-                  <span class="fc-bump-body">
-                    <span class="fc-bump-head">
-                      <span class="fc-bump-title" data-fc-bump-title>{b.label}</span>
-                      <span class="fc-bump-price" data-fc-bump-price>
-                        {b.compare_at_cents && <s class="fc-bump-was">{formatMoney(b.compare_at_cents, currency)}</s>}{' '}
-                        {formatMoney(b.price_cents, currency)}
-                        {save(b) > 0 && <span class="fc-bump-save">Save {save(b)}%</span>}
-                      </span>
-                    </span>
-                    <span class="fc-bump-points">
-                      {b.points.map((p) => <span class="fc-bump-point">{p}</span>)}
-                    </span>
-                    <span class="fc-bump-blurb">{b.blurb}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <label class="fc-consent">
-            <input type="checkbox" name="consent_terms" required />
-            <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms and conditions</a>.</span>
-          </label>
-
-          <div class="fc-checkout-lines" data-fc-lines hidden></div>
-          <div class="fc-checkout-summary">
-            <span data-fc-summary-label>The Forgiveness Course</span>
-            <span class="fc-checkout-summary-amount" data-fc-summary>{formatMoney(offer.price_cents, currency)}</span>
-          </div>
-
-          <p class="fc-register-error" data-fc-error role="alert">{errorMessage}</p>
-
-          <button type="submit" class="fc-register-cta fc-checkout-cta" data-fc-cta>
-            <span>Continue to payment</span>
-            <i class="ph-light ph-arrow-right"></i>
-          </button>
-          <button type="button" class="fc-register-cta fc-checkout-cta fc-checkout-paypal" data-fc-paypal hidden>
-            <span>Pay with <strong>PayPal</strong></span>
-          </button>
-          <p class="fc-register-note">
-            <i class="ph-light ph-lock-simple"></i> Secure checkout by Stripe. Invoice by Quaderno.
-          </p>
-        </form>
-
-        <datalist id="fc-country-list">
-          {COUNTRIES.map((c) => <option value={c.name} data-code={c.code}>{c.flag} {c.name}</option>)}
-        </datalist>
+    <div class="fc-checkout">
+      <div class="fc-checkout-price">
+        <span class="fc-checkout-strike" data-fc-strike hidden></span>
+        <span class="fc-checkout-amount" data-fc-amount>{formatMoney(offer.price_cents, currency)}</span>
       </div>
-    ) : (
-      <p class="fc-register-closed">
-        The December sessions have taken place. Write to
-        <a href="mailto:support@songdance.co">support@songdance.co</a> if you would like the replays, or to hear when
-        the course runs again.
+      <p class="fc-checkout-price-note">
+        One-time payment · all four classes, yours to return to
+        <span class="fc-checkout-badge" data-fc-discount-badge hidden></span>
       </p>
-    )}
 
-    {open && (
-      <div class="fc-register-guarantee">
-        <GuaranteeBadge variant="card" />
-      </div>
-    )}
+      <form
+        class="fc-fields"
+        data-fc-form
+        method="post"
+        action="/api/courses/forgiveness-checkout"
+        novalidate
+      >
+        {pctParam(discount) && <input type="hidden" name="discount_percent" value={pctParam(discount)} />}
+        {pctParam(adiscount) && <input type="hidden" name="adiscount_percent" value={pctParam(adiscount)} />}
+        <label class="fc-field fc-field--half">
+          <span>First name</span>
+          <input type="text" name="first_name" autocomplete="given-name" required />
+        </label>
+        <label class="fc-field fc-field--half">
+          <span>Last name</span>
+          <input type="text" name="last_name" autocomplete="family-name" required />
+        </label>
+        <label class="fc-field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="email" required />
+          <span class="fc-field-note">Your course opens in the Songdance app with this address.</span>
+        </label>
+        <label class="fc-field">
+          <span>Country</span>
+          <input
+            type="text"
+            name="country_search"
+            list="fc-country-list"
+            autocomplete="country-name"
+            placeholder="Start typing…"
+            value={prefill?.name ?? ''}
+            required
+          />
+          <input type="hidden" name="country" value={prefill?.code ?? ''} />
+          <span class="fc-field-note" data-fc-currency-note hidden></span>
+        </label>
+        <label class="fc-field">
+          <span>Company <span class="fc-field-note">— optional, for a business invoice</span></span>
+          <input type="text" name="company_name" autocomplete="organization" placeholder="Your company name" />
+        </label>
+        <label class="fc-field" data-fc-vat hidden>
+          <span>VAT number <span class="fc-field-note">— optional, for EU reverse-charge</span></span>
+          <input type="text" name="vat_number" autocomplete="off" placeholder="e.g. BE0123456789" />
+        </label>
+
+        <div class="fc-bumps-wrap" data-fc-bumps-wrap>
+          <div class="fc-bumps-label">Add to your registration</div>
+          <div class="fc-bumps">
+            {bumps.map((b) => (
+              <label class="fc-bump" data-fc-bump={b.slug}>
+                <input type="checkbox" class="fc-bump-check" name="bump" value={b.slug} />
+                <span class="fc-bump-box" aria-hidden="true"></span>
+                <img class="fc-bump-thumb" src={b.image} alt="" loading="lazy" />
+                <span class="fc-bump-body">
+                  <span class="fc-bump-head">
+                    <span class="fc-bump-title" data-fc-bump-title>{b.label}</span>
+                    <span class="fc-bump-price" data-fc-bump-price>
+                      {b.compare_at_cents && <s class="fc-bump-was">{formatMoney(b.compare_at_cents, currency)}</s>}{' '}
+                      {formatMoney(b.price_cents, currency)}
+                      {save(b) > 0 && <span class="fc-bump-save">Save {save(b)}%</span>}
+                    </span>
+                  </span>
+                  <span class="fc-bump-points">
+                    {b.points.map((p) => <span class="fc-bump-point">{p}</span>)}
+                  </span>
+                  <span class="fc-bump-blurb">{b.blurb}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <label class="fc-consent">
+          <input type="checkbox" name="consent_terms" required />
+          <span>I agree to the <a href="/terms" target="_blank" rel="noopener">terms and conditions</a>.</span>
+        </label>
+
+        <div class="fc-checkout-lines" data-fc-lines hidden></div>
+        <div class="fc-checkout-summary">
+          <span data-fc-summary-label>The Forgiveness Course</span>
+          <span class="fc-checkout-summary-amount" data-fc-summary>{formatMoney(offer.price_cents, currency)}</span>
+        </div>
+
+        <p class="fc-register-error" data-fc-error role="alert">{errorMessage}</p>
+
+        <button type="submit" class="fc-register-cta fc-checkout-cta" data-fc-cta>
+          <span>Continue to payment</span>
+          <i class="ph-light ph-arrow-right"></i>
+        </button>
+        <button type="button" class="fc-register-cta fc-checkout-cta fc-checkout-paypal" data-fc-paypal hidden>
+          <span>Pay with <strong>PayPal</strong></span>
+        </button>
+        <p class="fc-register-note">
+          <i class="ph-light ph-lock-simple"></i> Secure checkout by Stripe. Invoice by Quaderno.
+        </p>
+      </form>
+
+      <datalist id="fc-country-list">
+        {COUNTRIES.map((c) => <option value={c.name} data-code={c.code}>{c.flag} {c.name}</option>)}
+      </datalist>
+    </div>
+
+    <div class="fc-register-guarantee">
+      <GuaranteeBadge variant="card" />
+    </div>
   </div>
 </section>
 

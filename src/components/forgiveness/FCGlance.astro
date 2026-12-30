@@ -1,11 +1,8 @@
 ---
 interface Props {
-  open: boolean;
   priceLabel: string;
-  datesLabel: string;
-  sessionHours: number;
 }
-const { open, priceLabel, datesLabel, sessionHours } = Astro.props;
+const { priceLabel } = Astro.props;
 ---
 
 <section class="fc-glance" id="course">
@@ -14,24 +11,25 @@ const { open, priceLabel, datesLabel, sessionHours } = Astro.props;
       <div class="fc-eyebrow">The course at a glance</div>
       <h2 class="fc-glance-title">The Forgiveness Course</h2>
       <p class="fc-glance-sub">
-        A short, focused live course online with Daniela Hess and Jacob Vermeulen.
+        A short, focused course with Daniela Hess and Jacob Vermeulen. Recorded live,
+        and yours to walk in your own time.
       </p>
       <ul class="fc-glance-list">
-        <li>Four live sessions on Zoom, {sessionHours} hours each</li>
-        <li><strong>Lifetime access to all replays</strong> — included for every participant</li>
+        <li>Four classes on video, almost seven hours in all</li>
         <li>Teachings, somatic practices, guided journeys</li>
-        <li>{datesLabel}</li>
+        <li>Written notes and practices with every class, and three mantras</li>
+        <li><strong>Lifetime access</strong> — begin today, return whenever you like</li>
       </ul>
       <p class="fc-glance-tzhint">
-        <a href="#schedule">See the four dates →</a>
+        <a href="#classes">See the four classes →</a>
       </p>
     </div>
     <aside class="fc-glance-side">
       <div class="fc-glance-tuition-label">Price</div>
       <div class="fc-glance-tuition">{priceLabel}</div>
-      <a href="#register" class="fc-glance-side-cta">{open ? 'Register now' : 'Ask about the replays'}</a>
+      <a href="#register" class="fc-glance-side-cta">Start the course</a>
       <p class="fc-glance-side-note">
-        {open ? 'One payment · lifetime access to the replays.' : 'The December sessions have taken place.'}
+        One payment · lifetime access.
       </p>
     </aside>
   </div>

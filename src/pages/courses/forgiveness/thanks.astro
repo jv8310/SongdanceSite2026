@@ -1,13 +1,12 @@
 ---
 // After the Forgiveness Course checkout: Stripe returns with ?session_id=,
 // PayPal (via /api/payments/paypal-return) with ?paypal_order=, the free comp
-// with its synthetic session id. Shows the four sessions on the buyer's clock
-// and where they will find them.
+// with its synthetic session id. Shows the four classes and
+// where to open them.
 import SiteLayout from '../../../components/SiteLayout.astro';
 import CoursePurchasePixel from '../../../components/CoursePurchasePixel.astro';
-import { edgeTimezone } from '../../../lib/geo';
-import { forgivenessSessionsIn } from '../../../lib/courses/forgiveness';
-import { CIRCLE_HOME_URL } from '../../../lib/courses/circle';
+import { FORGIVENESS_CLASSES, forgivenessClassLength } from '../../../lib/courses/forgiveness';
+import { CIRCLE_HOME_URL, circleCourseUrl } from '../../../lib/courses/circle';
 import { tidyFirstName } from '../../../lib/email/names';
 import '../../../styles/forgiveness.css';
 
@@ -30,14 +29,13 @@ type Row = {
   product_slug: string;
   amount_cents: number;
   currency: string;
-  timezone: string | null;
 };
 
 let reg: Row | null = null;
 if (lookup) {
   reg = await env.DB
     .prepare(
-      `SELECT id, first_name, email, status, product_slug, amount_cents, currency, timezone
+      `SELECT id, first_name, email, status, product_slug, amount_cents, currency
          FROM course_registrations
         WHERE ${lookup[0]} = ? AND product_slug = 'forgiveness-course'`,
     )
@@ -47,13 +45,13 @@ if (lookup) {
 
 const isPaid = reg?.status === 'paid';
 const firstName = tidyFirstName(reg?.first_name);
-const sessions = forgivenessSessionsIn(reg?.timezone ?? edgeTimezone(Astro.locals));
+const courseUrl = circleCourseUrl('forgiveness-course');
 const circleHost = CIRCLE_HOME_URL.replace(/^https?:\/\//, '');
 ---
 
 <SiteLayout
   title="Thank you — The Forgiveness Course — Songdance"
-  description="Your place on the Forgiveness Course is confirmed."
+  description="Your Forgiveness Course is ready for you."
   newsletter={false}
 >
   <CoursePurchasePixel
@@ -71,28 +69,31 @@ const circleHost = CIRCLE_HOME_URL.replace(/^https?:\/\//, '');
         <h1 class="fc-register-h2">Thank you{firstName ? `, ${firstName}` : ''}.</h1>
         {reg && !isPaid ? (
           <p class="fc-register-sub">
-            Your payment is being confirmed. This page shows your place within a minute or two;
-            you can close it safely, and the confirmation email follows.
+            Your payment is being confirmed. It takes a minute or two;
+            you can close this page safely, and the confirmation email follows.
           </p>
         ) : (
           <p class="fc-register-sub">
-            Your place is held. A confirmation email is on its way, with everything below.
+            The course is yours. A confirmation email is on its way, with everything below.
           </p>
         )}
         <ul class="fc-thanks-dates">
-          {sessions.map((s) => (
+          {FORGIVENESS_CLASSES.map((c) => (
             <li>
-              <span class="fc-thanks-n">Class 0{s.n}</span>
-              <span>{s.weekday} {s.date}, {s.time}</span>
+              <span class="fc-thanks-n">Class 0{c.n}</span>
+              <span>{c.title}, {forgivenessClassLength(c.minutes)}</span>
             </li>
           ))}
         </ul>
         <p class="fc-register-closed">
-          The four sessions and their replays are in the Songdance app, at
-          <a href={CIRCLE_HOME_URL}>{circleHost}</a>. Sign in there with
-          {reg ? <strong> {reg.email}</strong> : ' the address you registered with'}; the Zoom link opens
-          a few minutes before each session.
+          All four classes wait for you in the Songdance app, at
+          <a href={CIRCLE_HOME_URL}>{circleHost}</a> or <a href="/app">on your phone</a>. Sign in there with
+          {reg ? <strong> {reg.email}</strong> : ' the address you registered with'}. If the course is not
+          there yet, give it a few minutes.
         </p>
+        <a href={courseUrl} class="fc-register-cta" style="margin-top: var(--sp-6);">
+          Open the course <i class="ph-light ph-arrow-right"></i>
+        </a>
         <p class="fc-register-closed" style="margin-top: var(--sp-5);">
           <a href="/courses/forgiveness">Back to the course page</a>
         </p>
