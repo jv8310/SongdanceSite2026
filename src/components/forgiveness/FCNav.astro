@@ -1,11 +1,5 @@
 ---
 import SiteMenu from '../SiteMenu.astro';
-
-interface Props {
-  open: boolean;
-  datesLabel: string;
-}
-const { open, datesLabel } = Astro.props;
 ---
 
 <nav class="fc-nav">
@@ -15,11 +9,11 @@ const { open, datesLabel } = Astro.props;
     </a>
     <div class="fc-nav-spacer"></div>
     <div class="fc-nav-meta">
-      <span>Live · 4 sessions</span>
+      <span>4 classes</span>
       <span class="dot"></span>
-      <span>{datesLabel}</span>
+      <span>In your own time</span>
     </div>
-    <a href="#register" class="fc-nav-cta">{open ? 'Register' : 'The course'}</a>
+    <a href="#register" class="fc-nav-cta">Start the course</a>
     <button class="sm-trigger" data-sm-trigger aria-label="Open menu" aria-expanded="false">
       <i class="ph-light ph-list"></i>
     </button>

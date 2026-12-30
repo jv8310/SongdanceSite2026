@@ -1,5 +1,5 @@
-// Checkout endpoint for The Forgiveness Course — four live sessions in December
-// 2026 (src/lib/courses/forgiveness.ts), a flat €147 in the buyer's currency.
+// Checkout endpoint for The Forgiveness Course — four recorded classes, self-paced
+// (src/lib/courses/forgiveness.ts), a flat €119 in the buyer's currency.
 //
 // The Grief Course's checkout (./grief-checkout.ts), plus the two order bumps
 // the 12-week and certification checkouts carry (src/lib/courses/bumps.ts):
@@ -12,7 +12,6 @@
 //     charged as their own line items, and recorded on the row's `bumps` JSON
 //     so the paid-handler tags them and the member app opens them.
 //
-// Registration closes when the last session has ended (forgivenessRegistrationOpen).
 // Every failure returns JSON, never an HTML 500.
 //
 // Two doors (December 2026, src/lib/courses/checkout-form.ts): the page's script
@@ -52,7 +51,6 @@ import {
   FORGIVENESS_PRODUCT_SLUG,
   forgivenessOffer,
   forgivenessCurrencyForCountry,
-  forgivenessRegistrationOpen,
   type ForgivenessCurrency,
 } from '../../../lib/courses/forgiveness';
 import { bumpOffer, isBumpSlug, BUMPS, type BumpSlug } from '../../../lib/courses/bumps';
@@ -131,8 +129,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       payload = {};
       return refuse('invalid');
     }
-
-    if (!forgivenessRegistrationOpen()) return refuse('closed');
 
     const firstName = (payload.first_name ?? '').trim();
     const lastName = (payload.last_name ?? '').trim();

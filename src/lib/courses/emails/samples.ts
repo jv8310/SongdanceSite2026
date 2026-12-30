@@ -113,14 +113,13 @@ export function buildCourseEmailSamples(base: string): EmailSample[] {
       id: 'course_conf_forgiveness',
       label: 'The Forgiveness Course — welcome (with the Grief Course order bump)',
       audience:
-        'Buyers of the Forgiveness Course (forgiveness-course). Drip never had a welcome for it, so this goes out from the first order, no switch. The four session times print on the buyer’s own clock (here: New York).',
+        'Buyers of the Forgiveness Course (forgiveness-course). Drip never had a welcome for it, so this goes out from the first order, no switch. Self-paced since 30 December 2026: the four classes with their lengths.',
       ctx: conf({
         productSlug: 'forgiveness-course',
         bumps: ['grief'],
-        timezone: 'America/New_York',
         order: {
           rows: [
-            ['The Forgiveness Course', eur(147)],
+            ['The Forgiveness Course', eur(119)],
             ['The Grief Course', eur(49)],
           ],
           payment: 'Paid in full.',

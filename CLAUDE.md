@@ -447,35 +447,37 @@ next 14 days, every booking).
 - **Preview caveat**: migration 0097 runs on merge; before it, `/sessions` renders (holds
   fail) and `/admin/sessions` says the table is missing.
 
-## The Forgiveness Course — four live sessions, December 2026
+## The Forgiveness Course — self-paced since the live run of December 2026
 
-`/courses/forgiveness` sells the course since October 2026: four live sessions on Zoom
-with Daniela Hess and Jacob, **Sun 6, Wed 9, Sun 13 and Wed 16 December 2026, 19:00–21:00
-Brussels time** (Jacob's Google Calendar, "Forgiveness Course 1" … "4"), lifetime access to
-the replays, **€147** (per-currency points, `FORGIVENESS_PRICE`). One file holds the facts:
-[`src/lib/courses/forgiveness.ts`](src/lib/courses/forgiveness.ts) — slug
-`forgiveness-course`, Drip tag `prod_Forgiveness`, event `Completed Forgiveness course
-registration`, the sessions as UTC instants, and `forgivenessSessionsIn(tz)`, which prints
-them on the reader's clock with the city (the page reads the edge timezone, the email the
-buyer's). Change a date there and the page, the email, the homepage band and the hero
-announcement follow.
+**Self-paced, €119, the course alone** (Jacob, 30 Dec 2026, on a card that also offered €133
+with a month of live pass and €99): `/courses/forgiveness` sells four recorded classes with
+Daniela Hess and Jacob, always open, no closing date. One file holds the facts,
+[`src/lib/courses/forgiveness.ts`](src/lib/courses/forgiveness.ts): the price per currency
+(`FORGIVENESS_PRICE`), the classes with the length of their edited recordings and their music
+(`FORGIVENESS_CLASSES`, read by the page's "What you receive" (`FCInside`), the thank-you page
+and the welcome email; change a length there when a video is replaced). What each class holds
+(`FCClasses`) follows the class notes in the app, as taught. `tests/forgiveness-self-paced.test.mjs`
+keeps live wording ("Zoom", "replays", dates) off the page and out of the email. Migration 0121
+takes the dates off the `/events` card. The iPhone sells it at Apple's own price step: keep the
+two close (songdance-app `docs/store/in-app-purchases.md`).
+
+It was first held live: **Sun 6, Wed 9, Sun 13 and Wed 16 December 2026, 19:00–21:00 Brussels
+time**, €147. The dates (`FORGIVENESS_SESSIONS`) are kept for the ads report only. What follows
+was written for that run; the checkout, the form and the motion are as they were.
 
 - **Checkout**: `/api/courses/forgiveness-checkout` — the Grief Course's checkout (full
   payment, Stripe + PayPal, company/VAT, `?discount=` / `?adiscount=`) plus the **ASJ and
   Grief order bumps** of `bumps.ts`, charged as their own line items and recorded in the
   row's `bumps` JSON (tags via `courseDripTags`, the app opens them via its
   `BUMP_SLUG_TO_PRODUCT`). `/api/courses/bump-offers` hides a bump the address already owns
-  (Drip tags, fails open). The checkout refuses once the last session has ended
-  (`forgivenessRegistrationOpen`), and the page swaps the form for a note.
+  (Drip tags, fails open).
 - **Where buyers go: the member app.** A paid row opens the course `forgiveness-course` in
-  the CiRCLE; the four sessions are app events (`owns-product`, product
-  `forgiveness-course`), so the Zoom link is handed out there and each replay becomes one of
-  the course's four lessons. Nothing on the site holds a Zoom link.
+  the CiRCLE: four lessons, each a video with its notes, the notes as a PDF and the music.
 - **Confirmation**: Drip never had a welcome for this course, so the site confirms it from
   the first order with no handover switch (`SITE_ONLY_CONFIRMATIONS` in
   `emails/confirmation.ts`, words in `confirmation-emails.ts`, previewed on
   `/admin/emails/courses`); the hourly sweep retries a failed send.
-- **Promotion**: a "Registrations now open" ribbon on its `/courses` card and the price in the
+- **Promotion**: a "Now self-paced" ribbon on its `/courses` card and the price in the
   menu (`MarketingProduct` `forgiveness`). The homepage's hero announcement and its
   `ForgivenessBand` left the homepage on 19 Dec 2026, after the last session (see "The
   homepage" below; the band's file is kept, unused). Migrations 0092 + 0094 put the `/events` grid card back with its dates;
@@ -548,8 +550,8 @@ announcement follow.
   ROAS, cost per sale, what it still needs for 2×, today / last 7 days / the page's period, a
   running revenue-vs-spend line, and the campaigns. The main figures are the **whole run**
   whatever period the page shows. ROAS counts every sale of the course, ads or not — no order says
-  where its buyer came from. The box shows while registration is open, afterwards only on a period
-  that saw it sell or spend. Keep the word in the campaign name or the spend lands on the workshops.
+  where its buyer came from. The box showed while the live run was on sale; since then it shows only on a period
+  that saw the course sell or spend (its whole-run figures then include the self-paced sales). Keep the word in the campaign name or the spend lands on the workshops.
   **New vs returning customers** (24 Nov 2026, [`course-buyers.ts`](src/lib/ads/course-buyers.ts), shared with the SD-REPORT):
   the box splits the sales, with revenue each, ad spend per new customer and a "New · ret." column
   on the period rows. Returning = before this order the address had a paid order on the site (course,

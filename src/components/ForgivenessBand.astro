@@ -4,8 +4,11 @@
 // is built statically, so the band removes itself in the browser once the last
 // session has ended (data-until), and the price chip is localized by PriceSync
 // like every other course price on the site.
-import { FORGIVENESS_DATES_LABEL, FORGIVENESS_PRICE, FORGIVENESS_SESSIONS } from '../lib/courses/forgiveness';
+// Unused since 19 December 2026, and written for that live run: the course is
+// self-paced now, so its words need rewriting before it goes anywhere again.
+import { FORGIVENESS_PRICE, FORGIVENESS_SESSIONS } from '../lib/courses/forgiveness';
 
+const DATES_LABEL = '6–16 December 2026';
 const until = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1].endsAtUtc;
 ---
 
@@ -26,7 +29,7 @@ const until = FORGIVENESS_SESSIONS[FORGIVENESS_SESSIONS.length - 1].endsAtUtc;
     <div class="sd-forgive-meta">
       <span>4 live sessions</span>
       <span class="sd-dot"></span>
-      <span>{FORGIVENESS_DATES_LABEL}</span>
+      <span>{DATES_LABEL}</span>
       <span class="sd-dot"></span>
       <span data-sd-price="forgiveness">€{FORGIVENESS_PRICE.EUR}</span>
     </div>
