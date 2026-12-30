@@ -1,0 +1,58 @@
+---
+// How the course goes, online. Retreat photographs stood here until Jacob
+// found them confusing: this is not an in-person course (23 Dec 2026). Keep
+// pictures of people gathered in one place out of this section.
+const parts = [
+  {
+    img: 'online-watch',
+    height: 1195,
+    alt: 'A drawing of a man in an armchair at home, feet up, watching a class on his laptop.',
+    title: 'Watch the class',
+    body: 'Twelve modules on video, in chapters, full of guided practices. Pause, go back, take two evenings over one class. They stay yours.',
+  },
+  {
+    img: 'online-sound',
+    height: 1195,
+    alt: 'A drawing of a woman sitting on a cushion in her living room, hands on her chest and belly, sounding one tone, her laptop closed beside her.',
+    title: 'Sound for yourself',
+    body: 'Then you close the laptop and try it, in your own room and at your own pace. Nobody is listening but you.',
+  },
+  {
+    img: 'online-live',
+    height: 1195,
+    alt: 'A drawing of a woman at her table, hand on her heart, sounding along with a small group on her laptop screen.',
+    title: 'Join the live Q&A',
+    body: 'An hour on Zoom with Jacob or Karen, and with others on the same path. Bring a question or simply listen. If you can’t be there, there’s a replay.',
+  },
+];
+---
+
+<section class="tw-online tw-section">
+  <div class="tw-wrap">
+    <div class="tw-online-head" data-reveal>
+      <p class="tw-eyebrow tw-eyebrow--center">How it works online</p>
+      <h2 class="tw-h2">Twelve weeks, from your <em>own room.</em></h2>
+      <p class="tw-p">
+        There is nowhere to travel to. The classes wait until you have time, and the
+        live Q&amp;A comes to wherever you are.
+      </p>
+    </div>
+    <ol class="tw-online-grid">
+      {parts.map((p) => (
+        <li class="tw-online-part" data-reveal>
+          <img
+            src={`/images/sound-art/${p.img}-800.webp`}
+            srcset={`/images/sound-art/${p.img}-800.webp 800w, /images/sound-art/${p.img}-1600.webp 1600w`}
+            sizes="(max-width: 820px) 100vw, 380px"
+            width="1600"
+            height={p.height}
+            alt={p.alt}
+            loading="lazy"
+          />
+          <h3 class="tw-online-t">{p.title}</h3>
+          <p class="tw-online-d">{p.body}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
