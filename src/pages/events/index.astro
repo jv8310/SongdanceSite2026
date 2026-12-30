@@ -3,16 +3,40 @@ import SiteLayout from '../../components/SiteLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import {
   listPublicEvents,
+  compareCards,
   formatDateRange,
   CATEGORY_LABEL,
   STATUS_LABEL,
 } from '../../lib/events/db';
 import { eventsJsonLd } from '../../lib/seo';
+import { edgeCountry, edgeTimezone } from '../../lib/geo';
+import { loadSanghaSessions } from '../../lib/sangha/sessions';
+import { sanghaCurrencyForCountry, sanghaEventCard, sanghaPriceCents } from '../../lib/sangha/rules';
+import { formatInTz } from '../../lib/workshops/time';
+import { formatMoney } from '../../lib/workshops/currency';
 
 export const prerender = false;
 
 const env = Astro.locals.runtime.env;
-const events = await listPublicEvents(env.DB);
+const [events, sangha] = await Promise.all([listPublicEvents(env.DB), loadSanghaSessions(env)]);
+
+// The Saturday Sangha's dates live on the member app's calendar, not in
+// calendar_events, so its card is made from the next session the app lists
+// (sanghaEventCard in src/lib/sangha/rules.ts) and takes its place by date.
+// Only on this page: /api/events.json (the "Find out more" cards) stays the
+// typed-in rows.
+const readerTz = edgeTimezone(Astro.locals) ?? 'Europe/Brussels';
+const sanghaCurrency = sanghaCurrencyForCountry(edgeCountry(Astro.locals));
+const sanghaCard = sanghaEventCard(sangha.sessions, {
+  timezone: readerTz,
+  price: formatMoney(sanghaPriceCents(sanghaCurrency, false), sanghaCurrency),
+  // "18:00 Brussels time": the hour alone, the date has its own place on the card.
+  hourLabel: (iso) => formatInTz(iso, readerTz, { weekday: undefined, day: undefined, month: undefined, year: undefined }),
+});
+if (sanghaCard && !events.some((e) => e.href === sanghaCard.href)) {
+  events.push(sanghaCard);
+  events.sort(compareCards);
+}
 
 // Event structured data — a dual win: Google event rich results + grounding for
 // AI answer engines ("what Songdance events are coming up?"). Undated cards are

@@ -20,6 +20,8 @@
 // is the member app's answer (its isCurrentStudent), never the form's. A live pass includes the Sangha,
 // so a pass holder is sold nothing.
 
+import type { EventCard } from '../events/db';
+
 export const SANGHA_SLUG_PREFIX = 'sangha-';
 export const SANGHA_PRODUCT_LABEL = 'Saturday Sangha';
 export const SANGHA_DRIP_TAG = 'prod_Sangha';
@@ -148,4 +150,64 @@ export function sanghaDayLabel(session: Pick<SanghaSession, 'startsAt' | 'hostTi
   } catch {
     return fmt('UTC');
   }
+}
+
+// ── The card on /events (Jacob, 30 Dec 2026: "will the sangha show under events
+// on the site?") ──────────────────────────────────────────────────────────────
+// The grid's cards are rows of `calendar_events`, typed in by hand. A Sangha's
+// date lives on the member app's calendar instead, so its card is made from the
+// next session the app lists: its day on the reader's calendar, its hour on the
+// reader's clock (`hourLabel`, formatInTz on the page), the full ticket in the
+// reader's currency (`price`). No session ahead means no card.
+
+export const SANGHA_EVENT_ID = 'saturday-sangha';
+export const SANGHA_CARD_IMAGE = '/images/sound-art/sangha-lake-800.webp';
+
+// The calendar day an instant falls on in a timezone, as YYYY-MM-DD.
+export function sanghaDayIn(iso: string, timezone: string): string {
+  const at = new Date(iso);
+  const fmt = (timeZone: string) => {
+    const parts = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(at);
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  };
+  try {
+    return fmt(timezone);
+  } catch {
+    return fmt('UTC');
+  }
+}
+
+export function sanghaEventCard(
+  sessions: SanghaSession[],
+  reader: { timezone: string; price: string; hourLabel: (utcIso: string) => string },
+  nowMs: number = Date.now(),
+): EventCard | null {
+  const next = sessions
+    .filter((s) => sanghaOnSale(s, nowMs))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+  if (!next) return null;
+  return {
+    id: SANGHA_EVENT_ID,
+    title: 'Saturday Sangha',
+    category: 'online',
+    language: 'en',
+    facilitators: ['Karen Evans'],
+    startDate: sanghaDayIn(next.startsAt, reader.timezone),
+    endDate: null,
+    location: `Online (Zoom) · ${reader.hourLabel(next.startsAt)}`,
+    capacity: null,
+    price: reader.price,
+    status: 'open',
+    summary:
+      'Once a month the Songdance community gathers with Karen Evans for 75 minutes: the Sound of the Moment, discussion, free writing and movement. Included in every live pass, and current students pay half.',
+    href: SANGHA_PAGE_PATH,
+    imageUrl: SANGHA_CARD_IMAGE,
+    productSlug: null,
+    bookedPercent: null,
+    ongoing: false,
+    marketingProduct: null,
+    priceLabel: reader.price,
+    compareStrike: false,
+  };
 }

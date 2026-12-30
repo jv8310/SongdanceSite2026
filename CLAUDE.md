@@ -1313,6 +1313,11 @@ text), logic in [`src/lib/sangha/`](src/lib/sangha/). No migration and no table.
 - **On the iPhone** the app sells the ticket through Apple and records it with
   `AppBridge.appleOrder` under the same slug (`isAppleOrderSlug` accepts the shape; **deploy
   this site first**).
+- **On `/events`** (30 Dec 2026, Jacob: "will the sangha show under events on the site?"): a card made
+  from the next session the app lists (`sanghaEventCard` in `rules.ts`), not a `calendar_events` row:
+  its day on the reader's calendar, its hour on their clock, the full ticket in their currency, the
+  lake picture, `/sangha`. It sorts in by date and goes by itself when no Sangha is ahead or the app
+  does not answer. Only on that page: `/api/events.json` (the "Find out more" cards) is unchanged.
 - Not built: a discount link, a waiting list, a reminder email (the app's own session
   notices cover it), a menu entry (the page is reached from the app, the pass page and links).
   Tested by `npm test` (`tests/sangha.test.mjs`).
