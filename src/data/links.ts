@@ -129,6 +129,14 @@ export const BIO_LINKS: BioLink[] = [
     imageAlt: 'Seven people sitting together in a circle, drawn in pencil',
   },
   {
+    key: 'live-pass',
+    title: 'The live pass',
+    note: 'A live Q&A every week, a deepening session every month and every Saturday Sangha. For one month, or for twelve.',
+    href: '/courses/live-pass',
+    image: '/images/sound-art/figure-circle-800.webp',
+    imageAlt: 'Six people sitting in a circle, seen from above, each in a wash of colour',
+  },
+  {
     key: 'certification',
     title: 'Practitioner Training',
     note: 'Go fully in with your own voice, and learn to hold space for another’s.',
