@@ -79,8 +79,8 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
 <SiteLayout
   title="Saturday Sangha with Karen Evans — a monthly gathering | Songdance"
   description="Once a month the Songdance community gathers on Zoom with Karen Evans, for 75 minutes: the Sound of the Moment, discussion, free writing and movement. Included in every live pass."
-  image="https://songdance.co/images/sound-art/gathering-circle-card.jpg"
-  imageAlt="A pencil drawing of seven people sitting together in a circle, a warm wash of colour between them"
+  image="https://songdance.co/images/sound-art/sangha-lake-card.jpg"
+  imageAlt="A pencil drawing of seven people sitting together in a circle at the edge of a still, misty lake"
 >
   <main class="sg">
     {welcome && (
@@ -98,6 +98,19 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
     )}
 
     <section class="sg-hero">
+      {/* Painted for this page (30 Dec 2026, after Jacob showed a slide of Karen's: pale peach,
+          powder blue and cream, the calm of still water). Seven people in pencil on a shore,
+          the misty water open at the left for the words. The picture is the hero's ground. */}
+      <figure class="sg-hero-pic">
+        <img
+          src="/images/sound-art/sangha-lake-1600.webp"
+          srcset="/images/sound-art/sangha-lake-800.webp 800w, /images/sound-art/sangha-lake-1600.webp 1600w, /images/sound-art/sangha-lake-2400.webp 2400w"
+          sizes="(max-width: 960px) 170vw, 100vw"
+          width="1600" height="893"
+          alt="Seven people sit together in a circle on cushions at the edge of a still lake at dawn, drawn in pencil. One rests a hand on her chest, two hold a cup. Pale peach and blue mist lies over the water, and their reflection is faint in it."
+          fetchpriority="high" decoding="async"
+        />
+      </figure>
       <div class="sg-hero-inner">
         <div class="sg-hero-text">
           <div class="sg-eyebrow">Once a month · live on Zoom · with Karen Evans</div>
@@ -109,19 +122,7 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
           </p>
           <a class="sd-btn sd-btn-primary" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'} <i class="ph-light ph-arrow-down" aria-hidden="true"></i></a>
         </div>
-        {/* Painted for this page (18 Dec 2026), in the drawn-visuals kit's manner: pencil
-            on paper, the wash between the people, never over them. Its paper was lifted
-            to white when the file was made, so the wrapper multiplies it onto the page. */}
-        <figure class="sg-hero-pic">
-          <img
-            src="/images/sound-art/gathering-circle-1600.webp"
-            srcset="/images/sound-art/gathering-circle-800.webp 800w, /images/sound-art/gathering-circle-1600.webp 1600w, /images/sound-art/gathering-circle-2400.webp 2400w"
-            sizes="(max-width: 960px) 150vw, min(1240px, 76vw)"
-            width="1600" height="893"
-            alt="Seven people sit together in a circle on the floor, drawn in pencil. One holds a cup, one rests a hand on her chest, one has a notebook open. A warm wash of colour rises between them."
-            fetchpriority="high" decoding="async"
-          />
-        </figure>
+
       </div>
       <ul class="sg-facts">
         <li>
@@ -180,10 +181,10 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
       </div>
     </section>
 
-    <section class="sg-plum">
-      <div class="sg-plum-inner">
-        <p class="sg-plum-big">No right answer. No performance. No need to have it all <em>figured out</em>.</p>
-        <p class="sg-plum-small">
+    <section class="sg-band">
+      <div class="sg-band-inner">
+        <p class="sg-band-big">No right answer. No performance. No need to have it all <em>figured out</em>.</p>
+        <p class="sg-band-small">
           Just curiosity, willingness, and the opportunity to be heard and to hear one another.
           To be seen, and to see one another.
         </p>
@@ -374,10 +375,14 @@ const widget = { prices: SANGHA_PRICE_CENTS, student, tz, chosen, hasEmail: !!pr
     </section>
 
     <section class="sg-close">
+      {/* Still water under morning mist, painted with the hero (30 Dec 2026). */}
+      <img class="sg-close-pic" src="/images/sound-art/still-water-1600.webp"
+        srcset="/images/sound-art/still-water-1600.webp 1600w, /images/sound-art/still-water-2400.webp 2400w"
+        sizes="100vw" width="1600" height="679" alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <div class="sg-close-inner">
         <p class="sg-close-big">Come as you are. Bring your voice, your questions, and a little <em>curiosity</em>.</p>
         <p class="sg-close-small">You might be surprised by what you discover.</p>
-        <a class="sd-btn sd-btn-on-night" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'}</a>
+        <a class="sd-btn sd-btn-primary" href="#tickets">{sessions.length ? 'Choose a date' : 'See the dates'}</a>
       </div>
     </section>
   </main>

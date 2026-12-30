@@ -113,8 +113,8 @@ export const BIO_LINKS: BioLink[] = [
     title: 'Saturday Sangha with Karen Evans',
     note: 'Once a month, 75 minutes together on Zoom. Come as you are.',
     href: '/sangha',
-    image: '/images/sound-art/gathering-circle-800.webp',
-    imageAlt: 'Seven people sitting together in a circle, drawn in pencil',
+    image: '/images/sound-art/sangha-lake-square-800.webp',
+    imageAlt: 'Seven people sitting together in a circle at the edge of a still, misty lake, drawn in pencil',
   },
   {
     key: 'certification',
